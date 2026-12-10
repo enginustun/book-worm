@@ -52,8 +52,9 @@ final class VisionOcrPlugin: NSObject {
           result(FlutterError(code: "bad_args", message: "path gerekli", details: nil))
           return
         }
+        let split = args["splitSpread"] as? Bool ?? false
         DispatchQueue.global(qos: .userInitiated).async {
-          let response = correctDocument(path: path)
+          let response = correctDocument(path: path, splitSpread: split)
           DispatchQueue.main.async { result(response) }
         }
       default:
@@ -91,12 +92,14 @@ final class VisionOcrPlugin: NSObject {
     }
     let ms = Int(Date().timeIntervalSince(start) * 1000)
 
+    let fixer = OcrWordFixer(languageCode: languages.first ?? "en-US")
+
     // Vision kutuları 0-1 arası ve sol alttan başlar; üstten başlayana çeviriyoruz.
     let lines: [[String: Any]] = (request.results ?? []).compactMap { obs in
       guard let candidate = obs.topCandidates(1).first else { return nil }
       let box = obs.boundingBox
       return [
-        "text": candidate.string,
+        "text": fixer.fix(candidate.string),
         "confidence": Double(candidate.confidence),
         "left": Double(box.minX),
         "top": Double(1 - box.maxY),
@@ -137,40 +140,124 @@ final class VisionOcrPlugin: NSObject {
     }
   }
 
-  /// Fotoğrafta sayfayı bulur, perspektifini düzeltir ve yeni JPEG yolunu
-  /// döndürür. Sayfa bulunamazsa "path" boş gelir.
-  private static func correctDocument(path: String) -> Any {
+  /// Fotoğrafta sayfayı bulur, perspektifini düzeltir ve JPEG olarak yazar.
+  /// [splitSpread] açıkken görüntü açık kitabın iki sayfası sayılır ve
+  /// ortadaki cilt boşluğundan ikiye bölünür (sol sayfa önce).
+  /// Dönen "paths" boşsa sayfa bulunamadı (tek sayfa modunda).
+  private static func correctDocument(path: String, splitSpread: Bool) -> Any {
     guard let source = CIImage(contentsOf: URL(fileURLWithPath: path), options: [.applyOrientationProperty: true])
     else {
       return FlutterError(code: "bad_image", message: "Görüntü açılamadı", details: path)
     }
     let image = source.transformed(by: CGAffineTransform(translationX: -source.extent.minX, y: -source.extent.minY))
     let start = Date()
-    guard let quad = detectDocument(in: VNImageRequestHandler(ciImage: image, options: [:])) else {
-      return ["path": NSNull(), "corners": NSNull(), "ms": Int(Date().timeIntervalSince(start) * 1000)]
+    let quad = detectDocument(in: VNImageRequestHandler(ciImage: image, options: [:]))
+    func elapsed() -> Int { Int(Date().timeIntervalSince(start) * 1000) }
+
+    var page: CIImage
+    if let quad = quad {
+      let w = image.extent.width
+      let h = image.extent.height
+      func px(_ p: CGPoint) -> CIVector { CIVector(x: p.x * w, y: p.y * h) }
+      page = image.applyingFilter(
+        "CIPerspectiveCorrection",
+        parameters: [
+          "inputTopLeft": px(quad.topLeft), "inputTopRight": px(quad.topRight),
+          "inputBottomRight": px(quad.bottomRight), "inputBottomLeft": px(quad.bottomLeft),
+        ])
+      page = page.transformed(by: CGAffineTransform(translationX: -page.extent.minX, y: -page.extent.minY))
+    } else if splitSpread {
+      // Açık kitapta kenar bulunamazsa bütün fotoğraf kullanılır.
+      page = image
+    } else {
+      return ["paths": [String](), "corners": NSNull(), "ms": elapsed()]
     }
-    let w = image.extent.width
-    let h = image.extent.height
-    func px(_ p: CGPoint) -> CIVector { CIVector(x: p.x * w, y: p.y * h) }
-    let corrected = image.applyingFilter(
-      "CIPerspectiveCorrection",
-      parameters: [
-        "inputTopLeft": px(quad.topLeft), "inputTopRight": px(quad.topRight),
-        "inputBottomRight": px(quad.bottomRight), "inputBottomLeft": px(quad.bottomLeft),
-      ])
+
+    // Telefon yan tutulduysa (çift sayfada sık) fotoğraftaki yazı yatıktır.
+    // Telefon kitabın üstünde yere paralel tutulunca cihaz yönü
+    // bilinemediği için yön yazının kendisinden bulunur.
+    let (upright, boxes) = uprightByText(page)
+    page = upright
+
+    var parts = [page]
+    if splitSpread {
+      let gutter = findGutter(boxes: boxes)
+      let w = page.extent.width
+      let h = page.extent.height
+      let left = page.cropped(to: CGRect(x: 0, y: 0, width: w * gutter, height: h))
+      var right = page.cropped(to: CGRect(x: w * gutter, y: 0, width: w * (1 - gutter), height: h))
+      right = right.transformed(by: CGAffineTransform(translationX: -right.extent.minX, y: 0))
+      parts = [left, right]
+    }
+
     let context = CIContext()
-    let out = URL(fileURLWithPath: NSTemporaryDirectory())
-      .appendingPathComponent("page_\(UUID().uuidString).jpg")
-    do {
-      try context.writeJPEGRepresentation(
-        of: corrected, to: out, colorSpace: CGColorSpaceCreateDeviceRGB(),
-        options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.9])
-    } catch {
-      return FlutterError(code: "write_failed", message: error.localizedDescription, details: nil)
+    var paths: [String] = []
+    for part in parts {
+      let out = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appendingPathComponent("page_\(UUID().uuidString).jpg")
+      do {
+        try context.writeJPEGRepresentation(
+          of: part, to: out, colorSpace: CGColorSpaceCreateDeviceRGB(),
+          options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.9])
+      } catch {
+        return FlutterError(code: "write_failed", message: error.localizedDescription, details: nil)
+      }
+      paths.append(out.path)
     }
-    return [
-      "path": out.path, "corners": quadToList(quad),
-      "ms": Int(Date().timeIntervalSince(start) * 1000),
-    ]
+    return ["paths": paths, "corners": quad.map(quadToList) ?? NSNull(), "ms": elapsed()]
+  }
+
+  /// Yazının yönünü bulup görüntüyü dikleştirir. Vision'ın doğru modu yatık
+  /// ya da ters yazıyı da okur ve her satırın köşelerini verir; satırların
+  /// sol üst → sağ üst yönü yazının taban çizgisidir. Bu açı en yakın 90
+  /// dereceye yuvarlanıp tersine döndürülür. Dik görüntüyü ve (0-1 arası)
+  /// metin kutularını döndürür.
+  private static func uprightByText(_ image: CIImage) -> (CIImage, [CGRect]) {
+    func normalized(_ img: CIImage) -> CIImage {
+      img.transformed(by: CGAffineTransform(translationX: -img.extent.minX, y: -img.extent.minY))
+    }
+    func read(_ img: CIImage) -> [VNRecognizedTextObservation] {
+      // Yön ve cilt boşluğu için küçük kopya yeter ve hızlıdır.
+      let scale = min(1, 1000 / max(img.extent.width, img.extent.height))
+      let small = img.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
+      let request = VNRecognizeTextRequest()
+      request.recognitionLevel = .accurate
+      request.usesLanguageCorrection = false
+      try? VNImageRequestHandler(ciImage: small, options: [:]).perform([request])
+      return request.results ?? []
+    }
+    let observations = read(image)
+    var dx: CGFloat = 0
+    var dy: CGFloat = 0
+    for o in observations {
+      dx += (o.topRight.x - o.topLeft.x) * image.extent.width
+      dy += (o.topRight.y - o.topLeft.y) * image.extent.height
+    }
+    let quarter = Int((atan2(dy, dx) / (.pi / 2)).rounded())
+    if observations.isEmpty || quarter % 4 == 0 {
+      return (image, observations.map { $0.boundingBox })
+    }
+    let rotated = normalized(
+      image.transformed(by: CGAffineTransform(rotationAngle: -CGFloat(quarter) * .pi / 2)))
+    return (rotated, read(rotated).map { $0.boundingBox })
+  }
+
+  /// İki sayfalık görüntüde cilt boşluğunun yatay konumu (0-1). Ortanın
+  /// %38-62 aralığında en az yazı satırının kesiştiği dikey çizgi seçilir;
+  /// eşitlikte ortaya en yakını.
+  private static func findGutter(boxes: [CGRect]) -> CGFloat {
+    if boxes.isEmpty { return 0.5 }
+    var best: CGFloat = 0.5
+    var bestScore = Int.max
+    var x: CGFloat = 0.38
+    while x <= 0.62 {
+      let score = boxes.filter { $0.minX < x && $0.maxX > x }.count
+      if score < bestScore || (score == bestScore && abs(x - 0.5) < abs(best - 0.5)) {
+        best = x
+        bestScore = score
+      }
+      x += 0.005
+    }
+    return best
   }
 }

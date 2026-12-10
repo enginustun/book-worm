@@ -91,29 +91,36 @@ class LibraryScreen extends ConsumerWidget {
 }
 
 /// Kartta gösterilen ilerleme ve durum satırları.
-class _BookMeta extends StatelessWidget {
+class _BookMeta extends ConsumerWidget {
   const _BookMeta({required this.book});
 
   final Book book;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scanned = ref.watch(pageCountsProvider).value?[book.id] ?? 0;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final small = theme.textTheme.bodySmall?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
-    final status = switch (book.scanStatus) {
-      ScanStatus.none => l10n.scanStatusNone,
-      ScanStatus.scanning => l10n.scanStatusScanning,
-      ScanStatus.done => l10n.scanStatusDone,
-    };
+    final total = book.totalPages;
+    final status = scanned == 0
+        ? l10n.scanStatusNone
+        : total != null
+        ? l10n.scannedOfTotal(scanned, total)
+        : l10n.scannedCount(scanned);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Okuma ilerlemesi Aşama 3'te sayfalardan hesaplanacak.
-        const LinearProgressIndicator(value: 0, minHeight: 3),
+        // Okuma ilerlemesi Aşama 3'te gelecek; şimdilik tarama ilerlemesi.
+        LinearProgressIndicator(
+          value: total == null || total == 0
+              ? 0
+              : (scanned / total).clamp(0, 1).toDouble(),
+          minHeight: 3,
+        ),
         const SizedBox(height: 4),
         Text(
           status,

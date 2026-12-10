@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
@@ -7,7 +8,9 @@ import '../../core/languages/languages.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/book_cover.dart';
+import 'toc_list.dart';
 import '../../widgets/empty_state.dart';
+import '../pages/pages_list.dart';
 import '../scanner/page_camera.dart';
 import 'book_actions.dart';
 
@@ -82,16 +85,8 @@ class BookDetailScreen extends ConsumerWidget {
               ],
               body: TabBarView(
                 children: [
-                  EmptyState(
-                    icon: Icons.document_scanner_outlined,
-                    title: l10n.pagesEmptyTitle,
-                    message: l10n.pagesEmptyMessage,
-                  ),
-                  EmptyState(
-                    icon: Icons.list_alt,
-                    title: l10n.contentsEmptyTitle,
-                    message: l10n.contentsEmptyMessage,
-                  ),
+                  PagesList(bookId: book.id),
+                  TocList(bookId: book.id),
                   EmptyState(
                     icon: Icons.format_quote_outlined,
                     title: l10n.highlightsEmptyTitle,
@@ -242,7 +237,7 @@ class _HeaderState extends State<_Header> {
               const SizedBox(width: 12),
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => showComingSoon(context),
+                  onPressed: () => context.push('/scan/${book.id}'),
                   icon: const Icon(Icons.document_scanner_outlined),
                   label: Text(l10n.scanPages),
                 ),

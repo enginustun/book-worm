@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,14 +14,16 @@ Future<void> main() async {
   final db = AppDatabase();
   final files = await AppFiles.open();
   final settings = AppSettings.fromMap(await db.readSettings());
+  final container = ProviderContainer(
+    overrides: [
+      databaseProvider.overrideWithValue(db),
+      appFilesProvider.overrideWithValue(files),
+      initialSettingsProvider.overrideWithValue(settings),
+    ],
+  );
+  // Önceki açılıştan kalan, okunmamış sayfalar varsa okumaya devam et.
+  unawaited(container.read(ocrQueueProvider).kick());
   runApp(
-    ProviderScope(
-      overrides: [
-        databaseProvider.overrideWithValue(db),
-        appFilesProvider.overrideWithValue(files),
-        initialSettingsProvider.overrideWithValue(settings),
-      ],
-      child: const BookWormApp(),
-    ),
+    UncontrolledProviderScope(container: container, child: const BookWormApp()),
   );
 }

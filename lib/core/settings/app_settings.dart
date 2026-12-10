@@ -10,6 +10,7 @@ class AppSettings {
     this.defaultBookLanguage = 'en',
     this.targetLanguage = 'tr',
     this.libraryView = LibraryView.grid,
+    this.spreadScan = false,
   });
 
   /// 'system' (cihaz dili), 'tr' ya da 'en'.
@@ -18,6 +19,9 @@ class AppSettings {
   final String targetLanguage;
   final LibraryView libraryView;
 
+  /// Taramada açık kitabın iki sayfasını tek çekimde al.
+  final bool spreadScan;
+
   factory AppSettings.fromMap(Map<String, String> m) => AppSettings(
     uiLanguage: m['ui_language'] ?? 'system',
     defaultBookLanguage: m['default_book_language'] ?? 'en',
@@ -25,6 +29,7 @@ class AppSettings {
     libraryView: m['library_view'] == 'list'
         ? LibraryView.list
         : LibraryView.grid,
+    spreadScan: m['spread_scan'] == 'true',
   );
 
   AppSettings copyWith({
@@ -32,11 +37,13 @@ class AppSettings {
     String? defaultBookLanguage,
     String? targetLanguage,
     LibraryView? libraryView,
+    bool? spreadScan,
   }) => AppSettings(
     uiLanguage: uiLanguage ?? this.uiLanguage,
     defaultBookLanguage: defaultBookLanguage ?? this.defaultBookLanguage,
     targetLanguage: targetLanguage ?? this.targetLanguage,
     libraryView: libraryView ?? this.libraryView,
+    spreadScan: spreadScan ?? this.spreadScan,
   );
 }
 
@@ -65,6 +72,11 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setTargetLanguage(String v) async {
     state = state.copyWith(targetLanguage: v);
     await _save('target_language', v);
+  }
+
+  Future<void> setSpreadScan(bool v) async {
+    state = state.copyWith(spreadScan: v);
+    await _save('spread_scan', '$v');
   }
 
   Future<void> setLibraryView(LibraryView v) async {

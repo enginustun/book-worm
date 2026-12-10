@@ -31,7 +31,7 @@ Future<void> showBookActions(BuildContext context, Book book) {
             title: Text(l10n.scanPages),
             onTap: () {
               Navigator.pop(sheetContext);
-              showComingSoon(context);
+              context.push('/scan/${book.id}');
             },
           ),
           ListTile(
@@ -140,6 +140,7 @@ Future<void> confirmDeleteBook(BuildContext context, Book book) async {
   await container.read(databaseProvider).deleteBook(book.id);
   await files.deleteIfExists(book.coverPath);
   await files.deleteIfExists(book.backCoverPath);
+  await files.deleteBookFolder(book.id);
   if (context.mounted && GoRouterState.of(context).uri.path != '/library') {
     context.go('/library');
   }

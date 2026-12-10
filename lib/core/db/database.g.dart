@@ -729,6 +729,732 @@ class BooksCompanion extends UpdateCompanion<Book> {
   }
 }
 
+class $PagesTable extends Pages with TableInfo<$PagesTable, BookPage> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<int> bookId = GeneratedColumn<int>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES books (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _sortIndexMeta = const VerificationMeta(
+    'sortIndex',
+  );
+  @override
+  late final GeneratedColumn<int> sortIndex = GeneratedColumn<int>(
+    'sort_index',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _printedPageNoMeta = const VerificationMeta(
+    'printedPageNo',
+  );
+  @override
+  late final GeneratedColumn<int> printedPageNo = GeneratedColumn<int>(
+    'printed_page_no',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isTocMeta = const VerificationMeta('isToc');
+  @override
+  late final GeneratedColumn<bool> isToc = GeneratedColumn<bool>(
+    'is_toc',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_toc" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _pageNoManualMeta = const VerificationMeta(
+    'pageNoManual',
+  );
+  @override
+  late final GeneratedColumn<bool> pageNoManual = GeneratedColumn<bool>(
+    'page_no_manual',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("page_no_manual" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _imagePathMeta = const VerificationMeta(
+    'imagePath',
+  );
+  @override
+  late final GeneratedColumn<String> imagePath = GeneratedColumn<String>(
+    'image_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ocrTextMeta = const VerificationMeta(
+    'ocrText',
+  );
+  @override
+  late final GeneratedColumn<String> ocrText = GeneratedColumn<String>(
+    'ocr_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _ocrLinesMeta = const VerificationMeta(
+    'ocrLines',
+  );
+  @override
+  late final GeneratedColumn<String> ocrLines = GeneratedColumn<String>(
+    'ocr_lines',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _editedTextMeta = const VerificationMeta(
+    'editedText',
+  );
+  @override
+  late final GeneratedColumn<String> editedText = GeneratedColumn<String>(
+    'edited_text',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<OcrStatus, String> ocrStatus =
+      GeneratedColumn<String>(
+        'ocr_status',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: Constant(OcrStatus.pending.name),
+      ).withConverter<OcrStatus>($PagesTable.$converterocrStatus);
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    bookId,
+    sortIndex,
+    printedPageNo,
+    isToc,
+    pageNoManual,
+    imagePath,
+    ocrText,
+    ocrLines,
+    editedText,
+    ocrStatus,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'pages';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<BookPage> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bookIdMeta);
+    }
+    if (data.containsKey('sort_index')) {
+      context.handle(
+        _sortIndexMeta,
+        sortIndex.isAcceptableOrUnknown(data['sort_index']!, _sortIndexMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sortIndexMeta);
+    }
+    if (data.containsKey('printed_page_no')) {
+      context.handle(
+        _printedPageNoMeta,
+        printedPageNo.isAcceptableOrUnknown(
+          data['printed_page_no']!,
+          _printedPageNoMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_toc')) {
+      context.handle(
+        _isTocMeta,
+        isToc.isAcceptableOrUnknown(data['is_toc']!, _isTocMeta),
+      );
+    }
+    if (data.containsKey('page_no_manual')) {
+      context.handle(
+        _pageNoManualMeta,
+        pageNoManual.isAcceptableOrUnknown(
+          data['page_no_manual']!,
+          _pageNoManualMeta,
+        ),
+      );
+    }
+    if (data.containsKey('image_path')) {
+      context.handle(
+        _imagePathMeta,
+        imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta),
+      );
+    }
+    if (data.containsKey('ocr_text')) {
+      context.handle(
+        _ocrTextMeta,
+        ocrText.isAcceptableOrUnknown(data['ocr_text']!, _ocrTextMeta),
+      );
+    }
+    if (data.containsKey('ocr_lines')) {
+      context.handle(
+        _ocrLinesMeta,
+        ocrLines.isAcceptableOrUnknown(data['ocr_lines']!, _ocrLinesMeta),
+      );
+    }
+    if (data.containsKey('edited_text')) {
+      context.handle(
+        _editedTextMeta,
+        editedText.isAcceptableOrUnknown(data['edited_text']!, _editedTextMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  BookPage map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return BookPage(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}book_id'],
+      )!,
+      sortIndex: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_index'],
+      )!,
+      printedPageNo: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}printed_page_no'],
+      ),
+      isToc: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_toc'],
+      )!,
+      pageNoManual: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}page_no_manual'],
+      )!,
+      imagePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_path'],
+      ),
+      ocrText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ocr_text'],
+      )!,
+      ocrLines: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ocr_lines'],
+      ),
+      editedText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}edited_text'],
+      ),
+      ocrStatus: $PagesTable.$converterocrStatus.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}ocr_status'],
+        )!,
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PagesTable createAlias(String alias) {
+    return $PagesTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<OcrStatus, String, String> $converterocrStatus =
+      const EnumNameConverter<OcrStatus>(OcrStatus.values);
+}
+
+class BookPage extends DataClass implements Insertable<BookPage> {
+  final int id;
+  final int bookId;
+  final int sortIndex;
+
+  /// Kitaptaki basılı sayfa numarası (OCR'dan; bulunamazsa boş).
+  final int? printedPageNo;
+
+  /// Sayfa numarasını kullanıcı elle girdiyse true; yeniden okuma onu ezmez
+  /// ve sonraki numarasız sayfalar ondan devam eder.
+  /// İçindekiler sayfası olarak işaretlendi mi.
+  final bool isToc;
+  final bool pageNoManual;
+
+  /// Belgeler klasörüne göre düzleştirilmiş sayfa görüntüsü.
+  final String? imagePath;
+  final String ocrText;
+
+  /// Ham OCR satırları ve konumları (JSON). Paragraf ve bölüm başlığı
+  /// tespitini yeniden yapabilmek için saklanır.
+  final String? ocrLines;
+
+  /// Kullanıcının düzelttiği metin; boşsa [ocrText] kullanılır.
+  final String? editedText;
+  final OcrStatus ocrStatus;
+  final DateTime createdAt;
+  const BookPage({
+    required this.id,
+    required this.bookId,
+    required this.sortIndex,
+    this.printedPageNo,
+    required this.isToc,
+    required this.pageNoManual,
+    this.imagePath,
+    required this.ocrText,
+    this.ocrLines,
+    this.editedText,
+    required this.ocrStatus,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['book_id'] = Variable<int>(bookId);
+    map['sort_index'] = Variable<int>(sortIndex);
+    if (!nullToAbsent || printedPageNo != null) {
+      map['printed_page_no'] = Variable<int>(printedPageNo);
+    }
+    map['is_toc'] = Variable<bool>(isToc);
+    map['page_no_manual'] = Variable<bool>(pageNoManual);
+    if (!nullToAbsent || imagePath != null) {
+      map['image_path'] = Variable<String>(imagePath);
+    }
+    map['ocr_text'] = Variable<String>(ocrText);
+    if (!nullToAbsent || ocrLines != null) {
+      map['ocr_lines'] = Variable<String>(ocrLines);
+    }
+    if (!nullToAbsent || editedText != null) {
+      map['edited_text'] = Variable<String>(editedText);
+    }
+    {
+      map['ocr_status'] = Variable<String>(
+        $PagesTable.$converterocrStatus.toSql(ocrStatus),
+      );
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  PagesCompanion toCompanion(bool nullToAbsent) {
+    return PagesCompanion(
+      id: Value(id),
+      bookId: Value(bookId),
+      sortIndex: Value(sortIndex),
+      printedPageNo: printedPageNo == null && nullToAbsent
+          ? const Value.absent()
+          : Value(printedPageNo),
+      isToc: Value(isToc),
+      pageNoManual: Value(pageNoManual),
+      imagePath: imagePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(imagePath),
+      ocrText: Value(ocrText),
+      ocrLines: ocrLines == null && nullToAbsent
+          ? const Value.absent()
+          : Value(ocrLines),
+      editedText: editedText == null && nullToAbsent
+          ? const Value.absent()
+          : Value(editedText),
+      ocrStatus: Value(ocrStatus),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory BookPage.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return BookPage(
+      id: serializer.fromJson<int>(json['id']),
+      bookId: serializer.fromJson<int>(json['bookId']),
+      sortIndex: serializer.fromJson<int>(json['sortIndex']),
+      printedPageNo: serializer.fromJson<int?>(json['printedPageNo']),
+      isToc: serializer.fromJson<bool>(json['isToc']),
+      pageNoManual: serializer.fromJson<bool>(json['pageNoManual']),
+      imagePath: serializer.fromJson<String?>(json['imagePath']),
+      ocrText: serializer.fromJson<String>(json['ocrText']),
+      ocrLines: serializer.fromJson<String?>(json['ocrLines']),
+      editedText: serializer.fromJson<String?>(json['editedText']),
+      ocrStatus: $PagesTable.$converterocrStatus.fromJson(
+        serializer.fromJson<String>(json['ocrStatus']),
+      ),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'bookId': serializer.toJson<int>(bookId),
+      'sortIndex': serializer.toJson<int>(sortIndex),
+      'printedPageNo': serializer.toJson<int?>(printedPageNo),
+      'isToc': serializer.toJson<bool>(isToc),
+      'pageNoManual': serializer.toJson<bool>(pageNoManual),
+      'imagePath': serializer.toJson<String?>(imagePath),
+      'ocrText': serializer.toJson<String>(ocrText),
+      'ocrLines': serializer.toJson<String?>(ocrLines),
+      'editedText': serializer.toJson<String?>(editedText),
+      'ocrStatus': serializer.toJson<String>(
+        $PagesTable.$converterocrStatus.toJson(ocrStatus),
+      ),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  BookPage copyWith({
+    int? id,
+    int? bookId,
+    int? sortIndex,
+    Value<int?> printedPageNo = const Value.absent(),
+    bool? isToc,
+    bool? pageNoManual,
+    Value<String?> imagePath = const Value.absent(),
+    String? ocrText,
+    Value<String?> ocrLines = const Value.absent(),
+    Value<String?> editedText = const Value.absent(),
+    OcrStatus? ocrStatus,
+    DateTime? createdAt,
+  }) => BookPage(
+    id: id ?? this.id,
+    bookId: bookId ?? this.bookId,
+    sortIndex: sortIndex ?? this.sortIndex,
+    printedPageNo: printedPageNo.present
+        ? printedPageNo.value
+        : this.printedPageNo,
+    isToc: isToc ?? this.isToc,
+    pageNoManual: pageNoManual ?? this.pageNoManual,
+    imagePath: imagePath.present ? imagePath.value : this.imagePath,
+    ocrText: ocrText ?? this.ocrText,
+    ocrLines: ocrLines.present ? ocrLines.value : this.ocrLines,
+    editedText: editedText.present ? editedText.value : this.editedText,
+    ocrStatus: ocrStatus ?? this.ocrStatus,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  BookPage copyWithCompanion(PagesCompanion data) {
+    return BookPage(
+      id: data.id.present ? data.id.value : this.id,
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      sortIndex: data.sortIndex.present ? data.sortIndex.value : this.sortIndex,
+      printedPageNo: data.printedPageNo.present
+          ? data.printedPageNo.value
+          : this.printedPageNo,
+      isToc: data.isToc.present ? data.isToc.value : this.isToc,
+      pageNoManual: data.pageNoManual.present
+          ? data.pageNoManual.value
+          : this.pageNoManual,
+      imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
+      ocrText: data.ocrText.present ? data.ocrText.value : this.ocrText,
+      ocrLines: data.ocrLines.present ? data.ocrLines.value : this.ocrLines,
+      editedText: data.editedText.present
+          ? data.editedText.value
+          : this.editedText,
+      ocrStatus: data.ocrStatus.present ? data.ocrStatus.value : this.ocrStatus,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BookPage(')
+          ..write('id: $id, ')
+          ..write('bookId: $bookId, ')
+          ..write('sortIndex: $sortIndex, ')
+          ..write('printedPageNo: $printedPageNo, ')
+          ..write('isToc: $isToc, ')
+          ..write('pageNoManual: $pageNoManual, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('ocrText: $ocrText, ')
+          ..write('ocrLines: $ocrLines, ')
+          ..write('editedText: $editedText, ')
+          ..write('ocrStatus: $ocrStatus, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    bookId,
+    sortIndex,
+    printedPageNo,
+    isToc,
+    pageNoManual,
+    imagePath,
+    ocrText,
+    ocrLines,
+    editedText,
+    ocrStatus,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is BookPage &&
+          other.id == this.id &&
+          other.bookId == this.bookId &&
+          other.sortIndex == this.sortIndex &&
+          other.printedPageNo == this.printedPageNo &&
+          other.isToc == this.isToc &&
+          other.pageNoManual == this.pageNoManual &&
+          other.imagePath == this.imagePath &&
+          other.ocrText == this.ocrText &&
+          other.ocrLines == this.ocrLines &&
+          other.editedText == this.editedText &&
+          other.ocrStatus == this.ocrStatus &&
+          other.createdAt == this.createdAt);
+}
+
+class PagesCompanion extends UpdateCompanion<BookPage> {
+  final Value<int> id;
+  final Value<int> bookId;
+  final Value<int> sortIndex;
+  final Value<int?> printedPageNo;
+  final Value<bool> isToc;
+  final Value<bool> pageNoManual;
+  final Value<String?> imagePath;
+  final Value<String> ocrText;
+  final Value<String?> ocrLines;
+  final Value<String?> editedText;
+  final Value<OcrStatus> ocrStatus;
+  final Value<DateTime> createdAt;
+  const PagesCompanion({
+    this.id = const Value.absent(),
+    this.bookId = const Value.absent(),
+    this.sortIndex = const Value.absent(),
+    this.printedPageNo = const Value.absent(),
+    this.isToc = const Value.absent(),
+    this.pageNoManual = const Value.absent(),
+    this.imagePath = const Value.absent(),
+    this.ocrText = const Value.absent(),
+    this.ocrLines = const Value.absent(),
+    this.editedText = const Value.absent(),
+    this.ocrStatus = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  PagesCompanion.insert({
+    this.id = const Value.absent(),
+    required int bookId,
+    required int sortIndex,
+    this.printedPageNo = const Value.absent(),
+    this.isToc = const Value.absent(),
+    this.pageNoManual = const Value.absent(),
+    this.imagePath = const Value.absent(),
+    this.ocrText = const Value.absent(),
+    this.ocrLines = const Value.absent(),
+    this.editedText = const Value.absent(),
+    this.ocrStatus = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : bookId = Value(bookId),
+       sortIndex = Value(sortIndex);
+  static Insertable<BookPage> custom({
+    Expression<int>? id,
+    Expression<int>? bookId,
+    Expression<int>? sortIndex,
+    Expression<int>? printedPageNo,
+    Expression<bool>? isToc,
+    Expression<bool>? pageNoManual,
+    Expression<String>? imagePath,
+    Expression<String>? ocrText,
+    Expression<String>? ocrLines,
+    Expression<String>? editedText,
+    Expression<String>? ocrStatus,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (bookId != null) 'book_id': bookId,
+      if (sortIndex != null) 'sort_index': sortIndex,
+      if (printedPageNo != null) 'printed_page_no': printedPageNo,
+      if (isToc != null) 'is_toc': isToc,
+      if (pageNoManual != null) 'page_no_manual': pageNoManual,
+      if (imagePath != null) 'image_path': imagePath,
+      if (ocrText != null) 'ocr_text': ocrText,
+      if (ocrLines != null) 'ocr_lines': ocrLines,
+      if (editedText != null) 'edited_text': editedText,
+      if (ocrStatus != null) 'ocr_status': ocrStatus,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  PagesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? bookId,
+    Value<int>? sortIndex,
+    Value<int?>? printedPageNo,
+    Value<bool>? isToc,
+    Value<bool>? pageNoManual,
+    Value<String?>? imagePath,
+    Value<String>? ocrText,
+    Value<String?>? ocrLines,
+    Value<String?>? editedText,
+    Value<OcrStatus>? ocrStatus,
+    Value<DateTime>? createdAt,
+  }) {
+    return PagesCompanion(
+      id: id ?? this.id,
+      bookId: bookId ?? this.bookId,
+      sortIndex: sortIndex ?? this.sortIndex,
+      printedPageNo: printedPageNo ?? this.printedPageNo,
+      isToc: isToc ?? this.isToc,
+      pageNoManual: pageNoManual ?? this.pageNoManual,
+      imagePath: imagePath ?? this.imagePath,
+      ocrText: ocrText ?? this.ocrText,
+      ocrLines: ocrLines ?? this.ocrLines,
+      editedText: editedText ?? this.editedText,
+      ocrStatus: ocrStatus ?? this.ocrStatus,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (bookId.present) {
+      map['book_id'] = Variable<int>(bookId.value);
+    }
+    if (sortIndex.present) {
+      map['sort_index'] = Variable<int>(sortIndex.value);
+    }
+    if (printedPageNo.present) {
+      map['printed_page_no'] = Variable<int>(printedPageNo.value);
+    }
+    if (isToc.present) {
+      map['is_toc'] = Variable<bool>(isToc.value);
+    }
+    if (pageNoManual.present) {
+      map['page_no_manual'] = Variable<bool>(pageNoManual.value);
+    }
+    if (imagePath.present) {
+      map['image_path'] = Variable<String>(imagePath.value);
+    }
+    if (ocrText.present) {
+      map['ocr_text'] = Variable<String>(ocrText.value);
+    }
+    if (ocrLines.present) {
+      map['ocr_lines'] = Variable<String>(ocrLines.value);
+    }
+    if (editedText.present) {
+      map['edited_text'] = Variable<String>(editedText.value);
+    }
+    if (ocrStatus.present) {
+      map['ocr_status'] = Variable<String>(
+        $PagesTable.$converterocrStatus.toSql(ocrStatus.value),
+      );
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PagesCompanion(')
+          ..write('id: $id, ')
+          ..write('bookId: $bookId, ')
+          ..write('sortIndex: $sortIndex, ')
+          ..write('printedPageNo: $printedPageNo, ')
+          ..write('isToc: $isToc, ')
+          ..write('pageNoManual: $pageNoManual, ')
+          ..write('imagePath: $imagePath, ')
+          ..write('ocrText: $ocrText, ')
+          ..write('ocrLines: $ocrLines, ')
+          ..write('editedText: $editedText, ')
+          ..write('ocrStatus: $ocrStatus, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -938,12 +1664,23 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
   late final $BooksTable books = $BooksTable(this);
+  late final $PagesTable pages = $PagesTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [books, settings];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [books, pages, settings];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'books',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('pages', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
@@ -974,6 +1711,30 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<DateTime> createdAt,
   Value<DateTime?> lastReadAt,
 });
+
+final class $$BooksTableReferences
+    extends BaseReferences<_$AppDatabase, $BooksTable, Book> {
+  $$BooksTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$PagesTable, List<BookPage>> _pagesRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.pages,
+    aliasName: 'books__id__pages__book_id',
+  );
+
+  $$PagesTableProcessedTableManager get pagesRefs {
+    final manager = $$PagesTableTableManager(
+      $_db,
+      $_db.pages,
+    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_pagesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
 
 class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
   $$BooksTableFilterComposer({
@@ -1043,6 +1804,31 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
     column: $table.lastReadAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> pagesRefs(
+    Expression<bool> Function($$PagesTableFilterComposer f) f,
+  ) {
+    final $$PagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pages,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PagesTableFilterComposer(
+            $db: $db,
+            $table: $db.pages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$BooksTableOrderingComposer
@@ -1172,6 +1958,31 @@ class $$BooksTableAnnotationComposer
     column: $table.lastReadAt,
     builder: (column) => column,
   );
+
+  Expression<T> pagesRefs<T extends Object>(
+    Expression<T> Function($$PagesTableAnnotationComposer a) f,
+  ) {
+    final $$PagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.pages,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$BooksTableTableManager
@@ -1185,9 +1996,9 @@ class $$BooksTableTableManager
           $$BooksTableAnnotationComposer,
           $$BooksTableCreateCompanionBuilder,
           $$BooksTableUpdateCompanionBuilder,
-          (Book, BaseReferences<_$AppDatabase, $BooksTable, Book>),
+          (Book, $$BooksTableReferences),
           Book,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool pagesRefs})
         > {
   $$BooksTableTableManager(_$AppDatabase db, $BooksTable table)
     : super(
@@ -1260,15 +2071,38 @@ class $$BooksTableTableManager
               .map(
                 (e) => (
                   e.readTable<$BooksTable, Book>(table),
-                  BaseReferences<_$AppDatabase, $BooksTable, Book>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  $$BooksTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({pagesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (pagesRefs) db.pages],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (pagesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      Book,
+                      $BooksTable,
+                      BookPage,
+                      $PagesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$BooksTableReferences._pagesRefsTable(
+                        db,
+                      ),
+                      managerFromTypedResult: (p0) =>
+                          $$BooksTableReferences(db, table, p0).pagesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'book_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -1283,9 +2117,456 @@ typedef $$BooksTableProcessedTableManager =
       $$BooksTableAnnotationComposer,
       $$BooksTableCreateCompanionBuilder,
       $$BooksTableUpdateCompanionBuilder,
-      (Book, BaseReferences<_$AppDatabase, $BooksTable, Book>),
+      (Book, $$BooksTableReferences),
       Book,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool pagesRefs})
+    >;
+typedef $$PagesTableCreateCompanionBuilder = PagesCompanion Function({
+  Value<int> id,
+  required int bookId,
+  required int sortIndex,
+  Value<int?> printedPageNo,
+  Value<bool> isToc,
+  Value<bool> pageNoManual,
+  Value<String?> imagePath,
+  Value<String> ocrText,
+  Value<String?> ocrLines,
+  Value<String?> editedText,
+  Value<OcrStatus> ocrStatus,
+  Value<DateTime> createdAt,
+});
+typedef $$PagesTableUpdateCompanionBuilder = PagesCompanion Function({
+  Value<int> id,
+  Value<int> bookId,
+  Value<int> sortIndex,
+  Value<int?> printedPageNo,
+  Value<bool> isToc,
+  Value<bool> pageNoManual,
+  Value<String?> imagePath,
+  Value<String> ocrText,
+  Value<String?> ocrLines,
+  Value<String?> editedText,
+  Value<OcrStatus> ocrStatus,
+  Value<DateTime> createdAt,
+});
+
+final class $$PagesTableReferences
+    extends BaseReferences<_$AppDatabase, $PagesTable, BookPage> {
+  $$PagesTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $BooksTable _bookIdTable(_$AppDatabase db) =>
+      db.books.createAlias('pages__book_id__books__id');
+
+  $$BooksTableProcessedTableManager get bookId {
+    final $_column = $_itemColumn<int>('book_id')!;
+
+    final manager = $$BooksTableTableManager(
+      $_db,
+      $_db.books,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$PagesTableFilterComposer extends Composer<_$AppDatabase, $PagesTable> {
+  $$PagesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortIndex => $composableBuilder(
+    column: $table.sortIndex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get printedPageNo => $composableBuilder(
+    column: $table.printedPageNo,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isToc => $composableBuilder(
+    column: $table.isToc,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pageNoManual => $composableBuilder(
+    column: $table.pageNoManual,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ocrText => $composableBuilder(
+    column: $table.ocrText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ocrLines => $composableBuilder(
+    column: $table.ocrLines,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get editedText => $composableBuilder(
+    column: $table.editedText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<OcrStatus, OcrStatus, String> get ocrStatus =>
+      $composableBuilder(
+        column: $table.ocrStatus,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$BooksTableFilterComposer get bookId {
+    final $$BooksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.books,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BooksTableFilterComposer(
+            $db: $db,
+            $table: $db.books,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PagesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PagesTable> {
+  $$PagesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortIndex => $composableBuilder(
+    column: $table.sortIndex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get printedPageNo => $composableBuilder(
+    column: $table.printedPageNo,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isToc => $composableBuilder(
+    column: $table.isToc,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pageNoManual => $composableBuilder(
+    column: $table.pageNoManual,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ocrText => $composableBuilder(
+    column: $table.ocrText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ocrLines => $composableBuilder(
+    column: $table.ocrLines,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get editedText => $composableBuilder(
+    column: $table.editedText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get ocrStatus => $composableBuilder(
+    column: $table.ocrStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$BooksTableOrderingComposer get bookId {
+    final $$BooksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.books,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BooksTableOrderingComposer(
+            $db: $db,
+            $table: $db.books,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PagesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PagesTable> {
+  $$PagesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get sortIndex =>
+      $composableBuilder(column: $table.sortIndex, builder: (column) => column);
+
+  GeneratedColumn<int> get printedPageNo => $composableBuilder(
+    column: $table.printedPageNo,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isToc =>
+      $composableBuilder(column: $table.isToc, builder: (column) => column);
+
+  GeneratedColumn<bool> get pageNoManual => $composableBuilder(
+    column: $table.pageNoManual,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get imagePath =>
+      $composableBuilder(column: $table.imagePath, builder: (column) => column);
+
+  GeneratedColumn<String> get ocrText =>
+      $composableBuilder(column: $table.ocrText, builder: (column) => column);
+
+  GeneratedColumn<String> get ocrLines =>
+      $composableBuilder(column: $table.ocrLines, builder: (column) => column);
+
+  GeneratedColumn<String> get editedText => $composableBuilder(
+    column: $table.editedText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumnWithTypeConverter<OcrStatus, String> get ocrStatus =>
+      $composableBuilder(column: $table.ocrStatus, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$BooksTableAnnotationComposer get bookId {
+    final $$BooksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.books,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BooksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.books,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$PagesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PagesTable,
+          BookPage,
+          $$PagesTableFilterComposer,
+          $$PagesTableOrderingComposer,
+          $$PagesTableAnnotationComposer,
+          $$PagesTableCreateCompanionBuilder,
+          $$PagesTableUpdateCompanionBuilder,
+          (BookPage, $$PagesTableReferences),
+          BookPage,
+          PrefetchHooks Function({bool bookId})
+        > {
+  $$PagesTableTableManager(_$AppDatabase db, $PagesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PagesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PagesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PagesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> bookId = const Value.absent(),
+                Value<int> sortIndex = const Value.absent(),
+                Value<int?> printedPageNo = const Value.absent(),
+                Value<bool> isToc = const Value.absent(),
+                Value<bool> pageNoManual = const Value.absent(),
+                Value<String?> imagePath = const Value.absent(),
+                Value<String> ocrText = const Value.absent(),
+                Value<String?> ocrLines = const Value.absent(),
+                Value<String?> editedText = const Value.absent(),
+                Value<OcrStatus> ocrStatus = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => PagesCompanion(
+                id: id,
+                bookId: bookId,
+                sortIndex: sortIndex,
+                printedPageNo: printedPageNo,
+                isToc: isToc,
+                pageNoManual: pageNoManual,
+                imagePath: imagePath,
+                ocrText: ocrText,
+                ocrLines: ocrLines,
+                editedText: editedText,
+                ocrStatus: ocrStatus,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int bookId,
+                required int sortIndex,
+                Value<int?> printedPageNo = const Value.absent(),
+                Value<bool> isToc = const Value.absent(),
+                Value<bool> pageNoManual = const Value.absent(),
+                Value<String?> imagePath = const Value.absent(),
+                Value<String> ocrText = const Value.absent(),
+                Value<String?> ocrLines = const Value.absent(),
+                Value<String?> editedText = const Value.absent(),
+                Value<OcrStatus> ocrStatus = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => PagesCompanion.insert(
+                id: id,
+                bookId: bookId,
+                sortIndex: sortIndex,
+                printedPageNo: printedPageNo,
+                isToc: isToc,
+                pageNoManual: pageNoManual,
+                imagePath: imagePath,
+                ocrText: ocrText,
+                ocrLines: ocrLines,
+                editedText: editedText,
+                ocrStatus: ocrStatus,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PagesTable, BookPage>(table),
+                  $$PagesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bookId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bookId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bookId,
+                        referencedTable: $$PagesTableReferences._bookIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$PagesTableReferences
+                            ._bookIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$PagesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PagesTable,
+      BookPage,
+      $$PagesTableFilterComposer,
+      $$PagesTableOrderingComposer,
+      $$PagesTableAnnotationComposer,
+      $$PagesTableCreateCompanionBuilder,
+      $$PagesTableUpdateCompanionBuilder,
+      (BookPage, $$PagesTableReferences),
+      BookPage,
+      PrefetchHooks Function({bool bookId})
     >;
 typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
   required String key,
@@ -1427,6 +2708,8 @@ class $AppDatabaseManager {
   $AppDatabaseManager(this._db);
   $$BooksTableTableManager get books =>
       $$BooksTableTableManager(_db, _db.books);
+  $$PagesTableTableManager get pages =>
+      $$PagesTableTableManager(_db, _db.pages);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
 }

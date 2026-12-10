@@ -60,7 +60,7 @@
   "noTextFound": "(Metin bulunamadı)",
   "pageDetection": "Sayfa: {state} ({ms} ms)",
   "pageFound": "bulundu",
-  "pageNotFound": "yok",
+  "pageNotFound": "Sayfa bulunamadı.",
   "frameSize": "Kare boyutu: {size}",
   "pageTab": "Sayfa",
   "pageCorrected": "Sayfa bulundu ve düzleştirildi ({ms} ms).",
@@ -144,9 +144,9 @@
   "tabContents": "İçindekiler",
   "tabHighlights": "Vurgular",
   "pagesEmptyTitle": "Henüz sayfa yok",
-  "pagesEmptyMessage": "Sayfa tarama sonraki aşamada gelecek.",
+  "pagesEmptyMessage": "Kameranı sayfalara tutarak kitabı taramaya başla.",
   "contentsEmptyTitle": "İçindekiler yok",
-  "contentsEmptyMessage": "İçindekiler taranınca ya da sayfalardan çıkarılınca burada görünecek.",
+  "contentsEmptyMessage": "Sayfalar sekmesinde içindekiler sayfasına uzun basıp \"İçindekiler sayfası\" olarak işaretle; bölümler burada listelenir.",
   "highlightsEmptyTitle": "Vurgu yok",
   "highlightsEmptyMessage": "Okurken vurguladığın yerler ve alıntılar burada toplanacak.",
   "startReading": "Okumaya başla",
@@ -196,5 +196,100 @@
       }
     }
   },
-  "swapTitleAuthor": "Başlık ↔ yazar"
+  "swapTitleAuthor": "Başlık ↔ yazar",
+  "undoLastPageTitle": "Son çekilen sayfa silinsin mi?",
+  "undo": "Geri al",
+  "done": "Tamamlandı",
+  "ok": "Tamam",
+  "scanCounter": "Bu oturumda {session} · toplam {total}",
+  "scanSummaryTitle": "{count} sayfa eklendi",
+  "scanSummaryPending": "{count} sayfanın metni hâlâ okunuyor, arka planda bitecek.",
+  "scanSummaryFailed": "{count} sayfa okunamadı; Sayfalar sekmesinde işaretli.",
+  "scanSummaryAllRead": "Bütün sayfaların metni okundu.",
+  "ocrPending": "Metin okunuyor…",
+  "ocrFailed": "Bu sayfanın metni okunamadı.",
+  "deletePageTitle": "Sayfa silinsin mi?",
+  "pageNumber": "Sayfa {number}",
+  "pageOrder": "{index}. sayfa (numarasız)",
+  "editPageNumber": "Sayfa numarasını düzenle",
+  "rereadPage": "Yeniden oku",
+  "imageTab": "Görüntü",
+  "textTab": "Metin",
+  "saveText": "Metni kaydet",
+  "scannedCount": "{count} sayfa tarandı",
+  "scannedOfTotal": "{count} / {total} tarandı",
+  "@scanCounter": {
+    "placeholders": {
+      "session": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "@scanSummaryTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@scanSummaryPending": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@scanSummaryFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@pageNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "@pageOrder": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "@scannedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@scannedOfTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "spreadHint": "Açık kitabı iki sayfa birden kılavuza sığdır, ortadaki çizgi cilde gelsin.",
+  "singlePage": "Tek sayfa",
+  "twoPages": "Çift sayfa",
+  "editPageNumberHelp": "Numarası okunamayan sonraki sayfalar bu numaradan devam eder. Boş bırakırsan numara sayfadan okunur.",
+  "markFirstPage": "Kitabın ilk sayfası yap",
+  "markFirstPageHelp": "Bu sayfa 1 olur, sonrakiler sırayla numaralanır",
+  "markToc": "İçindekiler sayfası",
+  "markTocHelp": "Bölümler İçindekiler sekmesinde listelenir",
+  "tocBadge": "İçindekiler",
+  "pagesHint": "İpucu: sayfaya uzun basarak ilk sayfayı ya da içindekiler sayfasını seçebilirsin.",
+  "notScanned": "Taranmadı",
+  "pageActions": "Sayfa işlemleri"
 }

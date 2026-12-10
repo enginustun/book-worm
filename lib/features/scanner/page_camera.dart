@@ -11,16 +11,24 @@ import '../../l10n/app_localizations.dart';
 /// gösterir. Kenarlar bir süre sabit kalınca kendiliğinden çeker (tuş da
 /// var). Çekilen fotoğraf perspektifi düzeltilmiş olarak döner; kenar
 /// bulunamazsa orijinal fotoğraf döner.
+///
+/// [splitSpread] açıkken açık kitabın iki sayfası tek çekimde alınır ve
+/// ikiye bölünür. Bu modda daha yüksek çözünürlük (4K) kullanılır; kare
+/// akışı bu boyutta ağır olduğu için canlı kenar bulma kapalıdır, ekranda
+/// bir hizalama kılavuzu görünür.
 class PageCamera extends StatefulWidget {
   const PageCamera({
     super.key,
     required this.onCaptured,
     this.autoCapture = true,
+    this.splitSpread = false,
     this.hint,
   });
 
-  final ValueChanged<String> onCaptured;
+  /// Düzleştirilmiş görüntü yolları: tek sayfada bir, açık kitapta iki.
+  final ValueChanged<List<String>> onCaptured;
   final bool autoCapture;
+  final bool splitSpread;
   final String? hint;
 
   @override
@@ -49,12 +57,29 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // Ekran dik kalır; telefon yan tutulsa da önizleme dönmez. Çekilen
+    // sayfa yazının yönüne göre dikleştirilir (bkz. correctFile).
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
     _init();
+  }
+
+  bool _landscape = false;
+
+  /// Telefon yan tutulunca çift sayfa kılavuzu da yan döner.
+  void _onControllerChanged() {
+    final o = _controller?.value.deviceOrientation;
+    final landscape =
+        o == DeviceOrientation.landscapeLeft ||
+        o == DeviceOrientation.landscapeRight;
+    if (landscape != _landscape && mounted) {
+      setState(() => _landscape = landscape);
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    SystemChrome.setPreferredOrientations(const []);
     _controller?.dispose();
     super.dispose();
   }
@@ -80,12 +105,17 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
       );
       final controller = CameraController(
         back,
-        ResolutionPreset.veryHigh,
+        widget.splitSpread
+            ? ResolutionPreset.ultraHigh
+            : ResolutionPreset.veryHigh,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.bgra8888,
       );
       await controller.initialize();
-      await controller.startImageStream(_onFrame);
+      // Önizleme, kare akışı ve fotoğraf hep dik sensör yönünde kalsın.
+      await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
+      controller.addListener(_onControllerChanged);
+      if (!widget.splitSpread) await controller.startImageStream(_onFrame);
       if (!mounted) {
         await controller.dispose();
         return;
@@ -148,14 +178,17 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
     HapticFeedback.mediumImpact();
     try {
       final file = await controller.takePicture();
-      String path = file.path;
+      var paths = [file.path];
       try {
-        final corrected = await DocumentDetector.correctFile(file.path);
-        path = corrected.path ?? file.path;
+        final corrected = await DocumentDetector.correctFile(
+          file.path,
+          splitSpread: widget.splitSpread,
+        );
+        if (corrected.paths.isNotEmpty) paths = corrected.paths;
       } catch (e) {
         debugPrint('Düzeltme hatası: $e');
       }
-      if (mounted) widget.onCaptured(path);
+      if (mounted) widget.onCaptured(paths);
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -207,6 +240,12 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
                     fit: StackFit.expand,
                     children: [
                       CameraPreview(controller),
+                      if (widget.splitSpread)
+                        IgnorePointer(
+                          child: CustomPaint(
+                            painter: _SpreadGuidePainter(sideways: _landscape),
+                          ),
+                        ),
                       if (_corners != null)
                         IgnorePointer(
                           child: CustomPaint(painter: _QuadPainter(_corners!)),
@@ -222,7 +261,9 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
             child: Column(
               children: [
                 Text(
-                  _corners == null
+                  widget.splitSpread
+                      ? l10n.spreadHint
+                      : _corners == null
                       ? (widget.hint ?? l10n.pointAtPage)
                       : (widget.autoCapture
                             ? l10n.holdStill
@@ -280,6 +321,60 @@ class _ShutterButton extends StatelessWidget {
   }
 }
 
+/// Açık kitap modunda hizalama kılavuzu: iki sayfalık çerçeve ve ortada
+/// cilt çizgisi.
+/// Telefon yan tutulduğunda ([sideways]) kitap ekranda dik görünür; çerçeve
+/// uzun olur ve cilt çizgisi yatay çizilir.
+class _SpreadGuidePainter extends CustomPainter {
+  const _SpreadGuidePainter({required this.sideways});
+
+  final bool sideways;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = sideways
+        ? Rect.fromCenter(
+            center: size.center(Offset.zero),
+            width: size.width * 0.9,
+            height: (size.width * 0.9 / 0.72).clamp(0, size.height * 0.92),
+          )
+        : Rect.fromCenter(
+            center: size.center(Offset.zero),
+            width: size.width * 0.94,
+            height: size.width * 0.94 * 0.72,
+          );
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..color = Colors.white70;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(rect, const Radius.circular(12)),
+      paint,
+    );
+    paint.strokeWidth = 2;
+    if (sideways) {
+      for (var x = rect.left; x < rect.right; x += 16) {
+        canvas.drawLine(
+          Offset(x, rect.center.dy),
+          Offset((x + 8).clamp(rect.left, rect.right), rect.center.dy),
+          paint,
+        );
+      }
+    } else {
+      for (var y = rect.top; y < rect.bottom; y += 16) {
+        canvas.drawLine(
+          Offset(rect.center.dx, y),
+          Offset(rect.center.dx, (y + 8).clamp(rect.top, rect.bottom)),
+          paint,
+        );
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_SpreadGuidePainter old) => old.sideways != sideways;
+}
+
 class _QuadPainter extends CustomPainter {
   _QuadPainter(this.corners);
 
@@ -323,7 +418,9 @@ class CaptureImageScreen extends StatelessWidget {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
       ),
-      body: PageCamera(onCaptured: (path) => Navigator.pop(context, path)),
+      body: PageCamera(
+        onCaptured: (paths) => Navigator.pop(context, paths.first),
+      ),
     );
   }
 }

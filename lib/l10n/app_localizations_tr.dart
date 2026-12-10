@@ -69,7 +69,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pageFound => 'bulundu';
 
   @override
-  String get pageNotFound => 'yok';
+  String get pageNotFound => 'Sayfa bulunamadı.';
 
   @override
   String frameSize(String size) {
@@ -269,14 +269,15 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pagesEmptyTitle => 'Henüz sayfa yok';
 
   @override
-  String get pagesEmptyMessage => 'Sayfa tarama sonraki aşamada gelecek.';
+  String get pagesEmptyMessage =>
+      'Kameranı sayfalara tutarak kitabı taramaya başla.';
 
   @override
   String get contentsEmptyTitle => 'İçindekiler yok';
 
   @override
   String get contentsEmptyMessage =>
-      'İçindekiler taranınca ya da sayfalardan çıkarılınca burada görünecek.';
+      'Sayfalar sekmesinde içindekiler sayfasına uzun basıp \"İçindekiler sayfası\" olarak işaretle; bölümler burada listelenir.';
 
   @override
   String get highlightsEmptyTitle => 'Vurgu yok';
@@ -323,4 +324,123 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get swapTitleAuthor => 'Başlık ↔ yazar';
+
+  @override
+  String get undoLastPageTitle => 'Son çekilen sayfa silinsin mi?';
+
+  @override
+  String get undo => 'Geri al';
+
+  @override
+  String get done => 'Tamamlandı';
+
+  @override
+  String get ok => 'Tamam';
+
+  @override
+  String scanCounter(int session, int total) {
+    return 'Bu oturumda $session · toplam $total';
+  }
+
+  @override
+  String scanSummaryTitle(int count) {
+    return '$count sayfa eklendi';
+  }
+
+  @override
+  String scanSummaryPending(int count) {
+    return '$count sayfanın metni hâlâ okunuyor, arka planda bitecek.';
+  }
+
+  @override
+  String scanSummaryFailed(int count) {
+    return '$count sayfa okunamadı; Sayfalar sekmesinde işaretli.';
+  }
+
+  @override
+  String get scanSummaryAllRead => 'Bütün sayfaların metni okundu.';
+
+  @override
+  String get ocrPending => 'Metin okunuyor…';
+
+  @override
+  String get ocrFailed => 'Bu sayfanın metni okunamadı.';
+
+  @override
+  String get deletePageTitle => 'Sayfa silinsin mi?';
+
+  @override
+  String pageNumber(int number) {
+    return 'Sayfa $number';
+  }
+
+  @override
+  String pageOrder(int index) {
+    return '$index. sayfa (numarasız)';
+  }
+
+  @override
+  String get editPageNumber => 'Sayfa numarasını düzenle';
+
+  @override
+  String get rereadPage => 'Yeniden oku';
+
+  @override
+  String get imageTab => 'Görüntü';
+
+  @override
+  String get textTab => 'Metin';
+
+  @override
+  String get saveText => 'Metni kaydet';
+
+  @override
+  String scannedCount(int count) {
+    return '$count sayfa tarandı';
+  }
+
+  @override
+  String scannedOfTotal(int count, int total) {
+    return '$count / $total tarandı';
+  }
+
+  @override
+  String get spreadHint =>
+      'Açık kitabı iki sayfa birden kılavuza sığdır, ortadaki çizgi cilde gelsin.';
+
+  @override
+  String get singlePage => 'Tek sayfa';
+
+  @override
+  String get twoPages => 'Çift sayfa';
+
+  @override
+  String get editPageNumberHelp =>
+      'Numarası okunamayan sonraki sayfalar bu numaradan devam eder. Boş bırakırsan numara sayfadan okunur.';
+
+  @override
+  String get markFirstPage => 'Kitabın ilk sayfası yap';
+
+  @override
+  String get markFirstPageHelp =>
+      'Bu sayfa 1 olur, sonrakiler sırayla numaralanır';
+
+  @override
+  String get markToc => 'İçindekiler sayfası';
+
+  @override
+  String get markTocHelp => 'Bölümler İçindekiler sekmesinde listelenir';
+
+  @override
+  String get tocBadge => 'İçindekiler';
+
+  @override
+  String get pagesHint =>
+      'İpucu: sayfaya uzun basarak ilk sayfayı ya da içindekiler sayfasını seçebilirsin.';
+
+  @override
+  String get notScanned => 'Taranmadı';
+
+  @override
+  String get pageActions => 'Sayfa işlemleri';
 }

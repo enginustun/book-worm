@@ -188,7 +188,7 @@ abstract class AppLocalizations {
   /// No description provided for @pageNotFound.
   ///
   /// In tr, this message translates to:
-  /// **'yok'**
+  /// **'Sayfa bulunamadı.'**
   String get pageNotFound;
 
   /// No description provided for @frameSize.
@@ -548,7 +548,7 @@ abstract class AppLocalizations {
   /// No description provided for @pagesEmptyMessage.
   ///
   /// In tr, this message translates to:
-  /// **'Sayfa tarama sonraki aşamada gelecek.'**
+  /// **'Kameranı sayfalara tutarak kitabı taramaya başla.'**
   String get pagesEmptyMessage;
 
   /// No description provided for @contentsEmptyTitle.
@@ -560,7 +560,7 @@ abstract class AppLocalizations {
   /// No description provided for @contentsEmptyMessage.
   ///
   /// In tr, this message translates to:
-  /// **'İçindekiler taranınca ya da sayfalardan çıkarılınca burada görünecek.'**
+  /// **'Sayfalar sekmesinde içindekiler sayfasına uzun basıp \"İçindekiler sayfası\" olarak işaretle; bölümler burada listelenir.'**
   String get contentsEmptyMessage;
 
   /// No description provided for @highlightsEmptyTitle.
@@ -652,6 +652,204 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Başlık ↔ yazar'**
   String get swapTitleAuthor;
+
+  /// No description provided for @undoLastPageTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Son çekilen sayfa silinsin mi?'**
+  String get undoLastPageTitle;
+
+  /// No description provided for @undo.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri al'**
+  String get undo;
+
+  /// No description provided for @done.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tamamlandı'**
+  String get done;
+
+  /// No description provided for @ok.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tamam'**
+  String get ok;
+
+  /// No description provided for @scanCounter.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu oturumda {session} · toplam {total}'**
+  String scanCounter(int session, int total);
+
+  /// No description provided for @scanSummaryTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sayfa eklendi'**
+  String scanSummaryTitle(int count);
+
+  /// No description provided for @scanSummaryPending.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sayfanın metni hâlâ okunuyor, arka planda bitecek.'**
+  String scanSummaryPending(int count);
+
+  /// No description provided for @scanSummaryFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sayfa okunamadı; Sayfalar sekmesinde işaretli.'**
+  String scanSummaryFailed(int count);
+
+  /// No description provided for @scanSummaryAllRead.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bütün sayfaların metni okundu.'**
+  String get scanSummaryAllRead;
+
+  /// No description provided for @ocrPending.
+  ///
+  /// In tr, this message translates to:
+  /// **'Metin okunuyor…'**
+  String get ocrPending;
+
+  /// No description provided for @ocrFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu sayfanın metni okunamadı.'**
+  String get ocrFailed;
+
+  /// No description provided for @deletePageTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa silinsin mi?'**
+  String get deletePageTitle;
+
+  /// No description provided for @pageNumber.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa {number}'**
+  String pageNumber(int number);
+
+  /// No description provided for @pageOrder.
+  ///
+  /// In tr, this message translates to:
+  /// **'{index}. sayfa (numarasız)'**
+  String pageOrder(int index);
+
+  /// No description provided for @editPageNumber.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa numarasını düzenle'**
+  String get editPageNumber;
+
+  /// No description provided for @rereadPage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden oku'**
+  String get rereadPage;
+
+  /// No description provided for @imageTab.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görüntü'**
+  String get imageTab;
+
+  /// No description provided for @textTab.
+  ///
+  /// In tr, this message translates to:
+  /// **'Metin'**
+  String get textTab;
+
+  /// No description provided for @saveText.
+  ///
+  /// In tr, this message translates to:
+  /// **'Metni kaydet'**
+  String get saveText;
+
+  /// No description provided for @scannedCount.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sayfa tarandı'**
+  String scannedCount(int count);
+
+  /// No description provided for @scannedOfTotal.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} / {total} tarandı'**
+  String scannedOfTotal(int count, int total);
+
+  /// No description provided for @spreadHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Açık kitabı iki sayfa birden kılavuza sığdır, ortadaki çizgi cilde gelsin.'**
+  String get spreadHint;
+
+  /// No description provided for @singlePage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tek sayfa'**
+  String get singlePage;
+
+  /// No description provided for @twoPages.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çift sayfa'**
+  String get twoPages;
+
+  /// No description provided for @editPageNumberHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Numarası okunamayan sonraki sayfalar bu numaradan devam eder. Boş bırakırsan numara sayfadan okunur.'**
+  String get editPageNumberHelp;
+
+  /// No description provided for @markFirstPage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitabın ilk sayfası yap'**
+  String get markFirstPage;
+
+  /// No description provided for @markFirstPageHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu sayfa 1 olur, sonrakiler sırayla numaralanır'**
+  String get markFirstPageHelp;
+
+  /// No description provided for @markToc.
+  ///
+  /// In tr, this message translates to:
+  /// **'İçindekiler sayfası'**
+  String get markToc;
+
+  /// No description provided for @markTocHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bölümler İçindekiler sekmesinde listelenir'**
+  String get markTocHelp;
+
+  /// No description provided for @tocBadge.
+  ///
+  /// In tr, this message translates to:
+  /// **'İçindekiler'**
+  String get tocBadge;
+
+  /// No description provided for @pagesHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'İpucu: sayfaya uzun basarak ilk sayfayı ya da içindekiler sayfasını seçebilirsin.'**
+  String get pagesHint;
+
+  /// No description provided for @notScanned.
+  ///
+  /// In tr, this message translates to:
+  /// **'Taranmadı'**
+  String get notScanned;
+
+  /// No description provided for @pageActions.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa işlemleri'**
+  String get pageActions;
 }
 
 class _AppLocalizationsDelegate

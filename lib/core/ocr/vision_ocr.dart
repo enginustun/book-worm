@@ -50,11 +50,15 @@ class VisionOcr {
   }
 }
 
-/// Sayfa düzeltme sonucu. [path] boşsa sayfa bulunamadı.
+/// Sayfa düzeltme sonucu. [paths] boşsa sayfa bulunamadı; açık kitap
+/// modunda iki yol döner (sol, sağ).
 class DocumentCorrection {
-  DocumentCorrection(this.path, this.corners, this.ms);
+  DocumentCorrection(this.paths, this.corners, this.ms);
 
-  final String? path;
+  final List<String> paths;
+
+  /// Tek sayfa modunda düzleştirilmiş görüntü (yoksa boş).
+  String? get path => paths.isEmpty ? null : paths.first;
 
   /// Sol üst, sağ üst, sağ alt, sol alt; 0-1 arası, sol üstten.
   final List<Offset>? corners;
@@ -91,13 +95,16 @@ class DocumentDetector {
   }
 
   /// Fotoğraftaki sayfayı bulur ve perspektifi düzeltilmiş kopyasını yazar.
-  static Future<DocumentCorrection> correctFile(String path) async {
+  static Future<DocumentCorrection> correctFile(
+    String path, {
+    bool splitSpread = false,
+  }) async {
     final map = await _channel.invokeMapMethod<String, Object?>(
       'correctDocumentFile',
-      {'path': path},
+      {'path': path, 'splitSpread': splitSpread},
     );
     return DocumentCorrection(
-      map!['path'] as String?,
+      (map!['paths'] as List).cast<String>(),
       _toCorners(map['corners']),
       map['ms'] as int,
     );

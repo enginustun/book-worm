@@ -26,6 +26,44 @@ class Books extends Table {
   DateTimeColumn get lastReadAt => dateTime().nullable()();
 }
 
+/// Sayfanın metin tanıma durumu.
+enum OcrStatus { pending, done, failed }
+
+/// Taranan sayfa. [sortIndex] okuma sırasıdır (çekim sırasıyla başlar,
+/// elle değiştirilebilir). Sınıf adı Flutter'ın Page'i ile çakışmasın diye
+/// BookPage.
+@DataClassName('BookPage')
+class Pages extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get bookId =>
+      integer().references(Books, #id, onDelete: KeyAction.cascade)();
+  IntColumn get sortIndex => integer()();
+
+  /// Kitaptaki basılı sayfa numarası (OCR'dan; bulunamazsa boş).
+  IntColumn get printedPageNo => integer().nullable()();
+
+  /// Sayfa numarasını kullanıcı elle girdiyse true; yeniden okuma onu ezmez
+  /// ve sonraki numarasız sayfalar ondan devam eder.
+  /// İçindekiler sayfası olarak işaretlendi mi.
+  BoolColumn get isToc => boolean().withDefault(const Constant(false))();
+
+  BoolColumn get pageNoManual => boolean().withDefault(const Constant(false))();
+
+  /// Belgeler klasörüne göre düzleştirilmiş sayfa görüntüsü.
+  TextColumn get imagePath => text().nullable()();
+  TextColumn get ocrText => text().withDefault(const Constant(''))();
+
+  /// Ham OCR satırları ve konumları (JSON). Paragraf ve bölüm başlığı
+  /// tespitini yeniden yapabilmek için saklanır.
+  TextColumn get ocrLines => text().nullable()();
+
+  /// Kullanıcının düzelttiği metin; boşsa [ocrText] kullanılır.
+  TextColumn get editedText => text().nullable()();
+  TextColumn get ocrStatus =>
+      textEnum<OcrStatus>().withDefault(Constant(OcrStatus.pending.name))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 /// Anahtar-değer ayarlar.
 class Settings extends Table {
   TextColumn get key => text()();
@@ -35,13 +73,39 @@ class Settings extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [Books, Settings])
+@DriftDatabase(tables: [Books, Pages, Settings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'bookworm'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 5;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) await m.createTable(pages);
+      if (from < 3) {
+        await m.addColumn(pages, pages.ocrLines);
+        // Paragraf birleştirme geldi: okunmuş sayfalar yeniden okunsun.
+        await customStatement(
+          "UPDATE pages SET ocr_status = 'pending' WHERE ocr_status = 'done'",
+        );
+      }
+      if (from < 4) {
+        await m.addColumn(pages, pages.pageNoManual);
+        // Yazım düzeltmesi ve harfli sayfa numaraları için yeniden oku.
+        await customStatement(
+          "UPDATE pages SET ocr_status = 'pending' WHERE ocr_status = 'done'",
+        );
+      }
+      if (from < 5) await m.addColumn(pages, pages.isToc);
+    },
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
 
   // --- Kitaplar ---
 
@@ -70,6 +134,82 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> deleteBook(int id) =>
       (delete(books)..where((b) => b.id.equals(id))).go();
+
+  // --- Sayfalar ---
+
+  Stream<List<BookPage>> watchPages(int bookId) =>
+      (select(pages)
+            ..where((p) => p.bookId.equals(bookId))
+            ..orderBy([(p) => OrderingTerm.asc(p.sortIndex)]))
+          .watch();
+
+  Future<List<BookPage>> getPages(int bookId) =>
+      (select(pages)
+            ..where((p) => p.bookId.equals(bookId))
+            ..orderBy([(p) => OrderingTerm.asc(p.sortIndex)]))
+          .get();
+
+  Future<BookPage?> getPage(int id) =>
+      (select(pages)..where((p) => p.id.equals(id))).getSingleOrNull();
+
+  Stream<BookPage?> watchPage(int id) =>
+      (select(pages)..where((p) => p.id.equals(id))).watchSingleOrNull();
+
+  /// Kitabın sonuna yeni sayfa ekler; kitap "taranıyor" durumuna geçer.
+  Future<int> addPage(int bookId, String imagePath) => transaction(() async {
+    final max = pages.sortIndex.max();
+    final last =
+        await (selectOnly(pages)
+              ..addColumns([max])
+              ..where(pages.bookId.equals(bookId)))
+            .map((r) => r.read(max))
+            .getSingle();
+    final id = await into(pages).insert(
+      PagesCompanion.insert(
+        bookId: bookId,
+        sortIndex: (last ?? -1) + 1,
+        imagePath: Value(imagePath),
+      ),
+    );
+    await (update(books)..where(
+          (b) =>
+              b.id.equals(bookId) & b.scanStatus.equalsValue(ScanStatus.none),
+        ))
+        .write(const BooksCompanion(scanStatus: Value(ScanStatus.scanning)));
+    return id;
+  });
+
+  Future<void> updatePage(int id, PagesCompanion changes) =>
+      (update(pages)..where((p) => p.id.equals(id))).write(changes);
+
+  Future<void> deletePage(int id) =>
+      (delete(pages)..where((p) => p.id.equals(id))).go();
+
+  /// Sayfaları verilen sırayla yeniden numaralar.
+  Future<void> reorderPages(List<int> orderedIds) => transaction(() async {
+    for (var i = 0; i < orderedIds.length; i++) {
+      await updatePage(orderedIds[i], PagesCompanion(sortIndex: Value(i)));
+    }
+  });
+
+  Future<List<BookPage>> pendingOcrPages() =>
+      (select(pages)
+            ..where((p) => p.ocrStatus.equalsValue(OcrStatus.pending))
+            ..orderBy([(p) => OrderingTerm.asc(p.id)]))
+          .get();
+
+  /// Kitap başına sayfa sayısı (kitaplık kartları için).
+  Stream<Map<int, int>> watchPageCounts() {
+    final count = pages.id.count();
+    final query = selectOnly(pages)
+      ..addColumns([pages.bookId, count])
+      ..groupBy([pages.bookId]);
+    return query.watch().map(
+      (rows) => {
+        for (final r in rows) r.read(pages.bookId)!: r.read(count) ?? 0,
+      },
+    );
+  }
 
   // --- Ayarlar ---
 

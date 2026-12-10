@@ -33,7 +33,8 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   CoverSuggestion? _suggestion;
   bool _reading = false;
 
-  Future<void> _onFrontCaptured(String path) async {
+  Future<void> _onFrontCaptured(List<String> paths) async {
+    final path = paths.first;
     setState(() {
       _frontPath = path;
       _reading = true;
@@ -158,7 +159,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                     children: [
                       PageCamera(
                         hint: l10n.pointAtBackCover,
-                        onCaptured: (p) => setState(() => _backPath = p),
+                        onCaptured: (p) => setState(() => _backPath = p.first),
                       ),
                       Positioned(
                         top: 8,

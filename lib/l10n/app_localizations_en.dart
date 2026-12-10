@@ -69,7 +69,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pageFound => 'found';
 
   @override
-  String get pageNotFound => 'none';
+  String get pageNotFound => 'Page not found.';
 
   @override
   String frameSize(String size) {
@@ -274,14 +274,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pagesEmptyTitle => 'No pages yet';
 
   @override
-  String get pagesEmptyMessage => 'Page scanning comes in the next phase.';
+  String get pagesEmptyMessage =>
+      'Point the camera at the pages to start scanning this book.';
 
   @override
   String get contentsEmptyTitle => 'No contents';
 
   @override
   String get contentsEmptyMessage =>
-      'The table of contents appears here once scanned or built from pages.';
+      'In the Pages tab, long-press the contents page and mark it as \"Contents page\"; chapters are listed here.';
 
   @override
   String get highlightsEmptyTitle => 'No highlights';
@@ -328,4 +329,129 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get swapTitleAuthor => 'Title ↔ author';
+
+  @override
+  String get undoLastPageTitle => 'Delete the last captured page?';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get done => 'Done';
+
+  @override
+  String get ok => 'OK';
+
+  @override
+  String scanCounter(int session, int total) {
+    return '$session this session · $total total';
+  }
+
+  @override
+  String scanSummaryTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages added',
+      one: '1 page added',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String scanSummaryPending(int count) {
+    return '$count pages are still being read in the background.';
+  }
+
+  @override
+  String scanSummaryFailed(int count) {
+    return '$count pages couldn\'t be read; they\'re marked in the Pages tab.';
+  }
+
+  @override
+  String get scanSummaryAllRead => 'All pages have been read.';
+
+  @override
+  String get ocrPending => 'Reading text…';
+
+  @override
+  String get ocrFailed => 'This page\'s text couldn\'t be read.';
+
+  @override
+  String get deletePageTitle => 'Delete this page?';
+
+  @override
+  String pageNumber(int number) {
+    return 'Page $number';
+  }
+
+  @override
+  String pageOrder(int index) {
+    return 'Page #$index (no number)';
+  }
+
+  @override
+  String get editPageNumber => 'Edit page number';
+
+  @override
+  String get rereadPage => 'Read again';
+
+  @override
+  String get imageTab => 'Image';
+
+  @override
+  String get textTab => 'Text';
+
+  @override
+  String get saveText => 'Save text';
+
+  @override
+  String scannedCount(int count) {
+    return '$count pages scanned';
+  }
+
+  @override
+  String scannedOfTotal(int count, int total) {
+    return '$count / $total scanned';
+  }
+
+  @override
+  String get spreadHint =>
+      'Fit both open pages inside the guide, with the dashed line on the spine.';
+
+  @override
+  String get singlePage => 'One page';
+
+  @override
+  String get twoPages => 'Two pages';
+
+  @override
+  String get editPageNumberHelp =>
+      'Following pages without a readable number continue from this one. Leave empty to read it from the page.';
+
+  @override
+  String get markFirstPage => 'Make first page of the book';
+
+  @override
+  String get markFirstPageHelp =>
+      'This page becomes 1, the rest follow in order';
+
+  @override
+  String get markToc => 'Contents page';
+
+  @override
+  String get markTocHelp => 'Chapters are listed in the Contents tab';
+
+  @override
+  String get tocBadge => 'Contents';
+
+  @override
+  String get pagesHint =>
+      'Tip: long-press a page to choose the first page or the contents page.';
+
+  @override
+  String get notScanned => 'Not scanned';
+
+  @override
+  String get pageActions => 'Page actions';
 }

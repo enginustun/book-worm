@@ -21,6 +21,7 @@ Plan: https://claude.ai/artifact/KecBeF3JeB1ehTLk16PGq8 (ekranlar, veri modeli, 
   - Runner'da `OTHER_LDFLAGS` içinde `-ObjC -all_load` var.
   - `ios/mlkit_bundles/LatinOCRResources.bundle` Copy Bundle Resources'ta. Paket sürümü değişirse `./scripts/download_mlkit_bundles.sh <sürüm>` ile yenile.
 - Apple Vision (`ios/Runner/VisionOcrPlugin.swift`, kanal `bookworm/vision_ocr`): metin tanıma, sayfa kenarı bulma, perspektif düzeltme. Dart tarafı `lib/core/ocr/vision_ocr.dart`. Vision'a dil olarak kitap dili verilir (İngilizce kitapta tr vermek "I"yı "İ" yapar).
+- OCR sonrası: `ios/Runner/OcrWordFixer.swift` kitap dilinin yazım denetimiyle (UITextChecker) karışan harfleri düzeltir (ber→her, T've→I've). `lib/core/ocr/page_text.dart` satırları paragraflara birleştirir, üst bilgiyi ve sayfa numarasını ayırır; `page_numbering.dart` numarasız sayfaların numarasını sıradan çıkarır (elle girilen numara çapa olur). Ham satırlar `pages.ocr_lines` içinde saklanır.
 - Durum: Riverpod 3 (`lib/core/providers.dart`, ayarlar `lib/core/settings`). Gezinme: go_router (`lib/app/router.dart`, alt menü StatefulShellRoute).
 - Veritabanı: Drift (`lib/core/db/database.dart`); şema değişince `dart run build_runner build`. Dosya yolları belgeler klasörüne göre göreli tutulur (`AppFiles`).
 - Widget testlerinde Drift gerçek zamanlı çalışır: `pumpAndSettle` yerine testteki `settle()` yardımcısını kullan.
@@ -58,8 +59,8 @@ flutter build ios --debug --no-codesign  # imzasız derleme kontrolü
 ## Aşama durumu
 
 - [x] Aşama 0: proje kurulumu, canlı OCR demo ekranı (`features/ocr_demo`), kenar bulma denemesi
-- [ ] Aşama 1: kitaplık ve kitap ekleme
-- [ ] Aşama 2: toplu sayfa tarama
+- [x] Aşama 1: kitaplık ve kitap ekleme
+- [x] Aşama 2: toplu sayfa tarama (tek/çift sayfa, elle çekim; sayfa çevirince otomatik çekim ertelendi)
 - [ ] Aşama 3: okuma ekranı
 - [ ] Aşama 4: içindekiler ve bölümler
 - [ ] Aşama 5: vurgular ve alıntılar
