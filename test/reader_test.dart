@@ -269,6 +269,23 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     });
 
+    testWidgets('sayfa görüntüsü açılır, oradan yeniden çekilebilir', (
+      tester,
+    ) async {
+      await open(tester, ReaderMode.paged);
+      await tester.tapAt(const Offset(200, 400));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Sayfanın görüntüsü'));
+      await settle(tester);
+      expect(find.text('Yeniden çek'), findsOneWidget);
+      // Test görüntüsü diskte yok.
+      expect(find.text('Bu sayfanın görüntüsü yok.'), findsOneWidget);
+      await tester.tap(find.byTooltip('Kapat'));
+      await settle(tester);
+      expect(find.text('Yeniden çek'), findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+    });
+
     testWidgets('Sözlük açılıp kapanınca seçim ve menü yerinde kalır', (
       tester,
     ) async {
@@ -288,6 +305,8 @@ void main() {
       await tester.tap(find.text('Sözlük'));
       await settle(tester);
       expect(find.text('Kelimeye kaydet'), findsOneWidget);
+      // Pencere açıkken menü pencerenin üstünde görünmez.
+      expect(find.byKey(const ValueKey('hl_add')), findsNothing);
       Navigator.of(tester.element(find.text('Kelimeye kaydet'))).pop();
       await settle(tester);
       // Seçim duruyor: Vurgula hâlâ çalışır.

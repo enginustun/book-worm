@@ -699,15 +699,11 @@ class _TopBar extends ConsumerWidget {
                           tooltip: l10n.comparePageImage,
                           color: colors.text,
                           icon: const Icon(Icons.image_outlined),
-                          onPressed: page.imagePath == null
-                              ? null
-                              : () => showPageImage(
-                                  context,
-                                  path: ref
-                                      .read(appFilesProvider)
-                                      .resolve(page.imagePath!),
-                                  title: titleOf(index),
-                                ),
+                          onPressed: () => showPageImage(
+                            context,
+                            pageId: page.id,
+                            title: titleOf(index),
+                          ),
                         ),
                         IconButton(
                           tooltip: l10n.bookmarks,

@@ -78,4 +78,4 @@ flutter build ios --debug --no-codesign  # imzasız derleme kontrolü
 - [x] Aşama 4: içindekiler ve bölümler (otomatik bölüm bulma, bölüm çekmecesi, sayfa yeniden çekme)
 - [x] Aşama 5: vurgular (alıntı özelliği istenmedi, çıkarıldı)
 - [x] Aşama 6: sözlük ve anlam penceresi (kelimeye kaydetme, aynı kökten kullanımların işaretlenmesi)
-- [ ] Aşama 7: öğrenme kartları ve cila
+- [x] Aşama 7: öğrenme kartları ve cila

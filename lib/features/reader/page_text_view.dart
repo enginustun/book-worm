@@ -83,6 +83,10 @@ class PageTextView extends StatefulWidget {
 class _PageTextViewState extends State<PageTextView> {
   final _textKey = GlobalKey();
   final _areaKey = GlobalKey<SelectionAreaState>();
+
+  /// Seçim alanının hemen içindeki öğe: oradan alanın seçim yöneticisine
+  /// ulaşılır.
+  final _regionChildKey = GlobalKey();
   late final _delegate = _ClampingSelectionDelegate(_textBounds);
   String _selected = '';
 
@@ -187,10 +191,10 @@ class _PageTextViewState extends State<PageTextView> {
     final text = _text;
     final selected = _selected.trim();
     final lookUp = widget.onLookUpSelection;
-    if (lookUp == null) {
-      region.hideToolbar();
-      region.clearSelection();
-    }
+    // Menü ve tutamaçlar en üst katmanda çizilir; pencerenin üstünde
+    // kalmasınlar diye gizlenir. Seçimin kendisi yerinde kalır.
+    region.hideToolbar();
+    if (lookUp == null) region.clearSelection();
     // Tek kelime, deyim (give up) ya da cümle: seçimin tamamı aranır.
     final words = wordPattern.allMatches(selected).toList();
     if (words.isEmpty) return;
@@ -200,9 +204,52 @@ class _PageTextViewState extends State<PageTextView> {
     final at = text.indexOf(selected);
     final offset = at < 0 ? 0 : at + words.first.start;
     if (lookUp == null) return widget.onTapWord(phrase, offset, Offset.zero);
-    // Seçim ve menü kalsın: pencere kapanınca Vurgula / Kopyala yine
-    // kullanılabilir.
+    final saved = _selected;
+    final start = at < 0
+        ? -1
+        : at + (_selected.length - _selected.trimLeft().length);
     await lookUp(phrase, offset);
+    // Pencere kapanınca seçim, tutamaçlar ve menü geri gelir.
+    if (!mounted || _selected.isEmpty || start < 0) return;
+    _restoreSelection(region, start, start + selected.length, saved);
+  }
+
+  /// Seçimi [start, end) aralığına yeniden kurar ve menüyü gösterir.
+  /// SelectableRegion'ın menüyü gösteren yöntemi açık değil: önce "tümünü
+  /// seç" ile menü ve tutamaçlar açılır, sonra kenarlar aralığa çekilir.
+  void _restoreSelection(
+    SelectableRegionState region,
+    int start,
+    int end,
+    String text,
+  ) {
+    final paragraph = _paragraph();
+    final regionContext = _regionChildKey.currentContext;
+    if (paragraph == null || regionContext == null) return;
+    final boxes = paragraph.getBoxesForSelection(
+      TextSelection(baseOffset: start, extentOffset: end),
+    );
+    if (boxes.isEmpty) return;
+    final first = boxes.first, last = boxes.last;
+    final startAt = paragraph.localToGlobal(
+      Offset(first.left + 0.5, (first.top + first.bottom) / 2),
+    );
+    final endAt = paragraph.localToGlobal(
+      Offset(last.right - 0.5, (last.top + last.bottom) / 2),
+    );
+    final registrar = SelectionContainer.maybeOf(regionContext);
+    if (registrar is! SelectionHandler) return;
+    final handler = registrar as SelectionHandler;
+    region.selectAll(SelectionChangedCause.toolbar);
+    handler
+      ..dispatchSelectionEvent(
+        SelectionEdgeUpdateEvent.forStart(globalPosition: startAt),
+      )
+      ..dispatchSelectionEvent(
+        SelectionEdgeUpdateEvent.forEnd(globalPosition: endAt),
+      );
+    _selected = text;
+    widget.onSelectionActive?.call(true);
   }
 
   @override
@@ -351,6 +398,7 @@ class _PageTextViewState extends State<PageTextView> {
         );
       },
       child: SelectionContainer(
+        key: _regionChildKey,
         delegate: _delegate,
         child: GestureDetector(
           onTapUp: _onTapUp,
