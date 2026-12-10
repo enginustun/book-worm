@@ -6,8 +6,9 @@ import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/empty_state.dart';
 
-/// Kitap detayındaki İçindekiler sekmesi: işaretli içindekiler
-/// sayfalarından çıkarılan bölümler. Dokununca o numaralı sayfa açılır.
+/// Kitap detayındaki İçindekiler sekmesi: içindekiler sayfasından ya da
+/// bölüm açılışlarından çıkarılan bölümler. Dokununca okuma ekranı o
+/// bölümden açılır.
 class TocList extends ConsumerWidget {
   const TocList({super.key, required this.bookId});
 
@@ -16,33 +17,34 @@ class TocList extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final entries = ref.watch(tocProvider(bookId));
-    if (entries.isEmpty) {
+    final chapters = ref.watch(chaptersProvider(bookId));
+    if (chapters.isEmpty) {
       return EmptyState(
         icon: Icons.list_alt,
         title: l10n.contentsEmptyTitle,
         message: l10n.contentsEmptyMessage,
       );
     }
-    final numbers = ref.watch(pageNumbersProvider(bookId));
-    final pageByNumber = {
-      for (final e in numbers.entries) e.value.number: e.key,
-    };
+    final pages = ref.watch(pagesProvider(bookId)).value ?? const [];
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 32),
-      itemCount: entries.length,
+      itemCount: chapters.length,
       itemBuilder: (context, i) {
-        final e = entries[i];
-        final pageId = pageByNumber[e.page];
+        final c = chapters[i];
+        final index = c.pageIndex;
         return ListTile(
-          enabled: pageId != null,
-          title: Text(e.title),
-          subtitle: pageId == null ? Text(l10n.notScanned) : null,
-          trailing: Text(
-            '${e.page}',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          onTap: pageId == null ? null : () => context.push('/page/$pageId'),
+          enabled: index != null,
+          title: Text(c.title),
+          subtitle: index == null ? Text(l10n.notScanned) : null,
+          trailing: c.pageNo == null
+              ? null
+              : Text(
+                  '${c.pageNo}',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+          onTap: index == null
+              ? null
+              : () => context.push('/read/$bookId?page=${pages[index].id}'),
         );
       },
     );

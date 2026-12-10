@@ -80,7 +80,7 @@ class SettingsScreen extends ConsumerWidget {
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.licenses),
             onTap: () =>
-                showLicensePage(context: context, applicationName: 'BookWorm'),
+                showLicensePage(context: context, applicationName: 'LingoWorm'),
           ),
         ],
       ),

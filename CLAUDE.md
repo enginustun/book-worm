@@ -1,4 +1,4 @@
-# BookWorm
+# LingoWorm (eski adı BookWorm)
 
 Basılı kitapları iPhone kamerasıyla tarayıp telefonda okumayı sağlayan, tamamen offline bir Flutter uygulaması. Okurken vurgu, alıntı ve yer imi eklenir; bilinmeyen kelimeler gömülü sözlükten anlamıyla öğrenme kartına (SM-2) dönüşür.
 
@@ -32,7 +32,10 @@ Plan: https://claude.ai/artifact/KecBeF3JeB1ehTLk16PGq8 (ekranlar, veri modeli, 
 - Arayüz metinleri `lib/l10n/app_tr.arb` (şablon) ve `app_en.arb` içinde; koda sabit metin yazma, `AppLocalizations.of(context)` kullan. `flutter gen-l10n` ya da `flutter run` kodu üretir.
 - Üç ayrı dil ayarı var: arayüz dili (şimdilik cihaz dili), varsayılan kitap dili (en) ve hedef dil (tr). Kitap dili her kitapta ayrı seçilir. Ayrıntı plandaki "9. Dil ayarları" bölümünde.
 
-## Uygulama ikonu
+## Uygulama adı ve ikonu
+
+Görünen ad LingoWorm (`Info.plist` CFBundleDisplayName, `appTitle`). Depo, bundle id (`com.engin.bookworm`) ve Dart paketi (`bookworm`) eski adıyla kalıyor.
+
 
 Kaynak `assets/icon/app_icon.svg` (köşeler düz, iOS kendisi yuvarlar). `app_icon_1024.png` ondan üretildi; `ios/Runner/Assets.xcassets/AppIcon.appiconset` içindeki tüm boyutlar bu PNG'den, saydamlık olmadan küçültüldü.
 
@@ -60,9 +63,9 @@ flutter build ios --debug --no-codesign  # imzasız derleme kontrolü
 
 - [x] Aşama 0: proje kurulumu, canlı OCR demo ekranı (`features/ocr_demo`), kenar bulma denemesi
 - [x] Aşama 1: kitaplık ve kitap ekleme
-- [x] Aşama 2: toplu sayfa tarama (tek/çift sayfa, elle çekim; sayfa çevirince otomatik çekim ertelendi)
+- [x] Aşama 2: toplu sayfa tarama (tek/çift sayfa; sayfa sabit kalınca otomatik çekim, anahtarla kapatılabilir)
 - [x] Aşama 3: okuma ekranı (kaydırmalı / sayfa sayfa, görünüm, yer imleri, kalınan yer)
-- [ ] Aşama 4: içindekiler ve bölümler
+- [x] Aşama 4: içindekiler ve bölümler (otomatik bölüm bulma, bölüm çekmecesi, sayfa yeniden çekme)
 - [ ] Aşama 5: vurgular ve alıntılar
 - [ ] Aşama 6: sözlük ve anlam penceresi
 - [ ] Aşama 7: öğrenme kartları ve cila

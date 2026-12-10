@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'db/database.dart';
 import 'files/app_files.dart';
+import 'ocr/chapters.dart';
 import 'ocr/page_numbering.dart';
 import 'ocr/page_ocr_queue.dart';
 import 'ocr/page_text.dart';
@@ -61,6 +62,33 @@ final tocProvider = Provider.family<List<TocEntry>, int>((ref, bookId) {
 final bookmarksProvider = StreamProvider.family<List<Bookmark>, int>(
   (ref, bookId) => ref.watch(databaseProvider).watchBookmarks(bookId),
 );
+
+/// Kitabın bölümleri. İçindekiler sayfası işaretliyse oradan (sayfa
+/// numarasıyla taranan sayfaya bağlanır), yoksa bölüm açılış sayfalarından
+/// otomatik bulunur.
+final chaptersProvider = Provider.family<List<Chapter>, int>((ref, bookId) {
+  final pages = ref.watch(pagesProvider(bookId)).value ?? const [];
+  final numbers = ref.watch(pageNumbersProvider(bookId));
+  final toc = ref.watch(tocProvider(bookId));
+  if (toc.isNotEmpty) {
+    final indexByNumber = <int, int>{};
+    for (var i = 0; i < pages.length; i++) {
+      final n = numbers[pages[i].id]?.number;
+      if (n != null) indexByNumber.putIfAbsent(n, () => i);
+    }
+    return [
+      for (final e in toc)
+        Chapter(e.title, pageNo: e.page, pageIndex: indexByNumber[e.page]),
+    ];
+  }
+  return [
+    for (var i = 0; i < pages.length; i++)
+      if (!pages[i].isToc && pages[i].ocrLines != null)
+        if (detectChapterHeading(decodeOcrLines(pages[i].ocrLines!))
+            case final title?)
+          Chapter(title, pageNo: numbers[pages[i].id]?.number, pageIndex: i),
+  ];
+});
 
 /// Kitap kimliği → taranan sayfa sayısı.
 final pageCountsProvider = StreamProvider<Map<int, int>>(

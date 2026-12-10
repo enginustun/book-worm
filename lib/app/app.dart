@@ -14,6 +14,7 @@ class BookWormApp extends ConsumerWidget {
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       debugShowCheckedModeBanner: false,
+      scrollBehavior: const _AppScrollBehavior(),
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3C3489)),
       ),
@@ -27,5 +28,21 @@ class BookWormApp extends ConsumerWidget {
         orElse: () => const Locale('tr'),
       ),
     );
+  }
+}
+
+/// Dikey kaydırılabilir her alanda kaydırırken kaydırma çubuğu görünür.
+/// (Uzun metin sayfalarında ayrıca hep görünür, bkz. AlwaysScrollbar.)
+class _AppScrollBehavior extends MaterialScrollBehavior {
+  const _AppScrollBehavior();
+
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) {
+    if (axisDirectionToAxis(details.direction) != Axis.vertical) return child;
+    return Scrollbar(controller: details.controller, child: child);
   }
 }

@@ -122,6 +122,7 @@ class _ScanPagesScreenState extends ConsumerState<ScanPagesScreen>
     final total = ref.watch(pageCountsProvider).value?[widget.bookId] ?? 0;
     final last = _captures.isEmpty ? null : _captures.last.first;
     final spread = ref.watch(settingsProvider.select((s) => s.spreadScan));
+    final autoScan = ref.watch(settingsProvider.select((s) => s.autoScan));
     final files = ref.read(appFilesProvider);
 
     return PopScope(
@@ -145,29 +146,46 @@ class _ScanPagesScreenState extends ConsumerState<ScanPagesScreen>
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(48),
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: SegmentedButton<bool>(
-                showSelectedIcon: false,
-                style: SegmentedButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  selectedForegroundColor: Colors.black,
-                  selectedBackgroundColor: Colors.white,
-                ),
-                segments: [
-                  ButtonSegment(
-                    value: false,
-                    icon: const Icon(Icons.description_outlined),
-                    label: Text(l10n.singlePage),
+              padding: const EdgeInsets.fromLTRB(12, 0, 4, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SegmentedButton<bool>(
+                      showSelectedIcon: false,
+                      style: SegmentedButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        selectedForegroundColor: Colors.black,
+                        selectedBackgroundColor: Colors.white,
+                      ),
+                      segments: [
+                        ButtonSegment(
+                          value: false,
+                          icon: const Icon(Icons.description_outlined),
+                          label: Text(l10n.singlePage),
+                        ),
+                        ButtonSegment(
+                          value: true,
+                          icon: const Icon(Icons.menu_book_outlined),
+                          label: Text(l10n.twoPages),
+                        ),
+                      ],
+                      selected: {spread},
+                      onSelectionChanged: (v) => ref
+                          .read(settingsProvider.notifier)
+                          .setSpreadScan(v.first),
+                    ),
                   ),
-                  ButtonSegment(
-                    value: true,
-                    icon: const Icon(Icons.menu_book_outlined),
-                    label: Text(l10n.twoPages),
+                  const SizedBox(width: 8),
+                  Text(
+                    l10n.autoCapture,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                  Switch(
+                    value: autoScan,
+                    onChanged: (v) =>
+                        ref.read(settingsProvider.notifier).setAutoScan(v),
                   ),
                 ],
-                selected: {spread},
-                onSelectionChanged: (v) =>
-                    ref.read(settingsProvider.notifier).setSpreadScan(v.first),
               ),
             ),
           ),
@@ -179,7 +197,7 @@ class _ScanPagesScreenState extends ConsumerState<ScanPagesScreen>
               // Mod değişince kamera yeni çözünürlükle baştan açılır.
               key: ValueKey(spread),
               splitSpread: spread,
-              autoCapture: false,
+              autoCapture: autoScan,
               hint: l10n.pointAtPage,
               onCaptured: _onCaptured,
             ),

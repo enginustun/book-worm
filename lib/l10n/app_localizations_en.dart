@@ -10,7 +10,7 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get appTitle => 'BookWorm';
+  String get appTitle => 'LingoWorm';
 
   @override
   String cameraError(String details) {
@@ -282,7 +282,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get contentsEmptyMessage =>
-      'In the Pages tab, long-press the contents page and mark it as \"Contents page\"; chapters are listed here.';
+      'No chapters found yet. Chapters come from the contents page you mark or from scanned chapter opening pages. Mark the contents page by long-pressing it in the Pages tab.';
 
   @override
   String get highlightsEmptyTitle => 'No highlights';
@@ -447,7 +447,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pagesHint =>
-      'Tip: long-press a page to choose the first page or the contents page.';
+      'Tip: long-press a page to retake it or mark it as the first page or the contents page.';
 
   @override
   String get notScanned => 'Not scanned';
@@ -536,4 +536,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookDetails => 'Book details';
+
+  @override
+  String get backToPrevious => 'Back to where I was';
+
+  @override
+  String get retakePage => 'Retake';
+
+  @override
+  String get retakePageHelp => 'Replaces the photo and reads the text again';
+
+  @override
+  String get turnPageHint =>
+      'Captured. Turn the page; it captures on its own once the page holds still.';
+
+  @override
+  String get editText => 'Fix text';
+
+  @override
+  String get autoCapture => 'Auto';
 }

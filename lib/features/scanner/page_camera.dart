@@ -45,6 +45,16 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
   /// Köşelerin "yerinde" sayılması için en çok kayma (görüntünün oranı).
   static const _maxDrift = 0.02;
 
+  /// Küçük gri önizlemede iki kare arasındaki ortalama fark (0-255).
+  /// Bunun altı "sabit", [_changeDiff] üstü "sayfa çevriliyor" sayılır.
+  static const _stillDiff = 7.0;
+  static const _changeDiff = 20.0;
+
+  /// Çekimden sonra aynı sayfayı yeniden çekmemek için otomatik çekim,
+  /// görüntü belirgin biçimde değişene (sayfa çevrilene) kadar bekler.
+  bool _armed = true;
+  List<double>? _signature;
+
   CameraController? _controller;
   String? _error;
   bool _busy = false;
@@ -105,9 +115,9 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
       );
       final controller = CameraController(
         back,
-        widget.splitSpread
-            ? ResolutionPreset.ultraHigh
-            : ResolutionPreset.veryHigh,
+        // Fotoğraf, önizleme ayarından bağımsız olarak kameranın en yüksek
+        // çözünürlüğünde çekilir; kare akışı için 1080p yeterli.
+        ResolutionPreset.veryHigh,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.bgra8888,
       );
@@ -115,7 +125,7 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
       // Önizleme, kare akışı ve fotoğraf hep dik sensör yönünde kalsın.
       await controller.lockCaptureOrientation(DeviceOrientation.portraitUp);
       controller.addListener(_onControllerChanged);
-      if (!widget.splitSpread) await controller.startImageStream(_onFrame);
+      await controller.startImageStream(_onFrame);
       if (!mounted) {
         await controller.dispose();
         return;
@@ -137,22 +147,47 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
     _lastDetect = now;
     try {
       final plane = image.planes.first;
-      final corners = await DocumentDetector.detectInFrame(
-        bytes: plane.bytes,
-        width: image.width,
-        height: image.height,
-        bytesPerRow: plane.bytesPerRow,
+      final signature = _frameSignature(
+        plane.bytes,
+        image.width,
+        image.height,
+        plane.bytesPerRow,
       );
+      final diff = _signature == null
+          ? double.infinity
+          : _signatureDiff(signature, _signature!);
+      _signature = signature;
+      // Çift sayfada kenar bulma tek sayfayı bulabildiği için kullanılmaz;
+      // yalnızca görüntünün sabit kalmasına bakılır.
+      final corners = widget.splitSpread
+          ? null
+          : await DocumentDetector.detectInFrame(
+              bytes: plane.bytes,
+              width: image.width,
+              height: image.height,
+              bytesPerRow: plane.bytesPerRow,
+            );
       if (!mounted) return;
-      final stable =
-          corners != null &&
-          _corners != null &&
-          _maxCornerDrift(corners, _corners!) < _maxDrift;
+      if (diff > _changeDiff ||
+          (!widget.splitSpread && corners == null && _corners == null)) {
+        _armed = true;
+      }
+      final still = diff < _stillDiff;
+      final stable = widget.splitSpread
+          ? still
+          : corners != null &&
+                _corners != null &&
+                still &&
+                _maxCornerDrift(corners, _corners!) < _maxDrift;
       setState(() {
         _stableFrames = stable ? _stableFrames + 1 : 0;
         _corners = corners;
       });
-      if (widget.autoCapture && _stableFrames >= _stableFramesNeeded) {
+      final needed = widget.splitSpread
+          ? _stableFramesNeeded + 1
+          : _stableFramesNeeded;
+      if (widget.autoCapture && _armed && _stableFrames >= needed) {
+        _armed = false;
         unawaited(_capture());
       }
     } catch (e) {
@@ -160,6 +195,42 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
     } finally {
       _busy = false;
     }
+  }
+
+  /// Karenin 24x32 bloklu gri özeti; her blok 4x4 noktanın ortalaması.
+  static List<double> _frameSignature(
+    Uint8List bytes,
+    int width,
+    int height,
+    int bytesPerRow,
+  ) {
+    const gx = 24, gy = 32, samples = 4;
+    final out = List<double>.filled(gx * gy, 0);
+    final bw = width / gx, bh = height / gy;
+    for (var by = 0; by < gy; by++) {
+      for (var bx = 0; bx < gx; bx++) {
+        var sum = 0;
+        for (var sy = 0; sy < samples; sy++) {
+          final y = (by * bh + (sy + 0.5) * bh / samples).toInt();
+          final row = y * bytesPerRow;
+          for (var sx = 0; sx < samples; sx++) {
+            final x = (bx * bw + (sx + 0.5) * bw / samples).toInt();
+            final i = row + x * 4; // BGRA
+            sum += bytes[i] + bytes[i + 1] + bytes[i + 2];
+          }
+        }
+        out[by * gx + bx] = sum / (3 * samples * samples);
+      }
+    }
+    return out;
+  }
+
+  static double _signatureDiff(List<double> a, List<double> b) {
+    var sum = 0.0;
+    for (var i = 0; i < a.length; i++) {
+      sum += (a[i] - b[i]).abs();
+    }
+    return sum / a.length;
   }
 
   static double _maxCornerDrift(List<Offset> a, List<Offset> b) {
@@ -261,7 +332,9 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
             child: Column(
               children: [
                 Text(
-                  widget.splitSpread
+                  widget.autoCapture && !_armed && !_capturing
+                      ? l10n.turnPageHint
+                      : widget.splitSpread
                       ? l10n.spreadHint
                       : _corners == null
                       ? (widget.hint ?? l10n.pointAtPage)

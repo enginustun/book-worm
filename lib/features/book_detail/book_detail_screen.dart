@@ -72,6 +72,7 @@ class BookDetailScreen extends ConsumerWidget {
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _TabBarDelegate(
+                    _ActionButtons(book: book),
                     TabBar(
                       tabs: [
                         Tab(text: l10n.tabPages),
@@ -145,7 +146,7 @@ class _HeaderState extends State<_Header> {
       if (book.backCoverPath != null) book.backCoverPath,
     ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
       child: Column(
         children: [
           SizedBox(
@@ -217,32 +218,47 @@ class _HeaderState extends State<_Header> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  // Önce sayfa taranmalı.
-                  onPressed: book.scanStatus == ScanStatus.none
-                      ? null
-                      : () => context.push('/read/${book.id}'),
-                  icon: const Icon(Icons.menu_book),
-                  label: Text(
-                    book.lastReadAt == null
-                        ? l10n.startReading
-                        : l10n.continueReading,
-                  ),
-                ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Okumaya başla / devam et" ve "Sayfa tara"; sekmelerle birlikte üstte
+/// sabit kalır, uzun sayfa listesinde de hep erişilebilir.
+class _ActionButtons extends StatelessWidget {
+  const _ActionButtons({required this.book});
+
+  final Book book;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: FilledButton.icon(
+              // Önce sayfa taranmalı.
+              onPressed: book.scanStatus == ScanStatus.none
+                  ? null
+                  : () => context.push('/read/${book.id}'),
+              icon: const Icon(Icons.menu_book),
+              label: Text(
+                book.lastReadAt == null
+                    ? l10n.startReading
+                    : l10n.continueReading,
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => context.push('/scan/${book.id}'),
-                  icon: const Icon(Icons.document_scanner_outlined),
-                  label: Text(l10n.scanPages),
-                ),
-              ),
-            ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: OutlinedButton.icon(
+              onPressed: () => context.push('/scan/${book.id}'),
+              icon: const Icon(Icons.document_scanner_outlined),
+              label: Text(l10n.scanPages),
+            ),
           ),
         ],
       ),
@@ -251,24 +267,35 @@ class _HeaderState extends State<_Header> {
 }
 
 class _TabBarDelegate extends SliverPersistentHeaderDelegate {
-  _TabBarDelegate(this.tabBar, this.color);
+  _TabBarDelegate(this.actions, this.tabBar, this.color);
 
+  static const _actionsHeight = 60.0;
+
+  final Widget actions;
   final TabBar tabBar;
   final Color color;
 
   @override
-  double get minExtent => tabBar.preferredSize.height;
+  double get minExtent => _actionsHeight + tabBar.preferredSize.height;
   @override
-  double get maxExtent => tabBar.preferredSize.height;
+  double get maxExtent => minExtent;
 
   @override
   Widget build(
     BuildContext context,
     double shrinkOffset,
     bool overlapsContent,
-  ) => ColoredBox(color: color, child: tabBar);
+  ) => ColoredBox(
+    color: color,
+    child: Column(
+      children: [
+        SizedBox(height: _actionsHeight, child: actions),
+        tabBar,
+      ],
+    ),
+  );
 
   @override
   bool shouldRebuild(_TabBarDelegate old) =>
-      old.tabBar != tabBar || old.color != color;
+      old.actions != actions || old.tabBar != tabBar || old.color != color;
 }

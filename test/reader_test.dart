@@ -143,6 +143,40 @@ void main() {
       expect(marks!.length, 1);
     });
 
+    testWidgets('bölüm çekmecesinden bölüme gidilir, geri dönülür', (
+      tester,
+    ) async {
+      await open(tester, ReaderMode.paged);
+      // 3. sayfayı bölüm açılışı yap: ortada başlık, metin aşağıda.
+      await tester.runAsync(() async {
+        final pages = await db.getPages(bookId);
+        await db.updatePage(
+          pages[2].id,
+          const PagesCompanion(
+            ocrLines: Value(
+              '[["Chapter Two",0.4,0.2,0.6,0.22],'
+              '["Body text line that is wide enough here",0.08,0.4,0.92,0.42],'
+              '["and another body line to make it a page",0.08,0.43,0.92,0.45]]',
+            ),
+          ),
+        );
+      });
+      await settle(tester);
+      expect(find.text('Paragraph of page 1.'), findsOneWidget);
+      // Ortaya dokunup alttaki İçindekiler düğmesiyle çekmeceyi aç.
+      await tester.tapAt(const Offset(200, 400));
+      await settle(tester);
+      await tester.tap(find.byIcon(Icons.list_alt));
+      await settle(tester);
+      await tester.tap(find.text('Chapter Two'));
+      await settle(tester);
+      expect(find.text('Paragraph of page 3.'), findsOneWidget);
+      await tester.tap(find.text('Önceki konuma dön'));
+      await settle(tester);
+      expect(find.text('Paragraph of page 1.'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 7));
+    });
+
     testWidgets('sayfa sayfa modunda kenara dokununca sonraki sayfa', (
       tester,
     ) async {

@@ -77,4 +77,70 @@ void main() {
     expect(find.text('English'), findsOneWidget); // varsayılan kitap dili
     expect(find.text('Henüz sayfa yok'), findsOneWidget);
   });
+
+  testWidgets('uzun sayfa listesinde Sayfa tara düğmesi üstte kalır', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final id = await db.addBook(BooksCompanion.insert(title: 'Uzun'));
+      for (var i = 0; i < 40; i++) {
+        await db.addPage(id, 'p$i.jpg');
+      }
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tester.tap(find.text('Uzun').first);
+    await settle(tester);
+    await tester.drag(find.byType(NestedScrollView), const Offset(0, -3000));
+    await settle(tester);
+    expect(find.text('Sayfa tara').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('sayfa görüntüleyicide kaydırınca sonraki sayfanın metni', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final id = await db.addBook(BooksCompanion.insert(title: 'Kaydır'));
+      for (var i = 1; i <= 3; i++) {
+        final pid = await db.addPage(id, 'p$i.jpg');
+        await db.updatePage(
+          pid,
+          PagesCompanion(
+            ocrText: Value('Metin $i'),
+            ocrStatus: const Value(OcrStatus.done),
+          ),
+        );
+      }
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tester.tap(find.text('Kaydır').first);
+    await settle(tester);
+    await tester.tap(find.text('Metin 1').first);
+    await settle(tester);
+    expect(find.text('1 / 3'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('pageViewer')),
+        matching: find.text('Metin 1'),
+      ),
+      findsWidgets,
+    );
+    await tester.fling(
+      find.byKey(const ValueKey('pageViewer')),
+      const Offset(-300, 0),
+      1000,
+    );
+    await settle(tester);
+    expect(find.text('2 / 3'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('pageViewer')),
+        matching: find.text('Metin 2'),
+      ),
+      findsWidgets,
+    );
+  });
 }

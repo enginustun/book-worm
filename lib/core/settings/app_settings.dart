@@ -27,6 +27,7 @@ class AppSettings {
     this.targetLanguage = 'tr',
     this.libraryView = LibraryView.grid,
     this.spreadScan = false,
+    this.autoScan = true,
     this.readerMode = ReaderMode.scroll,
     this.readerTheme = ReaderTheme.light,
     this.readerFont = ReaderFont.serif,
@@ -43,6 +44,9 @@ class AppSettings {
   /// Taramada açık kitabın iki sayfasını tek çekimde al.
   final bool spreadScan;
 
+  /// Taramada sayfa sabit kalınca kendiliğinden çekilsin mi.
+  final bool autoScan;
+
   final ReaderMode readerMode;
   final ReaderTheme readerTheme;
   final ReaderFont readerFont;
@@ -57,6 +61,7 @@ class AppSettings {
         ? LibraryView.list
         : LibraryView.grid,
     spreadScan: m['spread_scan'] == 'true',
+    autoScan: m['auto_scan'] != 'false',
     readerMode: _enum(ReaderMode.values, m['reader_mode'], ReaderMode.scroll),
     readerTheme: _enum(
       ReaderTheme.values,
@@ -77,6 +82,7 @@ class AppSettings {
     String? targetLanguage,
     LibraryView? libraryView,
     bool? spreadScan,
+    bool? autoScan,
     ReaderMode? readerMode,
     ReaderTheme? readerTheme,
     ReaderFont? readerFont,
@@ -88,6 +94,7 @@ class AppSettings {
     targetLanguage: targetLanguage ?? this.targetLanguage,
     libraryView: libraryView ?? this.libraryView,
     spreadScan: spreadScan ?? this.spreadScan,
+    autoScan: autoScan ?? this.autoScan,
     readerMode: readerMode ?? this.readerMode,
     readerTheme: readerTheme ?? this.readerTheme,
     readerFont: readerFont ?? this.readerFont,
@@ -126,6 +133,11 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setSpreadScan(bool v) async {
     state = state.copyWith(spreadScan: v);
     await _save('spread_scan', '$v');
+  }
+
+  Future<void> setAutoScan(bool v) async {
+    state = state.copyWith(autoScan: v);
+    await _save('auto_scan', '$v');
   }
 
   Future<void> setReaderMode(ReaderMode v) async {

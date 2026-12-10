@@ -1,6 +1,6 @@
 {
   "@@locale": "en",
-  "appTitle": "BookWorm",
+  "appTitle": "LingoWorm",
   "cameraError": "Could not open the camera: {details}",
   "captureFailed": "Capture failed: {details}",
   "ocrStats": "OCR: {last} ms (avg {avg} ms)",
@@ -77,7 +77,7 @@
   "pagesEmptyTitle": "No pages yet",
   "pagesEmptyMessage": "Point the camera at the pages to start scanning this book.",
   "contentsEmptyTitle": "No contents",
-  "contentsEmptyMessage": "In the Pages tab, long-press the contents page and mark it as \"Contents page\"; chapters are listed here.",
+  "contentsEmptyMessage": "No chapters found yet. Chapters come from the contents page you mark or from scanned chapter opening pages. Mark the contents page by long-pressing it in the Pages tab.",
   "highlightsEmptyTitle": "No highlights",
   "highlightsEmptyMessage": "Your highlights and quotes will be collected here.",
   "startReading": "Start reading",
@@ -123,7 +123,7 @@
   "markToc": "Contents page",
   "markTocHelp": "Chapters are listed in the Contents tab",
   "tocBadge": "Contents",
-  "pagesHint": "Tip: long-press a page to choose the first page or the contents page.",
+  "pagesHint": "Tip: long-press a page to retake it or mark it as the first page or the contents page.",
   "notScanned": "Not scanned",
   "pageActions": "Page actions",
   "read": "Read",
@@ -151,5 +151,11 @@
   "pagePosition": "{current} / {total}",
   "previousPage": "Previous page",
   "nextPage": "Next page",
-  "bookDetails": "Book details"
+  "bookDetails": "Book details",
+  "backToPrevious": "Back to where I was",
+  "retakePage": "Retake",
+  "retakePageHelp": "Replaces the photo and reads the text again",
+  "turnPageHint": "Captured. Turn the page; it captures on its own once the page holds still.",
+  "editText": "Fix text",
+  "autoCapture": "Auto"
 }

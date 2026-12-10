@@ -94,54 +94,11 @@ class _NoteDialogState extends State<_NoteDialog> {
   }
 }
 
-/// İçindekiler: işaretli içindekiler sayfasından çıkarılan bölümler.
-Future<void> showContentsSheet(
-  BuildContext context,
-  int bookId,
-  ValueChanged<int> goTo,
-) => showModalBottomSheet<void>(
-  context: context,
-  isScrollControlled: true,
-  showDragHandle: true,
-  builder: (context) => Consumer(
-    builder: (context, ref, _) {
-      final l10n = AppLocalizations.of(context);
-      final entries = ref.watch(tocProvider(bookId));
-      final pages = ref.watch(pagesProvider(bookId)).value ?? const [];
-      final numbers = ref.watch(pageNumbersProvider(bookId));
-      final indexByNumber = {
-        for (var i = 0; i < pages.length; i++)
-          if (numbers[pages[i].id] != null) numbers[pages[i].id]!.number: i,
-      };
-      return _SheetFrame(
-        title: l10n.tabContents,
-        child: entries.isEmpty
-            ? Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(l10n.contentsEmptyMessage),
-              )
-            : ListView(
-                shrinkWrap: true,
-                children: [
-                  for (final e in entries)
-                    ListTile(
-                      enabled: indexByNumber[e.page] != null,
-                      title: Text(e.title),
-                      subtitle: indexByNumber[e.page] == null
-                          ? Text(l10n.notScanned)
-                          : null,
-                      trailing: Text('${e.page}'),
-                      onTap: () {
-                        Navigator.pop(context);
-                        goTo(indexByNumber[e.page]!);
-                      },
-                    ),
-                ],
-              ),
-      );
-    },
-  ),
-);
+void showNoChapters(BuildContext context) {
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(AppLocalizations.of(context).contentsEmptyMessage)),
+  );
+}
 
 Future<void> showBookmarksSheet(
   BuildContext context,

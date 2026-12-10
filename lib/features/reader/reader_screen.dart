@@ -11,6 +11,7 @@ import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/empty_state.dart';
 import '../pages/page_title.dart';
+import 'chapter_drawer.dart';
 import 'reader_content.dart';
 import 'reader_sheets.dart';
 import 'reader_theme.dart';
@@ -65,6 +66,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   @override
   void dispose() {
     _saveTimer?.cancel();
+    _returnTimer?.cancel();
     _savePosition();
     _current.dispose();
     _pageController?.dispose();
@@ -89,6 +91,28 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final index = pages.indexWhere((p) => p.id == target);
     _current.value = index < 0 ? 0 : index;
     _anchor = _current.value;
+  }
+
+  final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// Bölüme atlamadan önceki sayfa; birkaç saniye "Önceki konuma dön"
+  /// düğmesi gösterilir.
+  int? _returnTo;
+  Timer? _returnTimer;
+
+  void _jumpToChapter(int index) {
+    final from = _current.value;
+    goTo(index);
+    _returnTimer?.cancel();
+    if (from == index) return;
+    // Okumaya dönülür: çubuklar kapanır, geri dönüş düğmesi görünür kalır.
+    setState(() {
+      _returnTo = from;
+      _controls = false;
+    });
+    _returnTimer = Timer(const Duration(seconds: 6), () {
+      if (mounted) setState(() => _returnTo = null);
+    });
   }
 
   void goTo(int index) {
@@ -153,6 +177,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (_current.value >= pages.length) _current.value = pages.length - 1;
 
     final numbers = ref.watch(pageNumbersProvider(widget.bookId));
+    final chapters = ref.watch(chaptersProvider(widget.bookId));
     final paged = settings.readerMode == ReaderMode.paged;
     final built = buildReaderPages(pages);
     final readerPages = paged ? built : mergeContinuations(built);
@@ -234,7 +259,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           ? SystemUiOverlayStyle.light
           : SystemUiOverlayStyle.dark,
       child: Scaffold(
+        key: _scaffoldKey,
         backgroundColor: colors.background,
+        endDrawer: chapters.isEmpty
+            ? null
+            : ChapterDrawer(
+                chapters: chapters,
+                current: _current,
+                colors: colors,
+                onSelect: _jumpToChapter,
+              ),
+        drawerEdgeDragWidth: 28,
         body: Stack(
           children: [
             SafeArea(
@@ -244,6 +279,31 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 child: content,
               ),
             ),
+            if (chapters.isNotEmpty)
+              ChapterStrip(
+                chapters: chapters,
+                pageCount: pages.length,
+                current: _current,
+                colors: colors,
+                onOpen: () => _scaffoldKey.currentState?.openEndDrawer(),
+              ),
+            if (_returnTo != null)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 32 + MediaQuery.paddingOf(context).bottom,
+                child: Center(
+                  child: FilledButton.tonalIcon(
+                    onPressed: () {
+                      final back = _returnTo!;
+                      setState(() => _returnTo = null);
+                      goTo(back);
+                    },
+                    icon: const Icon(Icons.undo),
+                    label: Text(l10n.backToPrevious),
+                  ),
+                ),
+              ),
             _TopBar(
               visible: _controls,
               colors: colors,
@@ -259,7 +319,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               pages: pages,
               numbers: numbers,
               onGoTo: goTo,
-              onContents: () => showContentsSheet(context, widget.bookId, goTo),
+              onContents: () => chapters.isEmpty
+                  ? showNoChapters(context)
+                  : _scaffoldKey.currentState?.openEndDrawer(),
               onBookmarks: () =>
                   showBookmarksSheet(context, widget.bookId, goTo),
               onAppearance: () => showAppearanceSheet(context),

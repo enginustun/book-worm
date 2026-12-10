@@ -10,7 +10,7 @@ class AppLocalizationsTr extends AppLocalizations {
   AppLocalizationsTr([String locale = 'tr']) : super(locale);
 
   @override
-  String get appTitle => 'BookWorm';
+  String get appTitle => 'LingoWorm';
 
   @override
   String cameraError(String details) {
@@ -277,7 +277,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get contentsEmptyMessage =>
-      'Sayfalar sekmesinde içindekiler sayfasına uzun basıp \"İçindekiler sayfası\" olarak işaretle; bölümler burada listelenir.';
+      'Henüz bölüm bulunamadı. Bölümler, işaretlediğin içindekiler sayfasından ya da taranan bölüm açılış sayfalarından çıkarılır. İçindekiler sayfasını Sayfalar sekmesinde uzun basarak işaretleyebilirsin.';
 
   @override
   String get highlightsEmptyTitle => 'Vurgu yok';
@@ -436,7 +436,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pagesHint =>
-      'İpucu: sayfaya uzun basarak ilk sayfayı ya da içindekiler sayfasını seçebilirsin.';
+      'İpucu: sayfaya uzun basarak yeniden çekebilir, ilk sayfa ya da içindekiler olarak işaretleyebilirsin.';
 
   @override
   String get notScanned => 'Taranmadı';
@@ -525,4 +525,23 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get bookDetails => 'Kitap detayı';
+
+  @override
+  String get backToPrevious => 'Önceki konuma dön';
+
+  @override
+  String get retakePage => 'Yeniden çek';
+
+  @override
+  String get retakePageHelp => 'Fotoğraf değişir, metin yeniden okunur';
+
+  @override
+  String get turnPageHint =>
+      'Çekildi. Sonraki sayfaya geç, sayfa sabit kalınca kendiliğinden çekilir.';
+
+  @override
+  String get editText => 'Metni düzelt';
+
+  @override
+  String get autoCapture => 'Otomatik';
 }

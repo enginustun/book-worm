@@ -1,6 +1,6 @@
 {
   "@@locale": "tr",
-  "appTitle": "BookWorm",
+  "appTitle": "LingoWorm",
   "cameraError": "Kamera açılamadı: {details}",
   "@cameraError": {
     "placeholders": {
@@ -146,7 +146,7 @@
   "pagesEmptyTitle": "Henüz sayfa yok",
   "pagesEmptyMessage": "Kameranı sayfalara tutarak kitabı taramaya başla.",
   "contentsEmptyTitle": "İçindekiler yok",
-  "contentsEmptyMessage": "Sayfalar sekmesinde içindekiler sayfasına uzun basıp \"İçindekiler sayfası\" olarak işaretle; bölümler burada listelenir.",
+  "contentsEmptyMessage": "Henüz bölüm bulunamadı. Bölümler, işaretlediğin içindekiler sayfasından ya da taranan bölüm açılış sayfalarından çıkarılır. İçindekiler sayfasını Sayfalar sekmesinde uzun basarak işaretleyebilirsin.",
   "highlightsEmptyTitle": "Vurgu yok",
   "highlightsEmptyMessage": "Okurken vurguladığın yerler ve alıntılar burada toplanacak.",
   "startReading": "Okumaya başla",
@@ -289,7 +289,7 @@
   "markToc": "İçindekiler sayfası",
   "markTocHelp": "Bölümler İçindekiler sekmesinde listelenir",
   "tocBadge": "İçindekiler",
-  "pagesHint": "İpucu: sayfaya uzun basarak ilk sayfayı ya da içindekiler sayfasını seçebilirsin.",
+  "pagesHint": "İpucu: sayfaya uzun basarak yeniden çekebilir, ilk sayfa ya da içindekiler olarak işaretleyebilirsin.",
   "notScanned": "Taranmadı",
   "pageActions": "Sayfa işlemleri",
   "read": "Oku",
@@ -327,5 +327,11 @@
         "type": "int"
       }
     }
-  }
+  },
+  "backToPrevious": "Önceki konuma dön",
+  "retakePage": "Yeniden çek",
+  "retakePageHelp": "Fotoğraf değişir, metin yeniden okunur",
+  "turnPageHint": "Çekildi. Sonraki sayfaya geç, sayfa sabit kalınca kendiliğinden çekilir.",
+  "editText": "Metni düzelt",
+  "autoCapture": "Otomatik"
 }

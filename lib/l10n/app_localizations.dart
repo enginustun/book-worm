@@ -98,7 +98,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In tr, this message translates to:
-  /// **'BookWorm'**
+  /// **'LingoWorm'**
   String get appTitle;
 
   /// No description provided for @cameraError.
@@ -560,7 +560,7 @@ abstract class AppLocalizations {
   /// No description provided for @contentsEmptyMessage.
   ///
   /// In tr, this message translates to:
-  /// **'Sayfalar sekmesinde içindekiler sayfasına uzun basıp \"İçindekiler sayfası\" olarak işaretle; bölümler burada listelenir.'**
+  /// **'Henüz bölüm bulunamadı. Bölümler, işaretlediğin içindekiler sayfasından ya da taranan bölüm açılış sayfalarından çıkarılır. İçindekiler sayfasını Sayfalar sekmesinde uzun basarak işaretleyebilirsin.'**
   String get contentsEmptyMessage;
 
   /// No description provided for @highlightsEmptyTitle.
@@ -836,7 +836,7 @@ abstract class AppLocalizations {
   /// No description provided for @pagesHint.
   ///
   /// In tr, this message translates to:
-  /// **'İpucu: sayfaya uzun basarak ilk sayfayı ya da içindekiler sayfasını seçebilirsin.'**
+  /// **'İpucu: sayfaya uzun basarak yeniden çekebilir, ilk sayfa ya da içindekiler olarak işaretleyebilirsin.'**
   String get pagesHint;
 
   /// No description provided for @notScanned.
@@ -1006,6 +1006,42 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Kitap detayı'**
   String get bookDetails;
+
+  /// No description provided for @backToPrevious.
+  ///
+  /// In tr, this message translates to:
+  /// **'Önceki konuma dön'**
+  String get backToPrevious;
+
+  /// No description provided for @retakePage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden çek'**
+  String get retakePage;
+
+  /// No description provided for @retakePageHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fotoğraf değişir, metin yeniden okunur'**
+  String get retakePageHelp;
+
+  /// No description provided for @turnPageHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çekildi. Sonraki sayfaya geç, sayfa sabit kalınca kendiliğinden çekilir.'**
+  String get turnPageHint;
+
+  /// No description provided for @editText.
+  ///
+  /// In tr, this message translates to:
+  /// **'Metni düzelt'**
+  String get editText;
+
+  /// No description provided for @autoCapture.
+  ///
+  /// In tr, this message translates to:
+  /// **'Otomatik'**
+  String get autoCapture;
 }
 
 class _AppLocalizationsDelegate
