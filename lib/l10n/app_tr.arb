@@ -1,0 +1,92 @@
+{
+  "@@locale": "tr",
+  "appTitle": "BookWorm",
+  "cameraError": "Kamera açılamadı: {details}",
+  "@cameraError": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "captureFailed": "Çekim başarısız: {details}",
+  "@captureFailed": {
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
+  "ocrStats": "OCR: {last} ms (ort. {avg} ms)",
+  "@ocrStats": {
+    "placeholders": {
+      "last": {
+        "type": "int"
+      },
+      "avg": {
+        "type": "int"
+      }
+    }
+  },
+  "analysisRate": "Analiz: {fps} kare/sn",
+  "@analysisRate": {
+    "placeholders": {
+      "fps": {
+        "type": "String"
+      }
+    }
+  },
+  "framesAnalyzed": "Kare: {count}",
+  "@framesAnalyzed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "lastCapture": "Son çekim: {ms} ms",
+  "@lastCapture": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "pointCameraHint": "Sayfayı beyaz çerçevenin içine al…",
+  "pause": "Dondur",
+  "resume": "Devam",
+  "takePhoto": "Fotoğraf çek",
+  "copyText": "Metni kopyala",
+  "noTextFound": "(Metin bulunamadı)",
+  "pageDetection": "Sayfa: {state} ({ms} ms)",
+  "pageFound": "bulundu",
+  "pageNotFound": "yok",
+  "frameSize": "Kare boyutu: {size}",
+  "pageTab": "Sayfa",
+  "pageCorrected": "Sayfa bulundu ve düzleştirildi ({ms} ms).",
+  "pageNotCorrected": "Sayfa kenarları bulunamadı, orijinal fotoğraf okundu.",
+  "@pageDetection": {
+    "placeholders": {
+      "state": {
+        "type": "String"
+      },
+      "ms": {
+        "type": "int"
+      }
+    }
+  },
+  "@frameSize": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "@pageCorrected": {
+    "placeholders": {
+      "ms": {
+        "type": "int"
+      }
+    }
+  }
+}

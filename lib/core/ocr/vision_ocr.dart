@@ -1,0 +1,105 @@
+import 'package:flutter/services.dart';
+
+/// Apple Vision ile tanınan bir satır. Konum 0-1 arası, sol üst köşeden.
+class VisionLine {
+  VisionLine(this.text, this.confidence, this.box);
+
+  final String text;
+  final double confidence;
+  final Rect box;
+}
+
+class VisionOcrResult {
+  VisionOcrResult(this.lines, this.ms, this.imageSize);
+
+  final List<VisionLine> lines;
+  final int ms;
+  final Size imageSize;
+}
+
+/// iOS'taki VisionOcrPlugin.swift ile konuşan ince sarmalayıcı.
+class VisionOcr {
+  static const _channel = MethodChannel('bookworm/vision_ocr');
+
+  static Future<List<String>> supportedLanguages() async {
+    final list = await _channel.invokeListMethod<String>('supportedLanguages');
+    return list ?? const [];
+  }
+
+  static Future<VisionOcrResult> recognizeFile(
+    String path, {
+    List<String> languages = const ['en-US'],
+  }) async {
+    final map = await _channel.invokeMapMethod<String, Object?>(
+      'recognizeFile',
+      {'path': path, 'languages': languages},
+    );
+    final lines = (map!['lines'] as List).cast<Map>().map((l) {
+      double d(String k) => (l[k] as num).toDouble();
+      return VisionLine(
+        l['text'] as String,
+        d('confidence'),
+        Rect.fromLTWH(d('left'), d('top'), d('width'), d('height')),
+      );
+    }).toList();
+    return VisionOcrResult(
+      lines,
+      map['ms'] as int,
+      Size((map['width'] as num).toDouble(), (map['height'] as num).toDouble()),
+    );
+  }
+}
+
+/// Sayfa düzeltme sonucu. [path] boşsa sayfa bulunamadı.
+class DocumentCorrection {
+  DocumentCorrection(this.path, this.corners, this.ms);
+
+  final String? path;
+
+  /// Sol üst, sağ üst, sağ alt, sol alt; 0-1 arası, sol üstten.
+  final List<Offset>? corners;
+  final int ms;
+}
+
+List<Offset>? _toCorners(Object? raw) {
+  if (raw is! List) return null;
+  final v = raw.cast<num>();
+  return [
+    for (var i = 0; i + 1 < v.length; i += 2)
+      Offset(v[i].toDouble(), v[i + 1].toDouble()),
+  ];
+}
+
+/// Apple Vision ile sayfa kenarı bulma ve perspektif düzeltme.
+class DocumentDetector {
+  static const _channel = MethodChannel('bookworm/vision_ocr');
+
+  /// Canlı karede (BGRA) sayfanın köşelerini bulur.
+  static Future<List<Offset>?> detectInFrame({
+    required Uint8List bytes,
+    required int width,
+    required int height,
+    required int bytesPerRow,
+  }) async {
+    final raw = await _channel.invokeMethod<Object?>('detectDocumentInFrame', {
+      'bytes': bytes,
+      'width': width,
+      'height': height,
+      'bytesPerRow': bytesPerRow,
+    });
+    return _toCorners(raw);
+  }
+
+  /// Fotoğraftaki sayfayı bulur ve perspektifi düzeltilmiş kopyasını yazar.
+  static Future<DocumentCorrection> correctFile(String path) async {
+    final map = await _channel.invokeMapMethod<String, Object?>(
+      'correctDocumentFile',
+      {'path': path},
+    );
+    return DocumentCorrection(
+      map!['path'] as String?,
+      _toCorners(map['corners']),
+      map['ms'] as int,
+    );
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "@@locale": "en",
+  "appTitle": "BookWorm",
+  "cameraError": "Could not open the camera: {details}",
+  "captureFailed": "Capture failed: {details}",
+  "ocrStats": "OCR: {last} ms (avg {avg} ms)",
+  "analysisRate": "Analysis: {fps} fps",
+  "framesAnalyzed": "Frames: {count}",
+  "lastCapture": "Last capture: {ms} ms",
+  "pointCameraHint": "Fit the page inside the white frame…",
+  "pause": "Freeze",
+  "resume": "Resume",
+  "takePhoto": "Take photo",
+  "copyText": "Copy text",
+  "noTextFound": "(No text found)",
+  "pageDetection": "Page: {state} ({ms} ms)",
+  "pageFound": "found",
+  "pageNotFound": "none",
+  "frameSize": "Frame size: {size}",
+  "pageTab": "Page",
+  "pageCorrected": "Page found and flattened ({ms} ms).",
+  "pageNotCorrected": "Page edges not found, read the original photo."
+}
