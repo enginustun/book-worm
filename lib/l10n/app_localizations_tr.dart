@@ -115,7 +115,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get cardsEmptyMessage =>
-      'Okurken bilmediğin kelimeleri kartlara eklediğinde burada çalışabileceksin.';
+      'Okurken bir kelimeye dokunup anlamını kaydettiğinde burada çalışabileceksin.';
 
   @override
   String get showAsList => 'Liste olarak göster';
@@ -640,4 +640,117 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get updateSaved => 'Kaydı güncelle';
+
+  @override
+  String get tabWords => 'Kelimeler';
+
+  @override
+  String get statusNew => 'Yeni';
+
+  @override
+  String get statusLearning => 'Öğreniyor';
+
+  @override
+  String get statusKnown => 'Öğrendim';
+
+  @override
+  String get statusAll => 'Tümü';
+
+  @override
+  String get searchWords => 'Kelime ya da anlam ara';
+
+  @override
+  String get allBooks => 'Tüm kitaplar';
+
+  @override
+  String nextReview(String date) {
+    return 'sonraki tekrar $date';
+  }
+
+  @override
+  String get goToPage => 'Sayfaya git';
+
+  @override
+  String get study => 'Çalış';
+
+  @override
+  String get againSoon => 'az sonra';
+
+  @override
+  String inDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count gün',
+      one: '1 gün',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cardsLeft(int count) {
+    return '$count kart kaldı';
+  }
+
+  @override
+  String get showAnswer => 'Cevabı göster';
+
+  @override
+  String get gradeAgain => 'Bilemedim';
+
+  @override
+  String get gradeHard => 'Zorlandım';
+
+  @override
+  String get gradeGood => 'Bildim';
+
+  @override
+  String get nothingDue => 'Bugünlük tekrar yok';
+
+  @override
+  String get studyDone => 'Bugünlük bitti!';
+
+  @override
+  String studySummary(int done, int again) {
+    return '$done kart çalıştın, $again kez bilemedin.';
+  }
+
+  @override
+  String dueToday(int count) {
+    return 'Bugün $count kart';
+  }
+
+  @override
+  String get addOwnMeaning => 'Anlamı kendin ekle';
+
+  @override
+  String get editOwnMeaning => 'Eklediğin anlamı düzenle';
+
+  @override
+  String get appleTranslate => 'Apple Çeviri ile bul';
+
+  @override
+  String get meaningLabel => 'Anlam';
+
+  @override
+  String get meaningHelper =>
+      'Birden çok anlamı virgülle ayır. Boş bırakırsan eklediğin anlam silinir.';
+
+  @override
+  String get addToDictionary => 'Sözlüğe ekle';
+
+  @override
+  String get translationNeedsDownload =>
+      'Çeviri için dil paketi indirilmeli (Ayarlar › Uygulamalar › Çeviri › İndirilen Diller).';
+
+  @override
+  String get translationUnavailable =>
+      'Apple Çeviri bu cihazda kullanılamıyor (iOS 26 gerekli).';
+
+  @override
+  String get systemDictionaryHint =>
+      'iOS sözlüğünü yalnızca gösterebiliyoruz; oradaki anlamı uygulamaya aktaramıyoruz. Bulduğun anlamı \"Anlamı kendin ekle\" ile yazabilirsin.';
+
+  @override
+  String get posUser => 'senin eklediğin';
 }

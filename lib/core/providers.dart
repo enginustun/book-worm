@@ -106,6 +106,24 @@ final savedWordsProvider = Provider.family<Map<String, VocabCard>, String>((
   return map;
 });
 
+/// Kullanıcının eklediği anlamlar: "kaynak>hedef:kelime" → kayıt.
+final userWordsProvider = StreamProvider<Map<String, UserWord>>(
+  (ref) => ref
+      .watch(databaseProvider)
+      .watchUserWords()
+      .map(
+        (list) => {
+          for (final u in list)
+            '${u.sourceLanguage}>${u.targetLanguage}:${u.word}': u,
+        },
+      ),
+);
+
+/// Bugün tekrarı gelen kart sayısı.
+final dueCountProvider = StreamProvider<int>(
+  (ref) => ref.watch(databaseProvider).watchDueCount(),
+);
+
 /// Aynı köke sahip kart (varsa).
 final cardForProvider =
     StreamProvider.family<

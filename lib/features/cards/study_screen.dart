@@ -1,0 +1,293 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/db/database.dart';
+import '../../core/dictionary/speech.dart';
+import '../../core/languages/languages.dart';
+import '../../core/providers.dart';
+import '../../core/srs/sm2.dart';
+import '../../l10n/app_localizations.dart';
+import 'card_list.dart';
+
+/// Kart çalışma: ön yüzde kelime ve kitaptaki cümle, "Cevabı göster" ile
+/// arka yüzde anlam ve örnek. Bilemedim / Zorlandım / Bildim ile SM-2 bir
+/// sonraki tekrarı belirler; bilinemeyen kart oturumun sonunda yeniden
+/// sorulur.
+class StudyScreen extends ConsumerStatefulWidget {
+  const StudyScreen({super.key, this.bookId});
+
+  final int? bookId;
+
+  @override
+  ConsumerState<StudyScreen> createState() => _StudyScreenState();
+}
+
+class _StudyScreenState extends ConsumerState<StudyScreen> {
+  List<VocabCard>? _queue;
+  bool _revealed = false;
+  int _done = 0;
+  int _again = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final cards = await ref
+        .read(databaseProvider)
+        .dueCards(bookId: widget.bookId);
+    if (mounted) setState(() => _queue = cards);
+  }
+
+  Future<void> _answer(ReviewGrade grade) async {
+    final queue = _queue!;
+    final card = queue.first;
+    await ref.read(databaseProvider).reviewCard(card, grade);
+    setState(() {
+      queue.removeAt(0);
+      if (grade == ReviewGrade.again) {
+        // Kısa süre sonra yeniden sorulsun: sıranın sonuna.
+        final next = review(
+          SrsState(
+            ease: card.ease,
+            interval: card.interval,
+            repetitions: card.repetitions,
+            lapses: card.lapses,
+          ),
+          grade,
+        );
+        queue.add(
+          card.copyWith(
+            ease: next.ease,
+            repetitions: next.repetitions,
+            interval: next.interval,
+            lapses: next.lapses,
+            lastReviewedAt: Value(DateTime.now()),
+          ),
+        );
+        _again++;
+      } else {
+        _done++;
+      }
+      _revealed = false;
+    });
+  }
+
+  String _intervalLabel(AppLocalizations l10n, VocabCard c, ReviewGrade g) {
+    final next = review(
+      SrsState(
+        ease: c.ease,
+        interval: c.interval,
+        repetitions: c.repetitions,
+        lapses: c.lapses,
+      ),
+      g,
+    );
+    return next.interval == 0 ? l10n.againSoon : l10n.inDays(next.interval);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final queue = _queue;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.study),
+        bottom: queue == null || queue.isEmpty
+            ? null
+            : PreferredSize(
+                preferredSize: const Size.fromHeight(4),
+                child: LinearProgressIndicator(
+                  value: _done / (_done + queue.length),
+                ),
+              ),
+      ),
+      body: queue == null
+          ? const Center(child: CircularProgressIndicator())
+          : queue.isEmpty
+          ? _Finished(done: _done, again: _again)
+          : _buildCard(context, l10n, theme, queue.first),
+    );
+  }
+
+  Widget _buildCard(
+    BuildContext context,
+    AppLocalizations l10n,
+    ThemeData theme,
+    VocabCard card,
+  ) {
+    final speech = languageByCode(card.sourceLanguage).visionCode;
+    return SafeArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    l10n.cardsLeft(_queue!.length),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          card.lemma,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.displaySmall,
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: l10n.pronounce,
+                        icon: const Icon(Icons.volume_up),
+                        onPressed: () =>
+                            Speech.speak(card.lemma, language: speech),
+                      ),
+                    ],
+                  ),
+                  if (card.contextSentence != null) ...[
+                    const SizedBox(height: 16),
+                    Text.rich(
+                      sentenceWithWord(
+                        card.contextSentence!,
+                        card.surfaceForm,
+                        theme.textTheme.titleMedium?.copyWith(
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                  if (_revealed) ...[
+                    const SizedBox(height: 24),
+                    const Divider(),
+                    const SizedBox(height: 16),
+                    Text(
+                      card.meaning,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.headlineSmall,
+                    ),
+                    if (card.exampleSource != null) ...[
+                      const SizedBox(height: 20),
+                      Text(
+                        card.exampleSource!,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                      if (card.exampleTarget != null)
+                        Text(
+                          card.exampleTarget!,
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.outline,
+                          ),
+                        ),
+                    ],
+                  ],
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: !_revealed
+                ? FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                    onPressed: () => setState(() => _revealed = true),
+                    child: Text(l10n.showAnswer),
+                  )
+                : Row(
+                    children: [
+                      for (final (grade, label, color) in [
+                        (ReviewGrade.again, l10n.gradeAgain, Colors.red),
+                        (ReviewGrade.hard, l10n.gradeHard, Colors.orange),
+                        (ReviewGrade.good, l10n.gradeGood, Colors.green),
+                      ]) ...[
+                        if (grade != ReviewGrade.again)
+                          const SizedBox(width: 8),
+                        Expanded(
+                          child: FilledButton.tonal(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size.fromHeight(60),
+                              backgroundColor: color.withAlpha(40),
+                              foregroundColor: color.shade800,
+                            ),
+                            onPressed: () => _answer(grade),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(label),
+                                Text(
+                                  _intervalLabel(l10n, card, grade),
+                                  style: theme.textTheme.labelSmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Finished extends StatelessWidget {
+  const _Finished({required this.done, required this.again});
+
+  final int done;
+  final int again;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.celebration_outlined,
+              size: 64,
+              color: theme.colorScheme.primary,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              done == 0 ? l10n.nothingDue : l10n.studyDone,
+              style: theme.textTheme.headlineSmall,
+              textAlign: TextAlign.center,
+            ),
+            if (done > 0) ...[
+              const SizedBox(height: 8),
+              Text(l10n.studySummary(done, again), textAlign: TextAlign.center),
+            ],
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(l10n.done),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

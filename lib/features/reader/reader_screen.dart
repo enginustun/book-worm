@@ -16,6 +16,8 @@ import '../highlights/highlight_ranges.dart';
 import '../highlights/highlights_ui.dart';
 import '../../core/dictionary/lemmatizer.dart';
 import '../dictionary/meaning_sheet.dart';
+import '../cards/card_list.dart';
+import '../cards/cards_screen.dart';
 import 'chapter_drawer.dart';
 import 'page_text_view.dart';
 import 'reader_content.dart';
@@ -403,6 +405,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     final i = pages.indexWhere((p) => p.id == pageId);
                     if (i >= 0) goTo(i);
                   }),
+              onWords: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                showDragHandle: true,
+                builder: (sheet) => SizedBox(
+                  height: MediaQuery.sizeOf(sheet).height * 0.75,
+                  child: CardList(
+                    bookId: widget.bookId,
+                    header: StudyHeader(bookId: widget.bookId),
+                    onOpenPage: (_, pageId) {
+                      Navigator.pop(sheet);
+                      final i = pages.indexWhere((p) => p.id == pageId);
+                      if (i >= 0) goTo(i);
+                    },
+                  ),
+                ),
+              ),
               onAppearance: () => showAppearanceSheet(context),
             ),
           ],
@@ -632,6 +651,7 @@ class _BottomBar extends StatelessWidget {
     required this.onContents,
     required this.onBookmarks,
     required this.onHighlights,
+    required this.onWords,
     required this.onAppearance,
   });
 
@@ -645,6 +665,7 @@ class _BottomBar extends StatelessWidget {
   final VoidCallback onContents;
   final VoidCallback onBookmarks;
   final VoidCallback onHighlights;
+  final VoidCallback onWords;
   final VoidCallback onAppearance;
 
   @override
@@ -716,6 +737,12 @@ class _BottomBar extends StatelessWidget {
                         color: colors.text,
                         onPressed: onHighlights,
                         icon: const Icon(Icons.border_color_outlined),
+                      ),
+                      IconButton(
+                        tooltip: l10n.tabWords,
+                        color: colors.text,
+                        onPressed: onWords,
+                        icon: const Icon(Icons.style_outlined),
                       ),
                       IconButton(
                         tooltip: l10n.appearance,

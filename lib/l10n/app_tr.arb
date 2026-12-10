@@ -97,7 +97,7 @@
   "libraryEmptyTitle": "Kitaplığın boş",
   "libraryEmptyMessage": "İlk kitabını eklemek için + düğmesine dokun.",
   "cardsEmptyTitle": "Henüz kartın yok",
-  "cardsEmptyMessage": "Okurken bilmediğin kelimeleri kartlara eklediğinde burada çalışabileceksin.",
+  "cardsEmptyMessage": "Okurken bir kelimeye dokunup anlamını kaydettiğinde burada çalışabileceksin.",
   "showAsList": "Liste olarak göster",
   "showAsGrid": "Izgara olarak göster",
   "scanStatusNone": "Henüz taranmadı",
@@ -380,5 +380,74 @@
   "pickMeaningHint": "Kaydetmek istediğin anlamlara ve bir örneğe dokunarak seç.",
   "removeSaved": "Kaydı kaldır",
   "saveWord": "Kelimeye kaydet",
-  "updateSaved": "Kaydı güncelle"
+  "updateSaved": "Kaydı güncelle",
+  "tabWords": "Kelimeler",
+  "statusNew": "Yeni",
+  "statusLearning": "Öğreniyor",
+  "statusKnown": "Öğrendim",
+  "statusAll": "Tümü",
+  "searchWords": "Kelime ya da anlam ara",
+  "allBooks": "Tüm kitaplar",
+  "nextReview": "sonraki tekrar {date}",
+  "goToPage": "Sayfaya git",
+  "study": "Çalış",
+  "againSoon": "az sonra",
+  "inDays": "{count, plural, =1{1 gün} other{{count} gün}}",
+  "cardsLeft": "{count} kart kaldı",
+  "showAnswer": "Cevabı göster",
+  "gradeAgain": "Bilemedim",
+  "gradeHard": "Zorlandım",
+  "gradeGood": "Bildim",
+  "nothingDue": "Bugünlük tekrar yok",
+  "studyDone": "Bugünlük bitti!",
+  "studySummary": "{done} kart çalıştın, {again} kez bilemedin.",
+  "dueToday": "Bugün {count} kart",
+  "@nextReview": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "@inDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@cardsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@studySummary": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "again": {
+        "type": "int"
+      }
+    }
+  },
+  "@dueToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addOwnMeaning": "Anlamı kendin ekle",
+  "editOwnMeaning": "Eklediğin anlamı düzenle",
+  "appleTranslate": "Apple Çeviri ile bul",
+  "meaningLabel": "Anlam",
+  "meaningHelper": "Birden çok anlamı virgülle ayır. Boş bırakırsan eklediğin anlam silinir.",
+  "addToDictionary": "Sözlüğe ekle",
+  "translationNeedsDownload": "Çeviri için dil paketi indirilmeli (Ayarlar › Uygulamalar › Çeviri › İndirilen Diller).",
+  "translationUnavailable": "Apple Çeviri bu cihazda kullanılamıyor (iOS 26 gerekli).",
+  "systemDictionaryHint": "iOS sözlüğünü yalnızca gösterebiliyoruz; oradaki anlamı uygulamaya aktaramıyoruz. Bulduğun anlamı \"Anlamı kendin ekle\" ile yazabilirsin.",
+  "posUser": "senin eklediğin"
 }

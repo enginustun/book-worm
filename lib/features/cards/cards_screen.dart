@@ -1,21 +1,71 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
-import '../../widgets/empty_state.dart';
+import 'card_list.dart';
 
-/// Öğrenme kartları (Aşama 7). Şimdilik boş durum.
-class CardsScreen extends StatelessWidget {
+/// Öğrenme kartları: bugünkü tekrar sayısı, Çalış düğmesi ve bütün
+/// kitapların kaydedilen kelimeleri.
+class CardsScreen extends ConsumerWidget {
   const CardsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final hasCards = (ref.watch(cardsProvider).value ?? const []).isNotEmpty;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.navCards)),
-      body: EmptyState(
-        icon: Icons.style_outlined,
-        title: l10n.cardsEmptyTitle,
-        message: l10n.cardsEmptyMessage,
+      body: CardList(header: hasCards ? const StudyHeader() : null),
+    );
+  }
+}
+
+/// "Bugün N kart" ve Çalış. [bookId] verilirse yalnızca o kitap.
+class StudyHeader extends ConsumerWidget {
+  const StudyHeader({super.key, this.bookId});
+
+  final int? bookId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final now = DateTime.now();
+    final endOfDay = DateTime(now.year, now.month, now.day + 1);
+    final cards = ref.watch(cardsProvider).value ?? const [];
+    final due = cards
+        .where(
+          (c) =>
+              (bookId == null || c.bookId == bookId) &&
+              (c.dueAt == null || c.dueAt!.isBefore(endOfDay)),
+        )
+        .length;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      color: theme.colorScheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                due == 0 ? l10n.nothingDue : l10n.dueToday(due),
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+            FilledButton.icon(
+              icon: const Icon(Icons.school_outlined),
+              label: Text(l10n.study),
+              onPressed: due == 0
+                  ? null
+                  : () => context.push(
+                      bookId == null ? '/study' : '/study?book=$bookId',
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

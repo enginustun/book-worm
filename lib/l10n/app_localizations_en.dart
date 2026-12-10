@@ -114,7 +114,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardsEmptyMessage =>
-      'Words you save while reading will show up here to study.';
+      'Tap a word while reading and save its meaning to study it here.';
 
   @override
   String get showAsList => 'Show as list';
@@ -651,4 +651,117 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateSaved => 'Update';
+
+  @override
+  String get tabWords => 'Words';
+
+  @override
+  String get statusNew => 'New';
+
+  @override
+  String get statusLearning => 'Learning';
+
+  @override
+  String get statusKnown => 'Known';
+
+  @override
+  String get statusAll => 'All';
+
+  @override
+  String get searchWords => 'Search words or meanings';
+
+  @override
+  String get allBooks => 'All books';
+
+  @override
+  String nextReview(String date) {
+    return 'next review $date';
+  }
+
+  @override
+  String get goToPage => 'Go to page';
+
+  @override
+  String get study => 'Study';
+
+  @override
+  String get againSoon => 'soon';
+
+  @override
+  String inDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days',
+      one: '1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String cardsLeft(int count) {
+    return '$count cards left';
+  }
+
+  @override
+  String get showAnswer => 'Show answer';
+
+  @override
+  String get gradeAgain => 'Forgot';
+
+  @override
+  String get gradeHard => 'Hard';
+
+  @override
+  String get gradeGood => 'Knew it';
+
+  @override
+  String get nothingDue => 'No reviews for today';
+
+  @override
+  String get studyDone => 'Done for today!';
+
+  @override
+  String studySummary(int done, int again) {
+    return 'You studied $done cards and missed $again times.';
+  }
+
+  @override
+  String dueToday(int count) {
+    return '$count cards today';
+  }
+
+  @override
+  String get addOwnMeaning => 'Add your own meaning';
+
+  @override
+  String get editOwnMeaning => 'Edit your meaning';
+
+  @override
+  String get appleTranslate => 'Find with Apple Translate';
+
+  @override
+  String get meaningLabel => 'Meaning';
+
+  @override
+  String get meaningHelper =>
+      'Separate meanings with commas. Leave empty to remove your meaning.';
+
+  @override
+  String get addToDictionary => 'Add to dictionary';
+
+  @override
+  String get translationNeedsDownload =>
+      'Download the language for translation first (Settings › Apps › Translate › Downloaded Languages).';
+
+  @override
+  String get translationUnavailable =>
+      'Apple Translate is not available on this device (needs iOS 26).';
+
+  @override
+  String get systemDictionaryHint =>
+      'The iOS dictionary can only be shown, not read by the app. Type the meaning you find with \"Add your own meaning\".';
+
+  @override
+  String get posUser => 'added by you';
 }

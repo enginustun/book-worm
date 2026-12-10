@@ -2423,6 +2423,71 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, VocabCard> {
     requiredDuringInsert: false,
     defaultValue: const Constant('new'),
   );
+  static const VerificationMeta _easeMeta = const VerificationMeta('ease');
+  @override
+  late final GeneratedColumn<double> ease = GeneratedColumn<double>(
+    'ease',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(2.5),
+  );
+  static const VerificationMeta _intervalMeta = const VerificationMeta(
+    'interval',
+  );
+  @override
+  late final GeneratedColumn<int> interval = GeneratedColumn<int>(
+    'interval',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _repetitionsMeta = const VerificationMeta(
+    'repetitions',
+  );
+  @override
+  late final GeneratedColumn<int> repetitions = GeneratedColumn<int>(
+    'repetitions',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lapsesMeta = const VerificationMeta('lapses');
+  @override
+  late final GeneratedColumn<int> lapses = GeneratedColumn<int>(
+    'lapses',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _dueAtMeta = const VerificationMeta('dueAt');
+  @override
+  late final GeneratedColumn<DateTime> dueAt = GeneratedColumn<DateTime>(
+    'due_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastReviewedAtMeta = const VerificationMeta(
+    'lastReviewedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastReviewedAt =
+      GeneratedColumn<DateTime>(
+        'last_reviewed_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -2449,6 +2514,12 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, VocabCard> {
     exampleSource,
     exampleTarget,
     status,
+    ease,
+    interval,
+    repetitions,
+    lapses,
+    dueAt,
+    lastReviewedAt,
     createdAt,
   ];
   @override
@@ -2556,6 +2627,48 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, VocabCard> {
         status.isAcceptableOrUnknown(data['status']!, _statusMeta),
       );
     }
+    if (data.containsKey('ease')) {
+      context.handle(
+        _easeMeta,
+        ease.isAcceptableOrUnknown(data['ease']!, _easeMeta),
+      );
+    }
+    if (data.containsKey('interval')) {
+      context.handle(
+        _intervalMeta,
+        interval.isAcceptableOrUnknown(data['interval']!, _intervalMeta),
+      );
+    }
+    if (data.containsKey('repetitions')) {
+      context.handle(
+        _repetitionsMeta,
+        repetitions.isAcceptableOrUnknown(
+          data['repetitions']!,
+          _repetitionsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('lapses')) {
+      context.handle(
+        _lapsesMeta,
+        lapses.isAcceptableOrUnknown(data['lapses']!, _lapsesMeta),
+      );
+    }
+    if (data.containsKey('due_at')) {
+      context.handle(
+        _dueAtMeta,
+        dueAt.isAcceptableOrUnknown(data['due_at']!, _dueAtMeta),
+      );
+    }
+    if (data.containsKey('last_reviewed_at')) {
+      context.handle(
+        _lastReviewedAtMeta,
+        lastReviewedAt.isAcceptableOrUnknown(
+          data['last_reviewed_at']!,
+          _lastReviewedAtMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -2619,6 +2732,30 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, VocabCard> {
         DriftSqlType.string,
         data['${effectivePrefix}status'],
       )!,
+      ease: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}ease'],
+      )!,
+      interval: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}interval'],
+      )!,
+      repetitions: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}repetitions'],
+      )!,
+      lapses: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}lapses'],
+      )!,
+      dueAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}due_at'],
+      ),
+      lastReviewedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_reviewed_at'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -2651,8 +2788,16 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
   final String? exampleSource;
   final String? exampleTarget;
 
-  /// new, learning, known
+  /// new, learning, known (eski alan; durum tekrar bilgisinden çıkarılır).
   final String status;
+  final double ease;
+  final int interval;
+  final int repetitions;
+  final int lapses;
+
+  /// Bir sonraki tekrar günü; boşsa yeni kart, hemen sorulur.
+  final DateTime? dueAt;
+  final DateTime? lastReviewedAt;
   final DateTime createdAt;
   const VocabCard({
     required this.id,
@@ -2667,6 +2812,12 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
     this.exampleSource,
     this.exampleTarget,
     required this.status,
+    required this.ease,
+    required this.interval,
+    required this.repetitions,
+    required this.lapses,
+    this.dueAt,
+    this.lastReviewedAt,
     required this.createdAt,
   });
   @override
@@ -2694,6 +2845,16 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
       map['example_target'] = Variable<String>(exampleTarget);
     }
     map['status'] = Variable<String>(status);
+    map['ease'] = Variable<double>(ease);
+    map['interval'] = Variable<int>(interval);
+    map['repetitions'] = Variable<int>(repetitions);
+    map['lapses'] = Variable<int>(lapses);
+    if (!nullToAbsent || dueAt != null) {
+      map['due_at'] = Variable<DateTime>(dueAt);
+    }
+    if (!nullToAbsent || lastReviewedAt != null) {
+      map['last_reviewed_at'] = Variable<DateTime>(lastReviewedAt);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -2722,6 +2883,16 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
           ? const Value.absent()
           : Value(exampleTarget),
       status: Value(status),
+      ease: Value(ease),
+      interval: Value(interval),
+      repetitions: Value(repetitions),
+      lapses: Value(lapses),
+      dueAt: dueAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueAt),
+      lastReviewedAt: lastReviewedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastReviewedAt),
       createdAt: Value(createdAt),
     );
   }
@@ -2744,6 +2915,12 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
       exampleSource: serializer.fromJson<String?>(json['exampleSource']),
       exampleTarget: serializer.fromJson<String?>(json['exampleTarget']),
       status: serializer.fromJson<String>(json['status']),
+      ease: serializer.fromJson<double>(json['ease']),
+      interval: serializer.fromJson<int>(json['interval']),
+      repetitions: serializer.fromJson<int>(json['repetitions']),
+      lapses: serializer.fromJson<int>(json['lapses']),
+      dueAt: serializer.fromJson<DateTime?>(json['dueAt']),
+      lastReviewedAt: serializer.fromJson<DateTime?>(json['lastReviewedAt']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -2763,6 +2940,12 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
       'exampleSource': serializer.toJson<String?>(exampleSource),
       'exampleTarget': serializer.toJson<String?>(exampleTarget),
       'status': serializer.toJson<String>(status),
+      'ease': serializer.toJson<double>(ease),
+      'interval': serializer.toJson<int>(interval),
+      'repetitions': serializer.toJson<int>(repetitions),
+      'lapses': serializer.toJson<int>(lapses),
+      'dueAt': serializer.toJson<DateTime?>(dueAt),
+      'lastReviewedAt': serializer.toJson<DateTime?>(lastReviewedAt),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -2780,6 +2963,12 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
     Value<String?> exampleSource = const Value.absent(),
     Value<String?> exampleTarget = const Value.absent(),
     String? status,
+    double? ease,
+    int? interval,
+    int? repetitions,
+    int? lapses,
+    Value<DateTime?> dueAt = const Value.absent(),
+    Value<DateTime?> lastReviewedAt = const Value.absent(),
     DateTime? createdAt,
   }) => VocabCard(
     id: id ?? this.id,
@@ -2800,6 +2989,14 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
         ? exampleTarget.value
         : this.exampleTarget,
     status: status ?? this.status,
+    ease: ease ?? this.ease,
+    interval: interval ?? this.interval,
+    repetitions: repetitions ?? this.repetitions,
+    lapses: lapses ?? this.lapses,
+    dueAt: dueAt.present ? dueAt.value : this.dueAt,
+    lastReviewedAt: lastReviewedAt.present
+        ? lastReviewedAt.value
+        : this.lastReviewedAt,
     createdAt: createdAt ?? this.createdAt,
   );
   VocabCard copyWithCompanion(CardsCompanion data) {
@@ -2828,6 +3025,16 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
           ? data.exampleTarget.value
           : this.exampleTarget,
       status: data.status.present ? data.status.value : this.status,
+      ease: data.ease.present ? data.ease.value : this.ease,
+      interval: data.interval.present ? data.interval.value : this.interval,
+      repetitions: data.repetitions.present
+          ? data.repetitions.value
+          : this.repetitions,
+      lapses: data.lapses.present ? data.lapses.value : this.lapses,
+      dueAt: data.dueAt.present ? data.dueAt.value : this.dueAt,
+      lastReviewedAt: data.lastReviewedAt.present
+          ? data.lastReviewedAt.value
+          : this.lastReviewedAt,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -2847,6 +3054,12 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
           ..write('exampleSource: $exampleSource, ')
           ..write('exampleTarget: $exampleTarget, ')
           ..write('status: $status, ')
+          ..write('ease: $ease, ')
+          ..write('interval: $interval, ')
+          ..write('repetitions: $repetitions, ')
+          ..write('lapses: $lapses, ')
+          ..write('dueAt: $dueAt, ')
+          ..write('lastReviewedAt: $lastReviewedAt, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2866,6 +3079,12 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
     exampleSource,
     exampleTarget,
     status,
+    ease,
+    interval,
+    repetitions,
+    lapses,
+    dueAt,
+    lastReviewedAt,
     createdAt,
   );
   @override
@@ -2884,6 +3103,12 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
           other.exampleSource == this.exampleSource &&
           other.exampleTarget == this.exampleTarget &&
           other.status == this.status &&
+          other.ease == this.ease &&
+          other.interval == this.interval &&
+          other.repetitions == this.repetitions &&
+          other.lapses == this.lapses &&
+          other.dueAt == this.dueAt &&
+          other.lastReviewedAt == this.lastReviewedAt &&
           other.createdAt == this.createdAt);
 }
 
@@ -2900,6 +3125,12 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
   final Value<String?> exampleSource;
   final Value<String?> exampleTarget;
   final Value<String> status;
+  final Value<double> ease;
+  final Value<int> interval;
+  final Value<int> repetitions;
+  final Value<int> lapses;
+  final Value<DateTime?> dueAt;
+  final Value<DateTime?> lastReviewedAt;
   final Value<DateTime> createdAt;
   const CardsCompanion({
     this.id = const Value.absent(),
@@ -2914,6 +3145,12 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
     this.exampleSource = const Value.absent(),
     this.exampleTarget = const Value.absent(),
     this.status = const Value.absent(),
+    this.ease = const Value.absent(),
+    this.interval = const Value.absent(),
+    this.repetitions = const Value.absent(),
+    this.lapses = const Value.absent(),
+    this.dueAt = const Value.absent(),
+    this.lastReviewedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   CardsCompanion.insert({
@@ -2929,6 +3166,12 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
     this.exampleSource = const Value.absent(),
     this.exampleTarget = const Value.absent(),
     this.status = const Value.absent(),
+    this.ease = const Value.absent(),
+    this.interval = const Value.absent(),
+    this.repetitions = const Value.absent(),
+    this.lapses = const Value.absent(),
+    this.dueAt = const Value.absent(),
+    this.lastReviewedAt = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : surfaceForm = Value(surfaceForm),
        lemma = Value(lemma),
@@ -2946,6 +3189,12 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
     Expression<String>? exampleSource,
     Expression<String>? exampleTarget,
     Expression<String>? status,
+    Expression<double>? ease,
+    Expression<int>? interval,
+    Expression<int>? repetitions,
+    Expression<int>? lapses,
+    Expression<DateTime>? dueAt,
+    Expression<DateTime>? lastReviewedAt,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -2961,6 +3210,12 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
       if (exampleSource != null) 'example_source': exampleSource,
       if (exampleTarget != null) 'example_target': exampleTarget,
       if (status != null) 'status': status,
+      if (ease != null) 'ease': ease,
+      if (interval != null) 'interval': interval,
+      if (repetitions != null) 'repetitions': repetitions,
+      if (lapses != null) 'lapses': lapses,
+      if (dueAt != null) 'due_at': dueAt,
+      if (lastReviewedAt != null) 'last_reviewed_at': lastReviewedAt,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -2978,6 +3233,12 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
     Value<String?>? exampleSource,
     Value<String?>? exampleTarget,
     Value<String>? status,
+    Value<double>? ease,
+    Value<int>? interval,
+    Value<int>? repetitions,
+    Value<int>? lapses,
+    Value<DateTime?>? dueAt,
+    Value<DateTime?>? lastReviewedAt,
     Value<DateTime>? createdAt,
   }) {
     return CardsCompanion(
@@ -2993,6 +3254,12 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
       exampleSource: exampleSource ?? this.exampleSource,
       exampleTarget: exampleTarget ?? this.exampleTarget,
       status: status ?? this.status,
+      ease: ease ?? this.ease,
+      interval: interval ?? this.interval,
+      repetitions: repetitions ?? this.repetitions,
+      lapses: lapses ?? this.lapses,
+      dueAt: dueAt ?? this.dueAt,
+      lastReviewedAt: lastReviewedAt ?? this.lastReviewedAt,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -3036,6 +3303,24 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
+    if (ease.present) {
+      map['ease'] = Variable<double>(ease.value);
+    }
+    if (interval.present) {
+      map['interval'] = Variable<int>(interval.value);
+    }
+    if (repetitions.present) {
+      map['repetitions'] = Variable<int>(repetitions.value);
+    }
+    if (lapses.present) {
+      map['lapses'] = Variable<int>(lapses.value);
+    }
+    if (dueAt.present) {
+      map['due_at'] = Variable<DateTime>(dueAt.value);
+    }
+    if (lastReviewedAt.present) {
+      map['last_reviewed_at'] = Variable<DateTime>(lastReviewedAt.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -3057,6 +3342,418 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
           ..write('exampleSource: $exampleSource, ')
           ..write('exampleTarget: $exampleTarget, ')
           ..write('status: $status, ')
+          ..write('ease: $ease, ')
+          ..write('interval: $interval, ')
+          ..write('repetitions: $repetitions, ')
+          ..write('lapses: $lapses, ')
+          ..write('dueAt: $dueAt, ')
+          ..write('lastReviewedAt: $lastReviewedAt, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $UserWordsTable extends UserWords
+    with TableInfo<$UserWordsTable, UserWord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UserWordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _wordMeta = const VerificationMeta('word');
+  @override
+  late final GeneratedColumn<String> word = GeneratedColumn<String>(
+    'word',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceLanguageMeta = const VerificationMeta(
+    'sourceLanguage',
+  );
+  @override
+  late final GeneratedColumn<String> sourceLanguage = GeneratedColumn<String>(
+    'source_language',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('en'),
+  );
+  static const VerificationMeta _targetLanguageMeta = const VerificationMeta(
+    'targetLanguage',
+  );
+  @override
+  late final GeneratedColumn<String> targetLanguage = GeneratedColumn<String>(
+    'target_language',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('tr'),
+  );
+  static const VerificationMeta _meaningMeta = const VerificationMeta(
+    'meaning',
+  );
+  @override
+  late final GeneratedColumn<String> meaning = GeneratedColumn<String>(
+    'meaning',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    word,
+    sourceLanguage,
+    targetLanguage,
+    meaning,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'user_words';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<UserWord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('word')) {
+      context.handle(
+        _wordMeta,
+        word.isAcceptableOrUnknown(data['word']!, _wordMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_wordMeta);
+    }
+    if (data.containsKey('source_language')) {
+      context.handle(
+        _sourceLanguageMeta,
+        sourceLanguage.isAcceptableOrUnknown(
+          data['source_language']!,
+          _sourceLanguageMeta,
+        ),
+      );
+    }
+    if (data.containsKey('target_language')) {
+      context.handle(
+        _targetLanguageMeta,
+        targetLanguage.isAcceptableOrUnknown(
+          data['target_language']!,
+          _targetLanguageMeta,
+        ),
+      );
+    }
+    if (data.containsKey('meaning')) {
+      context.handle(
+        _meaningMeta,
+        meaning.isAcceptableOrUnknown(data['meaning']!, _meaningMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_meaningMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  UserWord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return UserWord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      word: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}word'],
+      )!,
+      sourceLanguage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_language'],
+      )!,
+      targetLanguage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_language'],
+      )!,
+      meaning: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meaning'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $UserWordsTable createAlias(String alias) {
+    return $UserWordsTable(attachedDatabase, alias);
+  }
+}
+
+class UserWord extends DataClass implements Insertable<UserWord> {
+  final int id;
+
+  /// Küçük harfli kök.
+  final String word;
+  final String sourceLanguage;
+  final String targetLanguage;
+
+  /// Anlamlar "; " ile ayrılır.
+  final String meaning;
+  final DateTime createdAt;
+  const UserWord({
+    required this.id,
+    required this.word,
+    required this.sourceLanguage,
+    required this.targetLanguage,
+    required this.meaning,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['word'] = Variable<String>(word);
+    map['source_language'] = Variable<String>(sourceLanguage);
+    map['target_language'] = Variable<String>(targetLanguage);
+    map['meaning'] = Variable<String>(meaning);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  UserWordsCompanion toCompanion(bool nullToAbsent) {
+    return UserWordsCompanion(
+      id: Value(id),
+      word: Value(word),
+      sourceLanguage: Value(sourceLanguage),
+      targetLanguage: Value(targetLanguage),
+      meaning: Value(meaning),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory UserWord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return UserWord(
+      id: serializer.fromJson<int>(json['id']),
+      word: serializer.fromJson<String>(json['word']),
+      sourceLanguage: serializer.fromJson<String>(json['sourceLanguage']),
+      targetLanguage: serializer.fromJson<String>(json['targetLanguage']),
+      meaning: serializer.fromJson<String>(json['meaning']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'word': serializer.toJson<String>(word),
+      'sourceLanguage': serializer.toJson<String>(sourceLanguage),
+      'targetLanguage': serializer.toJson<String>(targetLanguage),
+      'meaning': serializer.toJson<String>(meaning),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  UserWord copyWith({
+    int? id,
+    String? word,
+    String? sourceLanguage,
+    String? targetLanguage,
+    String? meaning,
+    DateTime? createdAt,
+  }) => UserWord(
+    id: id ?? this.id,
+    word: word ?? this.word,
+    sourceLanguage: sourceLanguage ?? this.sourceLanguage,
+    targetLanguage: targetLanguage ?? this.targetLanguage,
+    meaning: meaning ?? this.meaning,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  UserWord copyWithCompanion(UserWordsCompanion data) {
+    return UserWord(
+      id: data.id.present ? data.id.value : this.id,
+      word: data.word.present ? data.word.value : this.word,
+      sourceLanguage: data.sourceLanguage.present
+          ? data.sourceLanguage.value
+          : this.sourceLanguage,
+      targetLanguage: data.targetLanguage.present
+          ? data.targetLanguage.value
+          : this.targetLanguage,
+      meaning: data.meaning.present ? data.meaning.value : this.meaning,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserWord(')
+          ..write('id: $id, ')
+          ..write('word: $word, ')
+          ..write('sourceLanguage: $sourceLanguage, ')
+          ..write('targetLanguage: $targetLanguage, ')
+          ..write('meaning: $meaning, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, word, sourceLanguage, targetLanguage, meaning, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is UserWord &&
+          other.id == this.id &&
+          other.word == this.word &&
+          other.sourceLanguage == this.sourceLanguage &&
+          other.targetLanguage == this.targetLanguage &&
+          other.meaning == this.meaning &&
+          other.createdAt == this.createdAt);
+}
+
+class UserWordsCompanion extends UpdateCompanion<UserWord> {
+  final Value<int> id;
+  final Value<String> word;
+  final Value<String> sourceLanguage;
+  final Value<String> targetLanguage;
+  final Value<String> meaning;
+  final Value<DateTime> createdAt;
+  const UserWordsCompanion({
+    this.id = const Value.absent(),
+    this.word = const Value.absent(),
+    this.sourceLanguage = const Value.absent(),
+    this.targetLanguage = const Value.absent(),
+    this.meaning = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  UserWordsCompanion.insert({
+    this.id = const Value.absent(),
+    required String word,
+    this.sourceLanguage = const Value.absent(),
+    this.targetLanguage = const Value.absent(),
+    required String meaning,
+    this.createdAt = const Value.absent(),
+  }) : word = Value(word),
+       meaning = Value(meaning);
+  static Insertable<UserWord> custom({
+    Expression<int>? id,
+    Expression<String>? word,
+    Expression<String>? sourceLanguage,
+    Expression<String>? targetLanguage,
+    Expression<String>? meaning,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (word != null) 'word': word,
+      if (sourceLanguage != null) 'source_language': sourceLanguage,
+      if (targetLanguage != null) 'target_language': targetLanguage,
+      if (meaning != null) 'meaning': meaning,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  UserWordsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? word,
+    Value<String>? sourceLanguage,
+    Value<String>? targetLanguage,
+    Value<String>? meaning,
+    Value<DateTime>? createdAt,
+  }) {
+    return UserWordsCompanion(
+      id: id ?? this.id,
+      word: word ?? this.word,
+      sourceLanguage: sourceLanguage ?? this.sourceLanguage,
+      targetLanguage: targetLanguage ?? this.targetLanguage,
+      meaning: meaning ?? this.meaning,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (word.present) {
+      map['word'] = Variable<String>(word.value);
+    }
+    if (sourceLanguage.present) {
+      map['source_language'] = Variable<String>(sourceLanguage.value);
+    }
+    if (targetLanguage.present) {
+      map['target_language'] = Variable<String>(targetLanguage.value);
+    }
+    if (meaning.present) {
+      map['meaning'] = Variable<String>(meaning.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UserWordsCompanion(')
+          ..write('id: $id, ')
+          ..write('word: $word, ')
+          ..write('sourceLanguage: $sourceLanguage, ')
+          ..write('targetLanguage: $targetLanguage, ')
+          ..write('meaning: $meaning, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -3276,6 +3973,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $BookmarksTable bookmarks = $BookmarksTable(this);
   late final $HighlightsTable highlights = $HighlightsTable(this);
   late final $CardsTable cards = $CardsTable(this);
+  late final $UserWordsTable userWords = $UserWordsTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -3287,6 +3985,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     bookmarks,
     highlights,
     cards,
+    userWords,
     settings,
   ];
   @override
@@ -5642,6 +6341,12 @@ typedef $$CardsTableCreateCompanionBuilder = CardsCompanion Function({
   Value<String?> exampleSource,
   Value<String?> exampleTarget,
   Value<String> status,
+  Value<double> ease,
+  Value<int> interval,
+  Value<int> repetitions,
+  Value<int> lapses,
+  Value<DateTime?> dueAt,
+  Value<DateTime?> lastReviewedAt,
   Value<DateTime> createdAt,
 });
 typedef $$CardsTableUpdateCompanionBuilder = CardsCompanion Function({
@@ -5657,6 +6362,12 @@ typedef $$CardsTableUpdateCompanionBuilder = CardsCompanion Function({
   Value<String?> exampleSource,
   Value<String?> exampleTarget,
   Value<String> status,
+  Value<double> ease,
+  Value<int> interval,
+  Value<int> repetitions,
+  Value<int> lapses,
+  Value<DateTime?> dueAt,
+  Value<DateTime?> lastReviewedAt,
   Value<DateTime> createdAt,
 });
 
@@ -5754,6 +6465,36 @@ class $$CardsTableFilterComposer extends Composer<_$AppDatabase, $CardsTable> {
 
   ColumnFilters<String> get status => $composableBuilder(
     column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get ease => $composableBuilder(
+    column: $table.ease,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get interval => $composableBuilder(
+    column: $table.interval,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get repetitions => $composableBuilder(
+    column: $table.repetitions,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lapses => $composableBuilder(
+    column: $table.lapses,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get dueAt => $composableBuilder(
+    column: $table.dueAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastReviewedAt => $composableBuilder(
+    column: $table.lastReviewedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5868,6 +6609,36 @@ class $$CardsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get ease => $composableBuilder(
+    column: $table.ease,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get interval => $composableBuilder(
+    column: $table.interval,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get repetitions => $composableBuilder(
+    column: $table.repetitions,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lapses => $composableBuilder(
+    column: $table.lapses,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get dueAt => $composableBuilder(
+    column: $table.dueAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastReviewedAt => $composableBuilder(
+    column: $table.lastReviewedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -5971,6 +6742,28 @@ class $$CardsTableAnnotationComposer
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
 
+  GeneratedColumn<double> get ease =>
+      $composableBuilder(column: $table.ease, builder: (column) => column);
+
+  GeneratedColumn<int> get interval =>
+      $composableBuilder(column: $table.interval, builder: (column) => column);
+
+  GeneratedColumn<int> get repetitions => $composableBuilder(
+    column: $table.repetitions,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get lapses =>
+      $composableBuilder(column: $table.lapses, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get dueAt =>
+      $composableBuilder(column: $table.dueAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastReviewedAt => $composableBuilder(
+    column: $table.lastReviewedAt,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -6061,6 +6854,12 @@ class $$CardsTableTableManager
                 Value<String?> exampleSource = const Value.absent(),
                 Value<String?> exampleTarget = const Value.absent(),
                 Value<String> status = const Value.absent(),
+                Value<double> ease = const Value.absent(),
+                Value<int> interval = const Value.absent(),
+                Value<int> repetitions = const Value.absent(),
+                Value<int> lapses = const Value.absent(),
+                Value<DateTime?> dueAt = const Value.absent(),
+                Value<DateTime?> lastReviewedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => CardsCompanion(
                 id: id,
@@ -6075,6 +6874,12 @@ class $$CardsTableTableManager
                 exampleSource: exampleSource,
                 exampleTarget: exampleTarget,
                 status: status,
+                ease: ease,
+                interval: interval,
+                repetitions: repetitions,
+                lapses: lapses,
+                dueAt: dueAt,
+                lastReviewedAt: lastReviewedAt,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -6091,6 +6896,12 @@ class $$CardsTableTableManager
                 Value<String?> exampleSource = const Value.absent(),
                 Value<String?> exampleTarget = const Value.absent(),
                 Value<String> status = const Value.absent(),
+                Value<double> ease = const Value.absent(),
+                Value<int> interval = const Value.absent(),
+                Value<int> repetitions = const Value.absent(),
+                Value<int> lapses = const Value.absent(),
+                Value<DateTime?> dueAt = const Value.absent(),
+                Value<DateTime?> lastReviewedAt = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => CardsCompanion.insert(
                 id: id,
@@ -6105,6 +6916,12 @@ class $$CardsTableTableManager
                 exampleSource: exampleSource,
                 exampleTarget: exampleTarget,
                 status: status,
+                ease: ease,
+                interval: interval,
+                repetitions: repetitions,
+                lapses: lapses,
+                dueAt: dueAt,
+                lastReviewedAt: lastReviewedAt,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -6184,6 +7001,224 @@ typedef $$CardsTableProcessedTableManager =
       (VocabCard, $$CardsTableReferences),
       VocabCard,
       PrefetchHooks Function({bool bookId, bool pageId})
+    >;
+typedef $$UserWordsTableCreateCompanionBuilder = UserWordsCompanion Function({
+  Value<int> id,
+  required String word,
+  Value<String> sourceLanguage,
+  Value<String> targetLanguage,
+  required String meaning,
+  Value<DateTime> createdAt,
+});
+typedef $$UserWordsTableUpdateCompanionBuilder = UserWordsCompanion Function({
+  Value<int> id,
+  Value<String> word,
+  Value<String> sourceLanguage,
+  Value<String> targetLanguage,
+  Value<String> meaning,
+  Value<DateTime> createdAt,
+});
+
+class $$UserWordsTableFilterComposer
+    extends Composer<_$AppDatabase, $UserWordsTable> {
+  $$UserWordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get word => $composableBuilder(
+    column: $table.word,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceLanguage => $composableBuilder(
+    column: $table.sourceLanguage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetLanguage => $composableBuilder(
+    column: $table.targetLanguage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meaning => $composableBuilder(
+    column: $table.meaning,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UserWordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $UserWordsTable> {
+  $$UserWordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get word => $composableBuilder(
+    column: $table.word,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceLanguage => $composableBuilder(
+    column: $table.sourceLanguage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetLanguage => $composableBuilder(
+    column: $table.targetLanguage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meaning => $composableBuilder(
+    column: $table.meaning,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UserWordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UserWordsTable> {
+  $$UserWordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get word =>
+      $composableBuilder(column: $table.word, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceLanguage => $composableBuilder(
+    column: $table.sourceLanguage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get targetLanguage => $composableBuilder(
+    column: $table.targetLanguage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get meaning =>
+      $composableBuilder(column: $table.meaning, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$UserWordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UserWordsTable,
+          UserWord,
+          $$UserWordsTableFilterComposer,
+          $$UserWordsTableOrderingComposer,
+          $$UserWordsTableAnnotationComposer,
+          $$UserWordsTableCreateCompanionBuilder,
+          $$UserWordsTableUpdateCompanionBuilder,
+          (UserWord, BaseReferences<_$AppDatabase, $UserWordsTable, UserWord>),
+          UserWord,
+          PrefetchHooks Function()
+        > {
+  $$UserWordsTableTableManager(_$AppDatabase db, $UserWordsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UserWordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UserWordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UserWordsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> word = const Value.absent(),
+                Value<String> sourceLanguage = const Value.absent(),
+                Value<String> targetLanguage = const Value.absent(),
+                Value<String> meaning = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => UserWordsCompanion(
+                id: id,
+                word: word,
+                sourceLanguage: sourceLanguage,
+                targetLanguage: targetLanguage,
+                meaning: meaning,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String word,
+                Value<String> sourceLanguage = const Value.absent(),
+                Value<String> targetLanguage = const Value.absent(),
+                required String meaning,
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => UserWordsCompanion.insert(
+                id: id,
+                word: word,
+                sourceLanguage: sourceLanguage,
+                targetLanguage: targetLanguage,
+                meaning: meaning,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UserWordsTable, UserWord>(table),
+                  BaseReferences<_$AppDatabase, $UserWordsTable, UserWord>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UserWordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UserWordsTable,
+      UserWord,
+      $$UserWordsTableFilterComposer,
+      $$UserWordsTableOrderingComposer,
+      $$UserWordsTableAnnotationComposer,
+      $$UserWordsTableCreateCompanionBuilder,
+      $$UserWordsTableUpdateCompanionBuilder,
+      (UserWord, BaseReferences<_$AppDatabase, $UserWordsTable, UserWord>),
+      UserWord,
+      PrefetchHooks Function()
     >;
 typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
   required String key,
@@ -6333,6 +7368,8 @@ class $AppDatabaseManager {
       $$HighlightsTableTableManager(_db, _db.highlights);
   $$CardsTableTableManager get cards =>
       $$CardsTableTableManager(_db, _db.cards);
+  $$UserWordsTableTableManager get userWords =>
+      $$UserWordsTableTableManager(_db, _db.userWords);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
 }

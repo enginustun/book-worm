@@ -27,6 +27,8 @@ Plan: https://claude.ai/artifact/KecBeF3JeB1ehTLk16PGq8 (ekranlar, veri modeli, 
 - Widget testlerinde Drift gerçek zamanlı çalışır: `pumpAndSettle` yerine testteki `settle()` yardımcısını kullan.
 - Sözlük: `assets/dict/en_tr.sqlite` (salt okunur, `sqlite3` paketiyle açılır, `lib/core/dictionary`). `python3 scripts/build_dictionary.py <ham-veri-klasörü>` ile Wiktionary (kaikki.org, İngilizce + Türkçe sürüm) ve Tatoeba'dan üretilir; ham veriler `~/projects/book-worm-dictdata/raw`. Tablolar: entries, forms (çekim → kök), examples.
 - Telaffuz ve iOS sözlüğü: `ios/Runner/SpeechPlugin.swift` (kanal `bookworm/speech`, AVSpeechSynthesizer). Dart tarafı `lib/core/dictionary/speech.dart`.
+- Kullanıcı sözlüğü: `user_words` tablosu. Sözlükte olmayan ya da eksik kelimeye kullanıcı anlam ekler (elle ya da Apple Çeviri önerisiyle, `translate` / `prepareTranslation`, iOS 26+). iOS'un kendi sözlüğü (UIReferenceLibraryViewController) yalnızca gösterilebilir, içeriği okunamaz.
+- Kart tekrarı: SM-2 (`lib/core/srs/sm2.dart`), kartta ease / interval / repetitions / lapses / dueAt. Çalışma ekranı `/study` (`features/cards/study_screen.dart`).
 - Kelimeye kaydetme = öğrenme kartı (`cards` tablosu, satır sınıfı `VocabCard`). Kaydedilen kelimenin aynı kökten bütün biçimleri okuma ekranında altı noktalı çizgiyle gösterilir.
 - Planlanan: FTS5 (tam metin arama), google_mlkit_translator (yedek çeviri).
 

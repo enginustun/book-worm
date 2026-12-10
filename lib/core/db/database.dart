@@ -1,6 +1,8 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import '../srs/sm2.dart';
+
 part 'database.g.dart';
 
 /// Tarama durumu: henüz sayfa yok, taranıyor (sayfa var), tamamlandı.
@@ -125,8 +127,33 @@ class Cards extends Table {
   TextColumn get exampleSource => text().nullable()();
   TextColumn get exampleTarget => text().nullable()();
 
-  /// new, learning, known
+  /// new, learning, known (eski alan; durum tekrar bilgisinden çıkarılır).
   TextColumn get status => text().withDefault(const Constant('new'))();
+
+  // Tekrar (SM-2, lib/core/srs/sm2.dart).
+  RealColumn get ease => real().withDefault(const Constant(2.5))();
+  IntColumn get interval => integer().withDefault(const Constant(0))();
+  IntColumn get repetitions => integer().withDefault(const Constant(0))();
+  IntColumn get lapses => integer().withDefault(const Constant(0))();
+
+  /// Bir sonraki tekrar günü; boşsa yeni kart, hemen sorulur.
+  DateTimeColumn get dueAt => dateTime().nullable()();
+  DateTimeColumn get lastReviewedAt => dateTime().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+/// Kullanıcının sözlüğe kendi eklediği anlam (gömülü sözlükte olmayan ya
+/// da eksik kalan kelimeler için). Sözlük aramasında en önde gösterilir.
+class UserWords extends Table {
+  IntColumn get id => integer().autoIncrement()();
+
+  /// Küçük harfli kök.
+  TextColumn get word => text()();
+  TextColumn get sourceLanguage => text().withDefault(const Constant('en'))();
+  TextColumn get targetLanguage => text().withDefault(const Constant('tr'))();
+
+  /// Anlamlar "; " ile ayrılır.
+  TextColumn get meaning => text()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -138,13 +165,15 @@ class Settings extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [Books, Pages, Bookmarks, Highlights, Cards, Settings])
+@DriftDatabase(
+  tables: [Books, Pages, Bookmarks, Highlights, Cards, UserWords, Settings],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'bookworm'));
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -169,6 +198,15 @@ class AppDatabase extends _$AppDatabase {
       if (from < 6) await m.createTable(bookmarks);
       if (from < 7) await m.createTable(highlights);
       if (from < 8) await m.createTable(cards);
+      if (from >= 8 && from < 9) {
+        await m.addColumn(cards, cards.ease);
+        await m.addColumn(cards, cards.interval);
+        await m.addColumn(cards, cards.repetitions);
+        await m.addColumn(cards, cards.lapses);
+        await m.addColumn(cards, cards.dueAt);
+        await m.addColumn(cards, cards.lastReviewedAt);
+      }
+      if (from < 10) await m.createTable(userWords);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -249,6 +287,45 @@ class AppDatabase extends _$AppDatabase {
   Future<void> deleteHighlight(int id) =>
       (delete(highlights)..where((h) => h.id.equals(id))).go();
 
+  // --- Kullanıcı sözlüğü ---
+
+  Stream<List<UserWord>> watchUserWords() => select(userWords).watch();
+
+  /// Aynı kelime ve dil çifti varsa günceller, yoksa ekler.
+  Future<void> saveUserWord(
+    String word,
+    String meaning, {
+    String source = 'en',
+    String target = 'tr',
+  }) async {
+    final w = word.trim().toLowerCase();
+    final existing =
+        await (select(userWords)..where(
+              (u) =>
+                  u.word.equals(w) &
+                  u.sourceLanguage.equals(source) &
+                  u.targetLanguage.equals(target),
+            ))
+            .getSingleOrNull();
+    if (existing == null) {
+      await into(userWords).insert(
+        UserWordsCompanion.insert(
+          word: w,
+          meaning: meaning.trim(),
+          sourceLanguage: Value(source),
+          targetLanguage: Value(target),
+        ),
+      );
+    } else {
+      await (update(userWords)..where((u) => u.id.equals(existing.id))).write(
+        UserWordsCompanion(meaning: Value(meaning.trim())),
+      );
+    }
+  }
+
+  Future<void> deleteUserWord(int id) =>
+      (delete(userWords)..where((u) => u.id.equals(id))).go();
+
   // --- Kartlar ---
 
   Stream<List<VocabCard>> watchCards() =>
@@ -267,6 +344,71 @@ class AppDatabase extends _$AppDatabase {
           .watchSingleOrNull();
 
   Future<int> addCard(CardsCompanion card) => into(cards).insert(card);
+
+  /// Bugün (gün sonuna kadar) tekrarı gelen kartlar; [bookId] verilirse
+  /// yalnızca o kitabınkiler. Yeni kartlar sona.
+  Future<List<VocabCard>> dueCards({int? bookId, DateTime? now}) {
+    final t = now ?? DateTime.now();
+    final endOfDay = DateTime(t.year, t.month, t.day + 1);
+    final q = select(cards)
+      ..where(
+        (c) =>
+            (c.dueAt.isNull() | c.dueAt.isSmallerThanValue(endOfDay)) &
+            (bookId == null ? const Constant(true) : c.bookId.equals(bookId)),
+      )
+      ..orderBy([
+        (c) => OrderingTerm.asc(c.lastReviewedAt.isNull()),
+        (c) => OrderingTerm.asc(c.dueAt),
+        (c) => OrderingTerm.asc(c.createdAt),
+      ]);
+    return q.get();
+  }
+
+  /// Bugün tekrarı gelen kart sayısı (alt menü rozeti).
+  Stream<int> watchDueCount() {
+    final t = DateTime.now();
+    final endOfDay = DateTime(t.year, t.month, t.day + 1);
+    final count = cards.id.count();
+    return (selectOnly(cards)
+          ..addColumns([count])
+          ..where(
+            cards.dueAt.isNull() | cards.dueAt.isSmallerThanValue(endOfDay),
+          ))
+        .map((r) => r.read(count) ?? 0)
+        .watchSingle();
+  }
+
+  /// Tekrar cevabını kaydeder.
+  Future<void> reviewCard(VocabCard card, ReviewGrade grade, {DateTime? now}) {
+    final t = now ?? DateTime.now();
+    final next = review(
+      SrsState(
+        ease: card.ease,
+        interval: card.interval,
+        repetitions: card.repetitions,
+        lapses: card.lapses,
+      ),
+      grade,
+    );
+    return updateCard(
+      card.id,
+      CardsCompanion(
+        ease: Value(next.ease),
+        interval: Value(next.interval),
+        repetitions: Value(next.repetitions),
+        lapses: Value(next.lapses),
+        dueAt: Value(dueDate(t, next.interval)),
+        lastReviewedAt: Value(t),
+        status: Value(
+          statusOf(
+            repetitions: next.repetitions,
+            interval: next.interval,
+            lastReviewedAt: t,
+          ).name,
+        ),
+      ),
+    );
+  }
 
   Future<void> updateCard(int id, CardsCompanion changes) =>
       (update(cards)..where((c) => c.id.equals(id))).write(changes);

@@ -266,7 +266,7 @@ abstract class AppLocalizations {
   /// No description provided for @cardsEmptyMessage.
   ///
   /// In tr, this message translates to:
-  /// **'Okurken bilmediğin kelimeleri kartlara eklediğinde burada çalışabileceksin.'**
+  /// **'Okurken bir kelimeye dokunup anlamını kaydettiğinde burada çalışabileceksin.'**
   String get cardsEmptyMessage;
 
   /// No description provided for @showAsList.
@@ -1222,6 +1222,192 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Kaydı güncelle'**
   String get updateSaved;
+
+  /// No description provided for @tabWords.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelimeler'**
+  String get tabWords;
+
+  /// No description provided for @statusNew.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni'**
+  String get statusNew;
+
+  /// No description provided for @statusLearning.
+  ///
+  /// In tr, this message translates to:
+  /// **'Öğreniyor'**
+  String get statusLearning;
+
+  /// No description provided for @statusKnown.
+  ///
+  /// In tr, this message translates to:
+  /// **'Öğrendim'**
+  String get statusKnown;
+
+  /// No description provided for @statusAll.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tümü'**
+  String get statusAll;
+
+  /// No description provided for @searchWords.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelime ya da anlam ara'**
+  String get searchWords;
+
+  /// No description provided for @allBooks.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tüm kitaplar'**
+  String get allBooks;
+
+  /// No description provided for @nextReview.
+  ///
+  /// In tr, this message translates to:
+  /// **'sonraki tekrar {date}'**
+  String nextReview(String date);
+
+  /// No description provided for @goToPage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfaya git'**
+  String get goToPage;
+
+  /// No description provided for @study.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çalış'**
+  String get study;
+
+  /// No description provided for @againSoon.
+  ///
+  /// In tr, this message translates to:
+  /// **'az sonra'**
+  String get againSoon;
+
+  /// No description provided for @inDays.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count, plural, =1{1 gün} other{{count} gün}}'**
+  String inDays(int count);
+
+  /// No description provided for @cardsLeft.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} kart kaldı'**
+  String cardsLeft(int count);
+
+  /// No description provided for @showAnswer.
+  ///
+  /// In tr, this message translates to:
+  /// **'Cevabı göster'**
+  String get showAnswer;
+
+  /// No description provided for @gradeAgain.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bilemedim'**
+  String get gradeAgain;
+
+  /// No description provided for @gradeHard.
+  ///
+  /// In tr, this message translates to:
+  /// **'Zorlandım'**
+  String get gradeHard;
+
+  /// No description provided for @gradeGood.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bildim'**
+  String get gradeGood;
+
+  /// No description provided for @nothingDue.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugünlük tekrar yok'**
+  String get nothingDue;
+
+  /// No description provided for @studyDone.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugünlük bitti!'**
+  String get studyDone;
+
+  /// No description provided for @studySummary.
+  ///
+  /// In tr, this message translates to:
+  /// **'{done} kart çalıştın, {again} kez bilemedin.'**
+  String studySummary(int done, int again);
+
+  /// No description provided for @dueToday.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugün {count} kart'**
+  String dueToday(int count);
+
+  /// No description provided for @addOwnMeaning.
+  ///
+  /// In tr, this message translates to:
+  /// **'Anlamı kendin ekle'**
+  String get addOwnMeaning;
+
+  /// No description provided for @editOwnMeaning.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eklediğin anlamı düzenle'**
+  String get editOwnMeaning;
+
+  /// No description provided for @appleTranslate.
+  ///
+  /// In tr, this message translates to:
+  /// **'Apple Çeviri ile bul'**
+  String get appleTranslate;
+
+  /// No description provided for @meaningLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Anlam'**
+  String get meaningLabel;
+
+  /// No description provided for @meaningHelper.
+  ///
+  /// In tr, this message translates to:
+  /// **'Birden çok anlamı virgülle ayır. Boş bırakırsan eklediğin anlam silinir.'**
+  String get meaningHelper;
+
+  /// No description provided for @addToDictionary.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sözlüğe ekle'**
+  String get addToDictionary;
+
+  /// No description provided for @translationNeedsDownload.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çeviri için dil paketi indirilmeli (Ayarlar › Uygulamalar › Çeviri › İndirilen Diller).'**
+  String get translationNeedsDownload;
+
+  /// No description provided for @translationUnavailable.
+  ///
+  /// In tr, this message translates to:
+  /// **'Apple Çeviri bu cihazda kullanılamıyor (iOS 26 gerekli).'**
+  String get translationUnavailable;
+
+  /// No description provided for @systemDictionaryHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'iOS sözlüğünü yalnızca gösterebiliyoruz; oradaki anlamı uygulamaya aktaramıyoruz. Bulduğun anlamı \"Anlamı kendin ekle\" ile yazabilirsin.'**
+  String get systemDictionaryHint;
+
+  /// No description provided for @posUser.
+  ///
+  /// In tr, this message translates to:
+  /// **'senin eklediğin'**
+  String get posUser;
 }
 
 class _AppLocalizationsDelegate

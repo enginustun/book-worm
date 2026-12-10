@@ -9,6 +9,8 @@ import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/book_cover.dart';
 import 'toc_list.dart';
+import '../cards/card_list.dart';
+import '../cards/cards_screen.dart';
 import '../highlights/highlights_ui.dart';
 import '../pages/pages_list.dart';
 import '../scanner/page_camera.dart';
@@ -35,7 +37,7 @@ class BookDetailScreen extends ConsumerWidget {
           );
         }
         return DefaultTabController(
-          length: 3,
+          length: 4,
           child: Scaffold(
             appBar: AppBar(
               actions: [
@@ -78,6 +80,7 @@ class BookDetailScreen extends ConsumerWidget {
                         Tab(text: l10n.tabPages),
                         Tab(text: l10n.tabContents),
                         Tab(text: l10n.tabHighlights),
+                        Tab(text: l10n.tabWords),
                       ],
                     ),
                     Theme.of(context).colorScheme.surface,
@@ -92,6 +95,10 @@ class BookDetailScreen extends ConsumerWidget {
                     bookId: book.id,
                     onOpen: (pageId) =>
                         context.push('/read/${book.id}?page=$pageId'),
+                  ),
+                  CardList(
+                    bookId: book.id,
+                    header: StudyHeader(bookId: book.id),
                   ),
                 ],
               ),

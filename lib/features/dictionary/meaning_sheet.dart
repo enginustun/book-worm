@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -122,13 +123,141 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
     if (mounted) setState(() => _touched = false);
   }
 
+  /// Anlamı kullanıcı yazar (ya da çeviriden gelen öneriyi düzeltir) ve
+  /// uygulamanın sözlüğüne eklenir. Boş bırakılırsa eklenen anlam silinir.
+  Future<void> _addMeaning(
+    String word,
+    UserWord? existing, {
+    String? suggestion,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final controller = TextEditingController(
+      text: suggestion ?? existing?.meaning ?? '',
+    );
+    final text = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(word),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          minLines: 1,
+          maxLines: 4,
+          textCapitalization: TextCapitalization.none,
+          decoration: InputDecoration(
+            labelText: l10n.meaningLabel,
+            helperText: l10n.meaningHelper,
+            helperMaxLines: 2,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, controller.text),
+            child: Text(l10n.addToDictionary),
+          ),
+        ],
+      ),
+    );
+    if (text == null) return;
+    final db = ref.read(databaseProvider);
+    final meaning = text
+        .split(RegExp(r'[;,\n]'))
+        .map((m) => m.trim())
+        .where((m) => m.isNotEmpty)
+        .join('; ');
+    if (meaning.isEmpty) {
+      if (existing != null) await db.deleteUserWord(existing.id);
+      return;
+    }
+    await db.saveUserWord(
+      word,
+      meaning,
+      source: widget.sourceLanguage,
+      target: widget.targetLanguage,
+    );
+  }
+
+  /// Apple Çeviri ile (cihazda) anlam önerisi alır; kullanıcı düzeltip ekler.
+  Future<void> _translateAndAdd(String word) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final source = widget.sourceLanguage;
+    final target = widget.targetLanguage;
+    String? translated;
+    try {
+      translated = await Speech.translate(word, source: source, target: target);
+    } on PlatformException catch (e) {
+      if (e.code == 'notInstalled') {
+        // Dil paketi indirilmemiş: sistem izin penceresini açar.
+        final ok = await Speech.prepareTranslation(
+          source: source,
+          target: target,
+        );
+        if (ok) {
+          try {
+            translated = await Speech.translate(
+              word,
+              source: source,
+              target: target,
+            );
+          } on PlatformException {
+            translated = null;
+          }
+        }
+        if (translated == null) {
+          messenger.showSnackBar(
+            SnackBar(content: Text(l10n.translationNeedsDownload)),
+          );
+          return;
+        }
+      } else {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.translationUnavailable)),
+        );
+        return;
+      }
+    }
+    if (!mounted) return;
+    await _addMeaning(word, null, suggestion: translated);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final dict = _supported ? ref.watch(dictionaryProvider) : null;
-    final result = dict?.value?.lookup(widget.word);
+    final looked = dict?.value?.lookup(widget.word);
+    final dictFound = looked != null && !looked.isEmpty;
     final speechCode = languageByCode(widget.sourceLanguage).visionCode;
+    // Kullanıcının eklediği anlam, sözlüktekilerin önünde.
+    final userWords = ref.watch(userWordsProvider).value ?? const {};
+    String key(String w) =>
+        '${widget.sourceLanguage}>${widget.targetLanguage}:${w.toLowerCase()}';
+    final userWord =
+        (dictFound ? userWords[key(looked.lemma)] : null) ??
+        userWords[key(widget.word)];
+    final DictResult? result = userWord == null
+        ? looked
+        : DictResult(
+            query: widget.word,
+            lemma: dictFound ? looked.lemma : userWord.word,
+            entries: [
+              DictEntry(
+                word: dictFound ? looked.lemma : userWord.word,
+                pos: userPos,
+                meanings: userWord.meaning
+                    .split('; ')
+                    .where((m) => m.isNotEmpty)
+                    .toList(),
+              ),
+              ...?looked?.entries,
+            ],
+            examples: looked?.examples ?? const [],
+          );
     final found = result != null && !result.isEmpty;
     final card = found
         ? ref
@@ -150,7 +279,12 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
         child: Center(child: CircularProgressIndicator()),
       );
     } else if (!found) {
-      body = _NotFound(word: widget.word, unsupported: !_supported);
+      body = _NotFound(
+        word: widget.word,
+        unsupported: !_supported,
+        onAddMeaning: () => _addMeaning(widget.word.toLowerCase(), null),
+        onTranslate: () => _translateAndAdd(widget.word.toLowerCase()),
+      );
     } else {
       body = _ResultView(
         result: result,
@@ -159,6 +293,24 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
         selectedExample: _example,
         onMeaning: _toggleMeaning,
         onExample: _toggleExample,
+        footer: Wrap(
+          spacing: 8,
+          children: [
+            TextButton.icon(
+              icon: const Icon(Icons.edit_note),
+              label: Text(
+                userWord == null ? l10n.addOwnMeaning : l10n.editOwnMeaning,
+              ),
+              onPressed: () => _addMeaning(result.lemma, userWord),
+            ),
+            if (userWord == null && _supported)
+              TextButton.icon(
+                icon: const Icon(Icons.translate),
+                label: Text(l10n.appleTranslate),
+                onPressed: () => _translateAndAdd(result.lemma),
+              ),
+          ],
+        ),
       );
     }
 
@@ -328,8 +480,10 @@ class _ResultView extends StatelessWidget {
     required this.selectedExample,
     required this.onMeaning,
     required this.onExample,
+    this.footer,
   });
 
+  final Widget? footer;
   final DictResult result;
   final String speechCode;
   final List<String> selectedMeanings;
@@ -453,6 +607,11 @@ class _ResultView extends StatelessWidget {
         );
       }
     }
+    if (footer != null) {
+      children
+        ..add(const SizedBox(height: 8))
+        ..add(footer!);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: children,
@@ -461,10 +620,17 @@ class _ResultView extends StatelessWidget {
 }
 
 class _NotFound extends StatelessWidget {
-  const _NotFound({required this.word, required this.unsupported});
+  const _NotFound({
+    required this.word,
+    required this.unsupported,
+    required this.onAddMeaning,
+    required this.onTranslate,
+  });
 
   final String word;
   final bool unsupported;
+  final VoidCallback onAddMeaning;
+  final VoidCallback onTranslate;
 
   @override
   Widget build(BuildContext context) {
@@ -473,11 +639,31 @@ class _NotFound extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(unsupported ? l10n.dictionaryPairMissing : l10n.wordNotFound),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
+        if (!unsupported) ...[
+          FilledButton.tonalIcon(
+            icon: const Icon(Icons.translate),
+            label: Text(l10n.appleTranslate),
+            onPressed: onTranslate,
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            icon: const Icon(Icons.edit_note),
+            label: Text(l10n.addOwnMeaning),
+            onPressed: onAddMeaning,
+          ),
+          const SizedBox(height: 8),
+        ],
         OutlinedButton.icon(
           icon: const Icon(Icons.menu_book_outlined),
           label: Text(l10n.openSystemDictionary),
           onPressed: () => Speech.showSystemDictionary(word),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          l10n.systemDictionaryHint,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.outline),
         ),
       ],
     );
@@ -496,7 +682,11 @@ String cardMeaning(DictResult result) {
   return parts.join('; ');
 }
 
+/// Kullanıcının eklediği anlamın sözcük türü yerine geçen etiketi.
+const userPos = 'user';
+
 String posLabel(AppLocalizations l10n, String pos) => switch (pos) {
+  userPos => l10n.posUser,
   'noun' => l10n.posNoun,
   'verb' => l10n.posVerb,
   'adj' => l10n.posAdj,

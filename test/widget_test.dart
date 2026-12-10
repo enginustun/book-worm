@@ -143,4 +143,59 @@ void main() {
       findsWidgets,
     );
   });
+
+  testWidgets('kartlar: rozet, çalış, cevaplar sonraki tekrarı belirler', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final id = await db.addBook(BooksCompanion.insert(title: 'I, Robot'));
+      for (final w in ['run', 'robot']) {
+        await db.addCard(
+          CardsCompanion.insert(
+            bookId: Value(id),
+            surfaceForm: w == 'run' ? 'running' : w,
+            lemma: w,
+            meaning: w == 'run' ? 'koşmak' : 'robot',
+            contextSentence: Value(
+              w == 'run' ? 'He was running home.' : 'A robot.',
+            ),
+          ),
+        );
+      }
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    // Alt menüde bugünkü kart sayısı.
+    expect(find.text('2'), findsOneWidget);
+    await tester.tap(find.text('Kartlar'));
+    await settle(tester);
+    expect(find.text('Bugün 2 kart'), findsOneWidget);
+    await tester.tap(find.text('Çalış'));
+    await settle(tester);
+    expect(find.text('run'), findsWidgets);
+    await tester.tap(find.text('Cevabı göster'));
+    await tester.pump();
+    expect(find.text('koşmak'), findsOneWidget);
+    await tester.tap(find.text('Bildim'));
+    await settle(tester);
+    // İkinci kartı bilemedin: oturum sonunda yeniden sorulur.
+    await tester.tap(find.text('Cevabı göster'));
+    await tester.pump();
+    await tester.tap(find.text('Bilemedim'));
+    await settle(tester);
+    expect(find.text('robot'), findsWidgets);
+    await tester.tap(find.text('Cevabı göster'));
+    await tester.pump();
+    await tester.tap(find.text('Bildim'));
+    await settle(tester);
+    expect(find.text('Bugünlük bitti!'), findsOneWidget);
+    final cards = await tester.runAsync(() => db.watchCards().first);
+    final run = cards!.firstWhere((c) => c.lemma == 'run');
+    expect(run.interval, 1);
+    expect(run.dueAt!.isAfter(DateTime.now()), isTrue);
+    final robot = cards.firstWhere((c) => c.lemma == 'robot');
+    expect(robot.lapses, 1);
+    expect(robot.interval, 1);
+  });
 }
