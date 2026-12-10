@@ -33,6 +33,9 @@ class AppSettings {
     this.readerFont = ReaderFont.serif,
     this.readerFontSize = 19,
     this.readerLineHeight = 1.5,
+    this.dailyGoal = 20,
+    this.reminderEnabled = false,
+    this.reminderMinutes = 20 * 60,
   });
 
   /// 'system' (cihaz dili), 'tr' ya da 'en'.
@@ -53,6 +56,13 @@ class AppSettings {
   final double readerFontSize;
   final double readerLineHeight;
 
+  /// Günde çalışılacak kart hedefi.
+  final int dailyGoal;
+
+  /// Günlük tekrar hatırlatması ve saati (gece yarısından dakika).
+  final bool reminderEnabled;
+  final int reminderMinutes;
+
   factory AppSettings.fromMap(Map<String, String> m) => AppSettings(
     uiLanguage: m['ui_language'] ?? 'system',
     defaultBookLanguage: m['default_book_language'] ?? 'en',
@@ -71,6 +81,9 @@ class AppSettings {
     readerFont: _enum(ReaderFont.values, m['reader_font'], ReaderFont.serif),
     readerFontSize: double.tryParse(m['reader_font_size'] ?? '') ?? 19,
     readerLineHeight: double.tryParse(m['reader_line_height'] ?? '') ?? 1.5,
+    dailyGoal: int.tryParse(m['daily_goal'] ?? '') ?? 20,
+    reminderEnabled: m['reminder_enabled'] == 'true',
+    reminderMinutes: int.tryParse(m['reminder_minutes'] ?? '') ?? 20 * 60,
   );
 
   static T _enum<T extends Enum>(List<T> values, String? name, T fallback) =>
@@ -88,6 +101,9 @@ class AppSettings {
     ReaderFont? readerFont,
     double? readerFontSize,
     double? readerLineHeight,
+    int? dailyGoal,
+    bool? reminderEnabled,
+    int? reminderMinutes,
   }) => AppSettings(
     uiLanguage: uiLanguage ?? this.uiLanguage,
     defaultBookLanguage: defaultBookLanguage ?? this.defaultBookLanguage,
@@ -100,6 +116,9 @@ class AppSettings {
     readerFont: readerFont ?? this.readerFont,
     readerFontSize: readerFontSize ?? this.readerFontSize,
     readerLineHeight: readerLineHeight ?? this.readerLineHeight,
+    dailyGoal: dailyGoal ?? this.dailyGoal,
+    reminderEnabled: reminderEnabled ?? this.reminderEnabled,
+    reminderMinutes: reminderMinutes ?? this.reminderMinutes,
   );
 }
 
@@ -163,6 +182,17 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setReaderLineHeight(double v) async {
     state = state.copyWith(readerLineHeight: v);
     await _save('reader_line_height', '$v');
+  }
+
+  Future<void> setDailyGoal(int v) async {
+    state = state.copyWith(dailyGoal: v);
+    await _save('daily_goal', '$v');
+  }
+
+  Future<void> setReminder({bool? enabled, int? minutes}) async {
+    state = state.copyWith(reminderEnabled: enabled, reminderMinutes: minutes);
+    await _save('reminder_enabled', '${state.reminderEnabled}');
+    await _save('reminder_minutes', '${state.reminderMinutes}');
   }
 
   Future<void> setLibraryView(LibraryView v) async {

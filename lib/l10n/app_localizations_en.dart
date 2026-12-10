@@ -764,4 +764,152 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get posUser => 'added by you';
+
+  @override
+  String get cardsSection => 'Cards';
+
+  @override
+  String get dailyGoal => 'Daily goal';
+
+  @override
+  String dailyGoalValue(int count) {
+    return '$count cards';
+  }
+
+  @override
+  String get dailyReminder => 'Daily reminder';
+
+  @override
+  String get dailyReminderHelp => 'Notifies you when cards are due';
+
+  @override
+  String get reminderTime => 'Reminder time';
+
+  @override
+  String get reminderPermissionDenied =>
+      'Notifications are not allowed. Turn them on in iOS Settings › LingoWorm › Notifications.';
+
+  @override
+  String get reminderTitle => 'Word review';
+
+  @override
+  String reminderBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You have $count cards today.',
+      one: 'You have 1 card today.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String goalProgress(int done, int goal) {
+    return 'Today\'s goal: $done / $goal';
+  }
+
+  @override
+  String get dataSection => 'Data';
+
+  @override
+  String get exportCards => 'Export cards';
+
+  @override
+  String get exportCardsHelp => 'For Anki or as a spreadsheet (CSV)';
+
+  @override
+  String get exportAnki => 'For Anki';
+
+  @override
+  String get exportAnkiHelp =>
+      'Open in Anki with File › Import; front is the word and sentence, back is the meaning';
+
+  @override
+  String get exportCsv => 'Spreadsheet (CSV)';
+
+  @override
+  String get exportCsvHelp => 'Excel, Numbers or Google Sheets';
+
+  @override
+  String get backup => 'Back up';
+
+  @override
+  String get backupHelp =>
+      'Books, page images, highlights and cards in one file';
+
+  @override
+  String get backupPreparing => 'Preparing backup…';
+
+  @override
+  String get backupFailed => 'Could not create the backup.';
+
+  @override
+  String get restore => 'Restore from backup';
+
+  @override
+  String get restoreHelp => 'Choose a backup you made earlier';
+
+  @override
+  String get restoreWarning =>
+      'Restoring replaces all current books, highlights and cards with the ones in the backup. Back up first if unsure.';
+
+  @override
+  String get restoreChooseFile => 'Choose file';
+
+  @override
+  String get restoreInvalid => 'This file is not a LingoWorm backup.';
+
+  @override
+  String get restoreReadyTitle => 'Backup ready';
+
+  @override
+  String get restoreReady =>
+      'Fully close and reopen the app to finish restoring (swipe it up in the app switcher).';
+
+  @override
+  String get highlightAction => 'Highlight';
+
+  @override
+  String get comparePageImage => 'Page image';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get imageMissing => 'This page has no image.';
+
+  @override
+  String get onlineTranslate => 'Find online';
+
+  @override
+  String get searchingOnline => 'Searching online…';
+
+  @override
+  String get onlineFailed => 'Could not connect to the internet.';
+
+  @override
+  String get onlineNothing =>
+      'No translation found online; you can type the meaning yourself.';
+
+  @override
+  String get searchWeb => 'Look up on web';
+
+  @override
+  String get translation => 'Translation';
+
+  @override
+  String get translatedOnline => 'Translated online';
+
+  @override
+  String get translatedOnDevice => 'Translated on device with Apple Translate';
+
+  @override
+  String get translationNeedsDownloadShort =>
+      'Download the language to translate on device.';
+
+  @override
+  String get downloadLanguage => 'Download language';
+
+  @override
+  String get translateOnline => 'Translate online';
 }

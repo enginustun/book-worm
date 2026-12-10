@@ -13,6 +13,7 @@
 		34F9591985FCFC65D06CF519 /* VisionOcrPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3382D28F1C2B5864E10DF56 /* VisionOcrPlugin.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
 		3F9880CC2E5E47E0D00F453C /* LatinOCRResources.bundle in Resources */ = {isa = PBXBuildFile; fileRef = 1C788D594B0DE8455E8093EF /* LatinOCRResources.bundle */; };
+		4B6D1AD1C146F143B28A2CEB /* ReminderPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8F5D97323874EB483F78F9E /* ReminderPlugin.swift */; };
 		74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74858FAE1ED2DC5600515810 /* AppDelegate.swift */; };
 		7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7884E8672EC3CC0400C636F2 /* SceneDelegate.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
@@ -20,6 +21,7 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		DD24A0C69A1E5E63864516B6 /* SpeechPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5673D6CECCABA720C5E57659 /* SpeechPlugin.swift */; };
+		F27C9C37469E27562E992EBE /* FilesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE38DCB2124059EEBB78A73F /* FilesPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -65,8 +67,10 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A8F5D97323874EB483F78F9E /* ReminderPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReminderPlugin.swift; sourceTree = "<group>"; };
 		B9FD5CA32B3D41416D034BDA /* OcrWordFixer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OcrWordFixer.swift; sourceTree = "<group>"; };
 		C3382D28F1C2B5864E10DF56 /* VisionOcrPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VisionOcrPlugin.swift; sourceTree = "<group>"; };
+		CE38DCB2124059EEBB78A73F /* FilesPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FilesPlugin.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -136,6 +140,8 @@
 				C3382D28F1C2B5864E10DF56 /* VisionOcrPlugin.swift */,
 				B9FD5CA32B3D41416D034BDA /* OcrWordFixer.swift */,
 				5673D6CECCABA720C5E57659 /* SpeechPlugin.swift */,
+				A8F5D97323874EB483F78F9E /* ReminderPlugin.swift */,
+				CE38DCB2124059EEBB78A73F /* FilesPlugin.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -308,6 +314,8 @@
 				34F9591985FCFC65D06CF519 /* VisionOcrPlugin.swift in Sources */,
 				017CCF538412141C4900C58D /* OcrWordFixer.swift in Sources */,
 				DD24A0C69A1E5E63864516B6 /* SpeechPlugin.swift in Sources */,
+				4B6D1AD1C146F143B28A2CEB /* ReminderPlugin.swift in Sources */,
+				F27C9C37469E27562E992EBE /* FilesPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

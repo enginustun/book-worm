@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'core/backup/backup.dart';
 import 'core/db/database.dart';
 import 'core/files/app_files.dart';
 import 'core/providers.dart';
@@ -24,8 +25,10 @@ Future<void> main() async {
       ),
     ),
   );
-  final db = AppDatabase();
   final files = await AppFiles.open();
+  // Ayarlar'dan seçilen yedek varsa veritabanı açılmadan önce yerine koy.
+  await applyPendingRestore(files.root);
+  final db = AppDatabase();
   final settings = AppSettings.fromMap(await db.readSettings());
   final container = ProviderContainer(
     overrides: [

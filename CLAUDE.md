@@ -28,8 +28,13 @@ Plan: https://claude.ai/artifact/KecBeF3JeB1ehTLk16PGq8 (ekranlar, veri modeli, 
 - Sözlük: `assets/dict/en_tr.sqlite` (salt okunur, `sqlite3` paketiyle açılır, `lib/core/dictionary`). `python3 scripts/build_dictionary.py <ham-veri-klasörü>` ile Wiktionary (kaikki.org, İngilizce + Türkçe sürüm) ve Tatoeba'dan üretilir; ham veriler `~/projects/book-worm-dictdata/raw`. Tablolar: entries, forms (çekim → kök), examples.
 - Telaffuz ve iOS sözlüğü: `ios/Runner/SpeechPlugin.swift` (kanal `bookworm/speech`, AVSpeechSynthesizer). Dart tarafı `lib/core/dictionary/speech.dart`.
 - Kullanıcı sözlüğü: `user_words` tablosu. Sözlükte olmayan ya da eksik kelimeye kullanıcı anlam ekler (elle ya da Apple Çeviri önerisiyle, `translate` / `prepareTranslation`, iOS 26+). iOS'un kendi sözlüğü (UIReferenceLibraryViewController) yalnızca gösterilebilir, içeriği okunamaz.
+- İnternetten anlam: `lib/core/dictionary/online_translate.dart` (MyMemory, anahtarsız; yalnızca kullanıcı "İnternetten bul" deyince, yalnızca kelime gönderilir). "Web'de bak" Tureng'i uygulama içi Safari'de açar.
+- Vurgu tek renk (yeşil). Kaydedilen kelimenin altı öğrenme durumuna göre renkli: yeni kırmızı, öğreniyor sarı, öğrendim mavi (`statusColor`).
+- Okuma ekranında seçim: `page_text_view.dart` içindeki `_ClampingSelectionDelegate`, tutamaç metnin dışına çıkınca seçimin paragraf başına atlamasını önler.
 - Kart tekrarı: SM-2 (`lib/core/srs/sm2.dart`), kartta ease / interval / repetitions / lapses / dueAt. Çalışma ekranı `/study` (`features/cards/study_screen.dart`).
 - Kelimeye kaydetme = öğrenme kartı (`cards` tablosu, satır sınıfı `VocabCard`). Kaydedilen kelimenin aynı kökten bütün biçimleri okuma ekranında altı noktalı çizgiyle gösterilir.
+- Hatırlatma: `ios/Runner/ReminderPlugin.swift` (kanal `bookworm/reminder`, UNUserNotificationCenter). `lib/core/reminder/reminder.dart` önümüzdeki 7 günün bildirimlerini o günün kart sayısıyla kurar; uygulama arka plana geçince ve ayar değişince yenilenir.
+- Yedek ve dışa aktarma: `lib/core/backup` (zip: `bookworm.sqlite` VACUUM INTO kopyası + `books/` + `lingoworm_backup.json`). Geri yükleme `restore_pending/` klasörüne açılır, `main()` veritabanını açmadan önce uygular. Paylaşım menüsü ve dosya seçici `ios/Runner/FilesPlugin.swift` (kanal `bookworm/files`).
 - Planlanan: FTS5 (tam metin arama), google_mlkit_translator (yedek çeviri).
 
 ## Dil

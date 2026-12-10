@@ -56,15 +56,17 @@ void main() {
     expect(r[1].continues, isFalse);
   });
 
-  test('kaydırmalı modda yarım paragraf sonraki sayfayla birleşir', () {
-    final r = mergeContinuations(
-      buildReaderPages([
-        page(1, 'A.\n\nSecond para goes on and con-'),
-        page(2, 'tinues here.\n\nThird.'),
-      ]),
+  test('bölüm başlığı ayrı paragraflardan ya da metnin başından ayrılır', () {
+    expect(
+      splitChapterHeading(['1', 'Robbie', 'Ninety-eight.'], '1 Robbie').$2,
+      2,
     );
-    expect(r[0].paragraphs.last, 'Second para goes on and continues here.');
-    expect(r[1].paragraphs, ['Third.']);
+    final (p, n) = splitChapterHeading([
+      'Robbie "Ninety-eight, ninety-nine."',
+    ], 'Robbie');
+    expect(n, 1);
+    expect(p, ['Robbie', '"Ninety-eight, ninety-nine."']);
+    expect(splitChapterHeading(['Some text.'], 'Robbie').$2, 0);
   });
 
   group('okuma ekranı', () {
@@ -242,7 +244,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
     });
 
-    testWidgets('kelimeye uzun basıp renk seçince vurgu kaydedilir', (
+    testWidgets('kelimeye uzun basıp Vurgula deyince yeşil vurgu kaydedilir', (
       tester,
     ) async {
       await open(tester, ReaderMode.paged);
@@ -256,14 +258,45 @@ void main() {
       );
       await tester.longPressAt(tester.getTopLeft(word) + const Offset(20, 10));
       await settle(tester);
-      expect(find.byKey(const ValueKey('hl_color_1')), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('hl_color_1')));
+      expect(find.byKey(const ValueKey('hl_add')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('hl_add')));
       await settle(tester);
       final saved = await tester.runAsync(
         () => db.watchHighlights(bookId).first,
       );
       expect(saved!.single.content, 'Paragraph');
-      expect(saved.single.color, 1);
+      expect(saved.single.color, 0);
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('Sözlük açılıp kapanınca seçim ve menü yerinde kalır', (
+      tester,
+    ) async {
+      // Uygulama açıkken odak kaybı seçimi siler; testte de öyle olsun.
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await open(tester, ReaderMode.paged);
+      final word = find.descendant(
+        of: find.byType(PageView),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is RichText &&
+              w.text.toPlainText().contains('Paragraph of page 1.'),
+        ),
+      );
+      await tester.longPressAt(tester.getTopLeft(word) + const Offset(20, 10));
+      await settle(tester);
+      await tester.tap(find.text('Sözlük'));
+      await settle(tester);
+      expect(find.text('Kelimeye kaydet'), findsOneWidget);
+      Navigator.of(tester.element(find.text('Kelimeye kaydet'))).pop();
+      await settle(tester);
+      // Seçim duruyor: Vurgula hâlâ çalışır.
+      await tester.tap(find.byKey(const ValueKey('hl_add')));
+      await settle(tester);
+      final saved = await tester.runAsync(
+        () => db.watchHighlights(bookId).first,
+      );
+      expect(saved!.single.content, 'Paragraph');
       await tester.pump(const Duration(seconds: 2));
     });
 

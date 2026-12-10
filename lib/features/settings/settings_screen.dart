@@ -1,8 +1,18 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import '../../core/backup/backup.dart';
+import '../../core/backup/card_export.dart';
+import '../../core/files/system_files.dart';
+import '../../core/providers.dart';
 
 import '../../core/languages/languages.dart';
+import '../../core/reminder/reminder.dart';
 import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -69,6 +79,83 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           const Divider(),
+          _SectionTitle(l10n.cardsSection),
+          ListTile(
+            leading: const Icon(Icons.flag_outlined),
+            title: Text(l10n.dailyGoal),
+            subtitle: Text(l10n.dailyGoalValue(settings.dailyGoal)),
+            onTap: () => _pick(
+              context,
+              title: l10n.dailyGoal,
+              options: {
+                for (final n in [10, 20, 30, 50, 100])
+                  '$n': l10n.dailyGoalValue(n),
+              },
+              selected: '${settings.dailyGoal}',
+              onSelected: (v) => controller.setDailyGoal(int.parse(v)),
+            ),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.notifications_outlined),
+            title: Text(l10n.dailyReminder),
+            subtitle: Text(l10n.dailyReminderHelp),
+            value: settings.reminderEnabled,
+            onChanged: (on) async {
+              if (on && !await Reminder.requestPermission()) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(l10n.reminderPermissionDenied)),
+                  );
+                }
+                return;
+              }
+              await controller.setReminder(enabled: on);
+            },
+          ),
+          ListTile(
+            enabled: settings.reminderEnabled,
+            leading: const Icon(Icons.schedule),
+            title: Text(l10n.reminderTime),
+            subtitle: Text(
+              TimeOfDay(
+                hour: settings.reminderMinutes ~/ 60,
+                minute: settings.reminderMinutes % 60,
+              ).format(context),
+            ),
+            onTap: () async {
+              final t = await showTimePicker(
+                context: context,
+                initialTime: TimeOfDay(
+                  hour: settings.reminderMinutes ~/ 60,
+                  minute: settings.reminderMinutes % 60,
+                ),
+              );
+              if (t != null) {
+                await controller.setReminder(minutes: t.hour * 60 + t.minute);
+              }
+            },
+          ),
+          const Divider(),
+          _SectionTitle(l10n.dataSection),
+          ListTile(
+            leading: const Icon(Icons.ios_share),
+            title: Text(l10n.exportCards),
+            subtitle: Text(l10n.exportCardsHelp),
+            onTap: () => _exportCards(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.backup_outlined),
+            title: Text(l10n.backup),
+            subtitle: Text(l10n.backupHelp),
+            onTap: () => _backup(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.settings_backup_restore),
+            title: Text(l10n.restore),
+            subtitle: Text(l10n.restoreHelp),
+            onTap: () => _restore(context, ref),
+          ),
+          const Divider(),
           _SectionTitle(l10n.developerSection),
           ListTile(
             leading: const Icon(Icons.science_outlined),
@@ -86,6 +173,110 @@ class SettingsScreen extends ConsumerWidget {
       ),
     );
   }
+
+  Future<void> _exportCards(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final format = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.style_outlined),
+              title: Text(l10n.exportAnki),
+              subtitle: Text(l10n.exportAnkiHelp),
+              onTap: () => Navigator.pop(sheet, 'anki'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.table_chart_outlined),
+              title: Text(l10n.exportCsv),
+              subtitle: Text(l10n.exportCsvHelp),
+              onTap: () => Navigator.pop(sheet, 'csv'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (format == null) return;
+    final db = ref.read(databaseProvider);
+    final cards = await db.watchCards().first;
+    if (cards.isEmpty) {
+      if (context.mounted) _snack(context, l10n.cardsEmptyTitle);
+      return;
+    }
+    final books = {for (final b in await db.watchBooks().first) b.id: b.title};
+    final dir = (await getTemporaryDirectory()).path;
+    final path = p.join(
+      dir,
+      format == 'csv' ? 'LingoWorm-kartlar.csv' : 'LingoWorm-anki.txt',
+    );
+    await File(path).writeAsString(
+      format == 'csv' ? cardsToCsv(cards, books) : cardsToAnki(cards),
+    );
+    await SystemFiles.share(path);
+  }
+
+  Future<void> _backup(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(SnackBar(content: Text(l10n.backupPreparing)));
+    try {
+      final path = await createBackup(
+        ref.read(databaseProvider),
+        ref.read(appFilesProvider),
+        tempDir: (await getTemporaryDirectory()).path,
+      );
+      messenger.hideCurrentSnackBar();
+      await SystemFiles.share(path);
+    } catch (e) {
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(content: Text(l10n.backupFailed)));
+    }
+  }
+
+  Future<void> _restore(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.restore),
+        content: Text(l10n.restoreWarning),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(l10n.restoreChooseFile),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final path = await SystemFiles.pick();
+    if (path == null || !context.mounted) return;
+    try {
+      await stageRestore(path, ref.read(appFilesProvider));
+    } on FormatException {
+      if (context.mounted) _snack(context, l10n.restoreInvalid);
+      return;
+    }
+    if (!context.mounted) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialog) => AlertDialog(
+        title: Text(l10n.restoreReadyTitle),
+        content: Text(l10n.restoreReady),
+      ),
+    );
+  }
+
+  void _snack(BuildContext context, String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _pick(
     BuildContext context, {

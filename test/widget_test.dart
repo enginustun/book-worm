@@ -198,4 +198,17 @@ void main() {
     expect(robot.lapses, 1);
     expect(robot.interval, 1);
   });
+
+  testWidgets('ayarlarda kart ve veri bölümleri', (tester) async {
+    phoneSize(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tester.tap(find.text('Ayarlar'));
+    await settle(tester);
+    expect(find.text('Günlük hedef'), findsOneWidget);
+    expect(find.text('20 kart'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Yedekten geri yükle'), 200);
+    expect(find.text('Kartları dışa aktar'), findsOneWidget);
+    expect(find.text('Yedekten geri yükle'), findsOneWidget);
+  });
 }

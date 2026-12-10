@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
+import '../../core/reminder/reminder.dart';
+import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import 'card_list.dart';
 
@@ -35,6 +37,11 @@ class StudyHeader extends ConsumerWidget {
     final now = DateTime.now();
     final endOfDay = DateTime(now.year, now.month, now.day + 1);
     final cards = ref.watch(cardsProvider).value ?? const [];
+    final goal = ref.watch(settingsProvider.select((s) => s.dailyGoal));
+    final done = reviewedToday([
+      for (final c in cards)
+        if (bookId == null || c.bookId == bookId) c,
+    ], now);
     final due = cards
         .where(
           (c) =>
@@ -50,11 +57,29 @@ class StudyHeader extends ConsumerWidget {
         child: Row(
           children: [
             Expanded(
-              child: Text(
-                due == 0 ? l10n.nothingDue : l10n.dueToday(due),
-                style: theme.textTheme.titleMedium,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    due == 0 ? l10n.nothingDue : l10n.dueToday(due),
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  if (bookId == null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n.goalProgress(done, goal),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: (done / goal).clamp(0, 1).toDouble(),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ],
+                ],
               ),
             ),
+            const SizedBox(width: 12),
             FilledButton.icon(
               icon: const Icon(Icons.school_outlined),
               label: Text(l10n.study),

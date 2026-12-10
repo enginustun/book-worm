@@ -10,16 +10,11 @@ import '../../widgets/empty_state.dart';
 import '../pages/page_title.dart';
 import '../reader/reader_sheets.dart';
 
-/// Vurgu renkleri: sarı, yeşil, mavi, pembe.
-const highlightColors = [
-  Color(0xFFFFD54F),
-  Color(0xFF81C784),
-  Color(0xFF64B5F6),
-  Color(0xFFF06292),
-];
+/// Vurgu rengi: yalnızca yeşil. (Veritabanındaki renk alanı eski
+/// vurgulardan kalıyor; hepsi yeşil çizilir.)
+const highlightGreen = Color(0xFF81C784);
 
-Color highlightColor(int index) =>
-    highlightColors[index.clamp(0, highlightColors.length - 1)];
+Color highlightColor(int index) => highlightGreen;
 
 /// Metin üzerindeki vurgu arka planı; koyu temada daha saydam.
 Color highlightBackground(int index, {required bool dark}) =>
@@ -102,21 +97,7 @@ Future<void> showHighlightActions(
                   style: Theme.of(context).textTheme.bodyLarge,
                 ),
               ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < highlightColors.length; i++)
-                    ColorDot(
-                      color: highlightColors[i],
-                      selected: h.color == i,
-                      onTap: () => db.updateHighlight(
-                        h.id,
-                        HighlightsCompanion(color: Value(i)),
-                      ),
-                    ),
-                ],
-              ),
+              const SizedBox(height: 4),
               if (lookUpWord != null && onLookUp != null)
                 ListTile(
                   contentPadding: EdgeInsets.zero,

@@ -1408,6 +1408,264 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'senin eklediğin'**
   String get posUser;
+
+  /// No description provided for @cardsSection.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kartlar'**
+  String get cardsSection;
+
+  /// No description provided for @dailyGoal.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günlük hedef'**
+  String get dailyGoal;
+
+  /// No description provided for @dailyGoalValue.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} kart'**
+  String dailyGoalValue(int count);
+
+  /// No description provided for @dailyReminder.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günlük hatırlatma'**
+  String get dailyReminder;
+
+  /// No description provided for @dailyReminderHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tekrarı gelen kart varsa bildirim gönderir'**
+  String get dailyReminderHelp;
+
+  /// No description provided for @reminderTime.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hatırlatma saati'**
+  String get reminderTime;
+
+  /// No description provided for @reminderPermissionDenied.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bildirim izni verilmedi. iOS Ayarlar › LingoWorm › Bildirimler\'den açabilirsin.'**
+  String get reminderPermissionDenied;
+
+  /// No description provided for @reminderTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelime tekrarı'**
+  String get reminderTitle;
+
+  /// No description provided for @reminderBody.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count, plural, =1{Bugün 1 kartın var.} other{Bugün {count} kartın var.}}'**
+  String reminderBody(int count);
+
+  /// No description provided for @goalProgress.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugünkü hedef: {done} / {goal}'**
+  String goalProgress(int done, int goal);
+
+  /// No description provided for @dataSection.
+  ///
+  /// In tr, this message translates to:
+  /// **'Veriler'**
+  String get dataSection;
+
+  /// No description provided for @exportCards.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kartları dışa aktar'**
+  String get exportCards;
+
+  /// No description provided for @exportCardsHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Anki ya da tablo (CSV) olarak'**
+  String get exportCardsHelp;
+
+  /// No description provided for @exportAnki.
+  ///
+  /// In tr, this message translates to:
+  /// **'Anki için'**
+  String get exportAnki;
+
+  /// No description provided for @exportAnkiHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Anki\'de Dosya › İçe Aktar ile açılır; ön yüz kelime ve cümle, arka yüz anlam'**
+  String get exportAnkiHelp;
+
+  /// No description provided for @exportCsv.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tablo (CSV)'**
+  String get exportCsv;
+
+  /// No description provided for @exportCsvHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Excel, Numbers ya da Google Sheets'**
+  String get exportCsvHelp;
+
+  /// No description provided for @backup.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yedekle'**
+  String get backup;
+
+  /// No description provided for @backupHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitaplar, sayfa görüntüleri, vurgular ve kartlar tek dosyada'**
+  String get backupHelp;
+
+  /// No description provided for @backupPreparing.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yedek hazırlanıyor…'**
+  String get backupPreparing;
+
+  /// No description provided for @backupFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yedek oluşturulamadı.'**
+  String get backupFailed;
+
+  /// No description provided for @restore.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yedekten geri yükle'**
+  String get restore;
+
+  /// No description provided for @restoreHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Daha önce aldığın bir yedeği seç'**
+  String get restoreHelp;
+
+  /// No description provided for @restoreWarning.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri yükleme şu anki bütün kitapları, vurguları ve kartları yedektekilerle değiştirir. Emin değilsen önce yedek al.'**
+  String get restoreWarning;
+
+  /// No description provided for @restoreChooseFile.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dosya seç'**
+  String get restoreChooseFile;
+
+  /// No description provided for @restoreInvalid.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu dosya bir LingoWorm yedeği değil.'**
+  String get restoreInvalid;
+
+  /// No description provided for @restoreReadyTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yedek hazır'**
+  String get restoreReadyTitle;
+
+  /// No description provided for @restoreReady.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri yüklemeyi bitirmek için uygulamayı tamamen kapatıp yeniden aç (uygulama değiştiriciden yukarı kaydır).'**
+  String get restoreReady;
+
+  /// No description provided for @highlightAction.
+  ///
+  /// In tr, this message translates to:
+  /// **'Vurgula'**
+  String get highlightAction;
+
+  /// No description provided for @comparePageImage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfanın görüntüsü'**
+  String get comparePageImage;
+
+  /// No description provided for @close.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapat'**
+  String get close;
+
+  /// No description provided for @imageMissing.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu sayfanın görüntüsü yok.'**
+  String get imageMissing;
+
+  /// No description provided for @onlineTranslate.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternetten bul'**
+  String get onlineTranslate;
+
+  /// No description provided for @searchingOnline.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternette aranıyor…'**
+  String get searchingOnline;
+
+  /// No description provided for @onlineFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternete bağlanılamadı.'**
+  String get onlineFailed;
+
+  /// No description provided for @onlineNothing.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternette çeviri bulunamadı; anlamı kendin yazabilirsin.'**
+  String get onlineNothing;
+
+  /// No description provided for @searchWeb.
+  ///
+  /// In tr, this message translates to:
+  /// **'Web\'de bak'**
+  String get searchWeb;
+
+  /// No description provided for @translation.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çeviri'**
+  String get translation;
+
+  /// No description provided for @translatedOnline.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternetten çevrildi'**
+  String get translatedOnline;
+
+  /// No description provided for @translatedOnDevice.
+  ///
+  /// In tr, this message translates to:
+  /// **'Apple Çeviri ile cihazda çevrildi'**
+  String get translatedOnDevice;
+
+  /// No description provided for @translationNeedsDownloadShort.
+  ///
+  /// In tr, this message translates to:
+  /// **'Cihazda çeviri için dil paketi indirilmeli.'**
+  String get translationNeedsDownloadShort;
+
+  /// No description provided for @downloadLanguage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dil paketini indir'**
+  String get downloadLanguage;
+
+  /// No description provided for @translateOnline.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternetten çevir'**
+  String get translateOnline;
 }
 
 class _AppLocalizationsDelegate

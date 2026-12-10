@@ -60,33 +60,36 @@ List<ReaderPage> buildReaderPages(List<BookPage> pages) {
   return result;
 }
 
-/// Kaydırmalı mod için: sayfa sonunda yarım kalan paragrafı sonraki
-/// sayfadaki devamıyla birleştirir. Sayfa ayracı birleşen paragraftan sonra
-/// görünür.
-List<ReaderPage> mergeContinuations(List<ReaderPage> pages) {
-  final result = [...pages];
-  for (var i = 1; i < result.length; i++) {
-    final page = result[i];
-    if (!page.continues) continue;
-    // Önceki sayfa boşsa (okunmamış) daha geriye bakılır.
-    var j = i - 1;
-    while (j >= 0 && result[j].paragraphs.isEmpty) {
-      j--;
-    }
-    if (j < 0) continue;
-    final prev = result[j];
-    final last = prev.paragraphs.last;
-    final first = page.paragraphs.first;
-    final joined =
-        RegExp(r'\p{L}[-‐]$', unicode: true).hasMatch(last) &&
-            RegExp(r'^\p{Ll}', unicode: true).hasMatch(first)
-        ? last.substring(0, last.length - 1) + first
-        : '$last $first';
-    result[j] = ReaderPage(prev.page, [
-      ...prev.paragraphs.sublist(0, prev.paragraphs.length - 1),
-      joined,
-    ], continues: prev.continues);
-    result[i] = ReaderPage(page.page, page.paragraphs.sublist(1));
+String _norm(String s) => s
+    .toLowerCase()
+    .replaceAll(RegExp(r'[^\p{L}\p{N}]+', unicode: true), ' ')
+    .trim();
+
+/// Bölüm açılış sayfasında başlığı ayırır: sayfanın ilk paragrafları
+/// başlığın parçalarıysa (ör. "1" ve "Robbie") onları, ilk paragraf
+/// başlıkla başlayıp metinle sürüyorsa başlık kısmını ayrı paragraf yapar.
+/// Sayfa paragrafları ve baştaki başlık paragrafı sayısını döndürür.
+(List<String>, int) splitChapterHeading(List<String> paragraphs, String title) {
+  final t = _norm(title);
+  if (t.isEmpty || paragraphs.isEmpty) return (paragraphs, 0);
+  var count = 0;
+  var covered = '';
+  while (count < paragraphs.length && count < 3) {
+    final p = _norm(paragraphs[count]);
+    final next = covered.isEmpty ? p : '$covered $p';
+    if (p.isEmpty || paragraphs[count].length > 80 || !t.contains(next)) break;
+    covered = next;
+    count++;
   }
-  return result;
+  if (count > 0) return (paragraphs, count);
+  // Başlık ilk paragrafın başına yapışmış.
+  final first = paragraphs.first;
+  final words = first.split(' ');
+  for (var n = 1; n < words.length && n <= 12; n++) {
+    final head = words.take(n).join(' ');
+    if (_norm(head) == t) {
+      return ([head, words.skip(n).join(' '), ...paragraphs.skip(1)], 1);
+    }
+  }
+  return (paragraphs, 0);
 }

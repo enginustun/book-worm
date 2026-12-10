@@ -16,6 +16,16 @@ CardStatus cardStatus(VocabCard c) => statusOf(
   lastReviewedAt: c.lastReviewedAt,
 );
 
+/// Öğrenme durumunun rengi: yeni kırmızı, öğreniyor sarı, öğrendim mavi.
+/// Okuma ekranında kaydedilen kelimenin altı bu renkle çizilir.
+Color statusColor(CardStatus s, {bool dark = false}) => switch (s) {
+  CardStatus.newCard =>
+    dark ? const Color(0xFFEF9A9A) : const Color(0xFFD32F2F),
+  CardStatus.learning =>
+    dark ? const Color(0xFFFFE082) : const Color(0xFFF9A825),
+  CardStatus.known => dark ? const Color(0xFF90CAF9) : const Color(0xFF1976D2),
+};
+
 String statusLabel(AppLocalizations l10n, CardStatus s) => switch (s) {
   CardStatus.newCard => l10n.statusNew,
   CardStatus.learning => l10n.statusLearning,
@@ -190,11 +200,7 @@ class _StatusDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final color = switch (status) {
-      CardStatus.newCard => Colors.blue,
-      CardStatus.learning => Colors.orange,
-      CardStatus.known => Colors.green,
-    };
+    final color = statusColor(status);
     return Tooltip(
       message: statusLabel(l10n, status),
       child: Icon(Icons.circle, size: 12, color: color),

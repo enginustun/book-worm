@@ -753,4 +753,152 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get posUser => 'senin eklediğin';
+
+  @override
+  String get cardsSection => 'Kartlar';
+
+  @override
+  String get dailyGoal => 'Günlük hedef';
+
+  @override
+  String dailyGoalValue(int count) {
+    return '$count kart';
+  }
+
+  @override
+  String get dailyReminder => 'Günlük hatırlatma';
+
+  @override
+  String get dailyReminderHelp => 'Tekrarı gelen kart varsa bildirim gönderir';
+
+  @override
+  String get reminderTime => 'Hatırlatma saati';
+
+  @override
+  String get reminderPermissionDenied =>
+      'Bildirim izni verilmedi. iOS Ayarlar › LingoWorm › Bildirimler\'den açabilirsin.';
+
+  @override
+  String get reminderTitle => 'Kelime tekrarı';
+
+  @override
+  String reminderBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Bugün $count kartın var.',
+      one: 'Bugün 1 kartın var.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String goalProgress(int done, int goal) {
+    return 'Bugünkü hedef: $done / $goal';
+  }
+
+  @override
+  String get dataSection => 'Veriler';
+
+  @override
+  String get exportCards => 'Kartları dışa aktar';
+
+  @override
+  String get exportCardsHelp => 'Anki ya da tablo (CSV) olarak';
+
+  @override
+  String get exportAnki => 'Anki için';
+
+  @override
+  String get exportAnkiHelp =>
+      'Anki\'de Dosya › İçe Aktar ile açılır; ön yüz kelime ve cümle, arka yüz anlam';
+
+  @override
+  String get exportCsv => 'Tablo (CSV)';
+
+  @override
+  String get exportCsvHelp => 'Excel, Numbers ya da Google Sheets';
+
+  @override
+  String get backup => 'Yedekle';
+
+  @override
+  String get backupHelp =>
+      'Kitaplar, sayfa görüntüleri, vurgular ve kartlar tek dosyada';
+
+  @override
+  String get backupPreparing => 'Yedek hazırlanıyor…';
+
+  @override
+  String get backupFailed => 'Yedek oluşturulamadı.';
+
+  @override
+  String get restore => 'Yedekten geri yükle';
+
+  @override
+  String get restoreHelp => 'Daha önce aldığın bir yedeği seç';
+
+  @override
+  String get restoreWarning =>
+      'Geri yükleme şu anki bütün kitapları, vurguları ve kartları yedektekilerle değiştirir. Emin değilsen önce yedek al.';
+
+  @override
+  String get restoreChooseFile => 'Dosya seç';
+
+  @override
+  String get restoreInvalid => 'Bu dosya bir LingoWorm yedeği değil.';
+
+  @override
+  String get restoreReadyTitle => 'Yedek hazır';
+
+  @override
+  String get restoreReady =>
+      'Geri yüklemeyi bitirmek için uygulamayı tamamen kapatıp yeniden aç (uygulama değiştiriciden yukarı kaydır).';
+
+  @override
+  String get highlightAction => 'Vurgula';
+
+  @override
+  String get comparePageImage => 'Sayfanın görüntüsü';
+
+  @override
+  String get close => 'Kapat';
+
+  @override
+  String get imageMissing => 'Bu sayfanın görüntüsü yok.';
+
+  @override
+  String get onlineTranslate => 'İnternetten bul';
+
+  @override
+  String get searchingOnline => 'İnternette aranıyor…';
+
+  @override
+  String get onlineFailed => 'İnternete bağlanılamadı.';
+
+  @override
+  String get onlineNothing =>
+      'İnternette çeviri bulunamadı; anlamı kendin yazabilirsin.';
+
+  @override
+  String get searchWeb => 'Web\'de bak';
+
+  @override
+  String get translation => 'Çeviri';
+
+  @override
+  String get translatedOnline => 'İnternetten çevrildi';
+
+  @override
+  String get translatedOnDevice => 'Apple Çeviri ile cihazda çevrildi';
+
+  @override
+  String get translationNeedsDownloadShort =>
+      'Cihazda çeviri için dil paketi indirilmeli.';
+
+  @override
+  String get downloadLanguage => 'Dil paketini indir';
+
+  @override
+  String get translateOnline => 'İnternetten çevir';
 }

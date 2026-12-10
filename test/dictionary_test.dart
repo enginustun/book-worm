@@ -30,6 +30,12 @@ void main() {
     test('olmayan kelime boş döner', () {
       expect(dict.lookup('qzxvbn').isEmpty, isTrue);
     });
+
+    test('deyimler: çekimli ilk kelimeyle de bulunur', () {
+      expect(dict.lookup('gave up').lemma, 'give up');
+      expect(dict.lookup('giving up').lemma, 'give up');
+      expect(dict.lookup('in spite of').entries, isNotEmpty);
+    });
   });
 
   test('kural tabanlı kök tahmini', () {

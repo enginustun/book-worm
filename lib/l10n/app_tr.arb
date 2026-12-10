@@ -449,5 +449,72 @@
   "translationNeedsDownload": "Çeviri için dil paketi indirilmeli (Ayarlar › Uygulamalar › Çeviri › İndirilen Diller).",
   "translationUnavailable": "Apple Çeviri bu cihazda kullanılamıyor (iOS 26 gerekli).",
   "systemDictionaryHint": "iOS sözlüğünü yalnızca gösterebiliyoruz; oradaki anlamı uygulamaya aktaramıyoruz. Bulduğun anlamı \"Anlamı kendin ekle\" ile yazabilirsin.",
-  "posUser": "senin eklediğin"
+  "posUser": "senin eklediğin",
+  "cardsSection": "Kartlar",
+  "dailyGoal": "Günlük hedef",
+  "dailyGoalValue": "{count} kart",
+  "dailyReminder": "Günlük hatırlatma",
+  "dailyReminderHelp": "Tekrarı gelen kart varsa bildirim gönderir",
+  "reminderTime": "Hatırlatma saati",
+  "reminderPermissionDenied": "Bildirim izni verilmedi. iOS Ayarlar › LingoWorm › Bildirimler'den açabilirsin.",
+  "reminderTitle": "Kelime tekrarı",
+  "reminderBody": "{count, plural, =1{Bugün 1 kartın var.} other{Bugün {count} kartın var.}}",
+  "goalProgress": "Bugünkü hedef: {done} / {goal}",
+  "@dailyGoalValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@reminderBody": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@goalProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "goal": {
+        "type": "int"
+      }
+    }
+  },
+  "dataSection": "Veriler",
+  "exportCards": "Kartları dışa aktar",
+  "exportCardsHelp": "Anki ya da tablo (CSV) olarak",
+  "exportAnki": "Anki için",
+  "exportAnkiHelp": "Anki'de Dosya › İçe Aktar ile açılır; ön yüz kelime ve cümle, arka yüz anlam",
+  "exportCsv": "Tablo (CSV)",
+  "exportCsvHelp": "Excel, Numbers ya da Google Sheets",
+  "backup": "Yedekle",
+  "backupHelp": "Kitaplar, sayfa görüntüleri, vurgular ve kartlar tek dosyada",
+  "backupPreparing": "Yedek hazırlanıyor…",
+  "backupFailed": "Yedek oluşturulamadı.",
+  "restore": "Yedekten geri yükle",
+  "restoreHelp": "Daha önce aldığın bir yedeği seç",
+  "restoreWarning": "Geri yükleme şu anki bütün kitapları, vurguları ve kartları yedektekilerle değiştirir. Emin değilsen önce yedek al.",
+  "restoreChooseFile": "Dosya seç",
+  "restoreInvalid": "Bu dosya bir LingoWorm yedeği değil.",
+  "restoreReadyTitle": "Yedek hazır",
+  "restoreReady": "Geri yüklemeyi bitirmek için uygulamayı tamamen kapatıp yeniden aç (uygulama değiştiriciden yukarı kaydır).",
+  "highlightAction": "Vurgula",
+  "comparePageImage": "Sayfanın görüntüsü",
+  "close": "Kapat",
+  "imageMissing": "Bu sayfanın görüntüsü yok.",
+  "onlineTranslate": "İnternetten bul",
+  "searchingOnline": "İnternette aranıyor…",
+  "onlineFailed": "İnternete bağlanılamadı.",
+  "onlineNothing": "İnternette çeviri bulunamadı; anlamı kendin yazabilirsin.",
+  "searchWeb": "Web'de bak",
+  "translation": "Çeviri",
+  "translatedOnline": "İnternetten çevrildi",
+  "translatedOnDevice": "Apple Çeviri ile cihazda çevrildi",
+  "translationNeedsDownloadShort": "Cihazda çeviri için dil paketi indirilmeli.",
+  "downloadLanguage": "Dil paketini indir",
+  "translateOnline": "İnternetten çevir"
 }

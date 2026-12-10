@@ -160,6 +160,18 @@ class Dictionary {
         if (tryWord(c)) break;
       }
     }
+    // Deyimde ilk kelimenin kökü: "giving up" → "give up".
+    if (entries.isEmpty && lower.contains(' ')) {
+      final space = lower.indexOf(' ');
+      final first = lower.substring(0, space);
+      final rest = lower.substring(space);
+      for (final c in [
+        ..._formLemmas(first),
+        ...englishLemmaCandidates(first),
+      ]) {
+        if (tryWord('$c$rest')) break;
+      }
+    }
     final root = lemma ?? lower;
     var examples = entries.isEmpty ? const <DictExample>[] : _examples(root);
     if (examples.isEmpty && root != lower) examples = _examples(lower);

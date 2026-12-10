@@ -5,10 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
 import '../../core/dictionary/dictionary.dart';
+import '../../core/dictionary/online_translate.dart';
+import '../../core/files/system_files.dart';
 import '../../core/dictionary/speech.dart';
 import '../../core/languages/languages.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
+import 'sentence_sheet.dart';
 
 /// Kelimeye dokununca açılan anlam penceresi: kök, sözcük türü, telaffuz,
 /// anlamlar ve örnek cümleler. Anlamlara ve bir örneğe dokunup seçerek
@@ -26,14 +29,22 @@ Future<void> showMeaningSheet(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
-  builder: (_) => MeaningSheet(
-    word: word,
-    contextSentence: contextSentence,
-    bookId: bookId,
-    pageId: pageId,
-    sourceLanguage: sourceLanguage,
-    targetLanguage: targetLanguage,
-  ),
+  // Odak almasın: okuma ekranındaki seçim kaybolmasın.
+  requestFocus: false,
+  builder: (_) => looksLikeSentence(word)
+      ? SentenceSheet(
+          text: word,
+          sourceLanguage: sourceLanguage,
+          targetLanguage: targetLanguage,
+        )
+      : MeaningSheet(
+          word: word,
+          contextSentence: contextSentence,
+          bookId: bookId,
+          pageId: pageId,
+          sourceLanguage: sourceLanguage,
+          targetLanguage: targetLanguage,
+        ),
 );
 
 class MeaningSheet extends ConsumerStatefulWidget {
@@ -151,6 +162,11 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
           ),
         ),
         actions: [
+          // Daha çok anlam için sözlük sitesi, uygulama içinde.
+          TextButton(
+            onPressed: () => SystemFiles.openUrl(_webDictionary(word)),
+            child: Text(l10n.searchWeb),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(dialog),
             child: Text(l10n.cancel),
@@ -178,6 +194,45 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
       meaning,
       source: widget.sourceLanguage,
       target: widget.targetLanguage,
+    );
+  }
+
+  Uri _webDictionary(String word) =>
+      widget.sourceLanguage == 'en' && widget.targetLanguage == 'tr'
+      ? Uri.https('tureng.com', '/tr/turkce-ingilizce/$word')
+      : Uri.https('translate.google.com', '/', {
+          'sl': widget.sourceLanguage,
+          'tl': widget.targetLanguage,
+          'text': word,
+        });
+
+  /// İnternetten çeviri önerisi alır; kullanıcı düzeltip ekler.
+  Future<void> _onlineAndAdd(String word) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(SnackBar(content: Text(l10n.searchingOnline)));
+    List<String> found;
+    try {
+      found = await OnlineTranslator().translate(
+        word,
+        source: widget.sourceLanguage,
+        target: widget.targetLanguage,
+      );
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.onlineFailed)));
+      return;
+    }
+    messenger.hideCurrentSnackBar();
+    if (!mounted) return;
+    if (found.isEmpty) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.onlineNothing)));
+    }
+    await _addMeaning(
+      word,
+      null,
+      suggestion: found.isEmpty ? null : found.join(', '),
     );
   }
 
@@ -284,6 +339,7 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
         unsupported: !_supported,
         onAddMeaning: () => _addMeaning(widget.word.toLowerCase(), null),
         onTranslate: () => _translateAndAdd(widget.word.toLowerCase()),
+        onOnline: () => _onlineAndAdd(widget.word.toLowerCase()),
       );
     } else {
       body = _ResultView(
@@ -308,6 +364,12 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
                 icon: const Icon(Icons.translate),
                 label: Text(l10n.appleTranslate),
                 onPressed: () => _translateAndAdd(result.lemma),
+              ),
+            if (userWord == null)
+              TextButton.icon(
+                icon: const Icon(Icons.public),
+                label: Text(l10n.onlineTranslate),
+                onPressed: () => _onlineAndAdd(result.lemma),
               ),
           ],
         ),
@@ -625,12 +687,14 @@ class _NotFound extends StatelessWidget {
     required this.unsupported,
     required this.onAddMeaning,
     required this.onTranslate,
+    required this.onOnline,
   });
 
   final String word;
   final bool unsupported;
   final VoidCallback onAddMeaning;
   final VoidCallback onTranslate;
+  final VoidCallback onOnline;
 
   @override
   Widget build(BuildContext context) {
@@ -645,6 +709,12 @@ class _NotFound extends StatelessWidget {
             icon: const Icon(Icons.translate),
             label: Text(l10n.appleTranslate),
             onPressed: onTranslate,
+          ),
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            icon: const Icon(Icons.public),
+            label: Text(l10n.onlineTranslate),
+            onPressed: onOnline,
           ),
           const SizedBox(height: 8),
           OutlinedButton.icon(

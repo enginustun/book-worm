@@ -39,8 +39,10 @@ class PageTextView extends StatefulWidget {
     required this.onTapWord,
     required this.onTapBlank,
     this.savedWords = const {},
-    this.savedColor,
     this.onSelectionActive,
+    this.clearSelection,
+    this.onLookUpSelection,
+    this.headingLength = 0,
   });
 
   final List<String> paragraphs;
@@ -60,10 +62,19 @@ class PageTextView extends StatefulWidget {
   final void Function(String word, int offset, Offset global) onTapWord;
   final GestureTapUpCallback onTapBlank;
 
-  /// Altı çizilecek kelime biçimleri (küçük harf).
-  final Set<String> savedWords;
-  final Color? savedColor;
+  /// Altı çizilecek kelime biçimleri (küçük harf) ve çizgi rengi
+  /// (öğrenme durumuna göre).
+  final Map<String, Color> savedWords;
   final ValueChanged<bool>? onSelectionActive;
+
+  /// Seçimi sözlükte arar; pencere kapanınca seçim ve menü geri gelir.
+  final Future<void> Function(String text, int offset)? onLookUpSelection;
+
+  /// Değişince seçim kaldırılır (sayfanın boş yerine dokunulunca).
+  final Listenable? clearSelection;
+
+  /// Sayfa metninin başındaki bölüm başlığının uzunluğu; büyük yazılır.
+  final int headingLength;
 
   @override
   State<PageTextView> createState() => _PageTextViewState();
@@ -71,11 +82,50 @@ class PageTextView extends StatefulWidget {
 
 class _PageTextViewState extends State<PageTextView> {
   final _textKey = GlobalKey();
+  final _areaKey = GlobalKey<SelectionAreaState>();
+  late final _delegate = _ClampingSelectionDelegate(_textBounds);
   String _selected = '';
+
+  @override
+  void initState() {
+    super.initState();
+    widget.clearSelection?.addListener(_clearSelection);
+  }
+
+  @override
+  void didUpdateWidget(PageTextView old) {
+    super.didUpdateWidget(old);
+    if (old.clearSelection != widget.clearSelection) {
+      old.clearSelection?.removeListener(_clearSelection);
+      widget.clearSelection?.addListener(_clearSelection);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.clearSelection?.removeListener(_clearSelection);
+    _delegate.dispose();
+    super.dispose();
+  }
+
+  /// Metnin ekrandaki kutusu.
+  Rect? _textBounds() {
+    final box = _textKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero) & box.size;
+  }
+
+  /// Seçim varsa kaldırır (sayfanın boş yerine dokununca).
+  void _clearSelection() {
+    if (_selected.isEmpty) return;
+    final region = _areaKey.currentState?.selectableRegion;
+    region?.hideToolbar();
+    region?.clearSelection();
+  }
 
   String get _text => pageString(widget.paragraphs);
 
-  void _request(SelectableRegionState region, int color) {
+  void _request(SelectableRegionState region) {
     final content = _selected.trim();
     region.hideToolbar();
     region.clearSelection();
@@ -85,7 +135,7 @@ class _PageTextViewState extends State<PageTextView> {
       HighlightRequest(
         content: content,
         start: start < 0 ? 0 : start,
-        color: color,
+        color: 0,
       ),
     );
   }
@@ -133,19 +183,26 @@ class _PageTextViewState extends State<PageTextView> {
     widget.onTapWord(word.word, word.start, d.globalPosition);
   }
 
-  void _lookUp(SelectableRegionState region) {
+  Future<void> _lookUp(SelectableRegionState region) async {
     final text = _text;
     final selected = _selected.trim();
-    region.hideToolbar();
-    region.clearSelection();
-    final match = wordPattern.firstMatch(selected);
-    if (match == null) return;
+    final lookUp = widget.onLookUpSelection;
+    if (lookUp == null) {
+      region.hideToolbar();
+      region.clearSelection();
+    }
+    // Tek kelime, deyim (give up) ya da cümle: seçimin tamamı aranır.
+    final words = wordPattern.allMatches(selected).toList();
+    if (words.isEmpty) return;
+    final phrase = selected
+        .substring(words.first.start, words.last.end)
+        .replaceAll(RegExp(r'\s+'), ' ');
     final at = text.indexOf(selected);
-    widget.onTapWord(
-      match.group(0)!,
-      at < 0 ? 0 : at + match.start,
-      Offset.zero,
-    );
+    final offset = at < 0 ? 0 : at + words.first.start;
+    if (lookUp == null) return widget.onTapWord(phrase, offset, Offset.zero);
+    // Seçim ve menü kalsın: pencere kapanınca Vurgula / Kopyala yine
+    // kullanılabilir.
+    await lookUp(phrase, offset);
   }
 
   @override
@@ -153,13 +210,12 @@ class _PageTextViewState extends State<PageTextView> {
     final text = _text;
     final gapStyle = TextStyle(fontSize: widget.paragraphGap, height: 1);
 
-    // Kaydedilen kelimelerin yerleri.
-    final saved = <(int, int)>[];
+    // Kaydedilen kelimelerin yerleri ve renkleri.
+    final saved = <(int, int, Color)>[];
     if (widget.savedWords.isNotEmpty) {
       for (final m in wordPattern.allMatches(text)) {
-        if (widget.savedWords.contains(m.group(0)!.toLowerCase())) {
-          saved.add((m.start, m.end));
-        }
+        final color = widget.savedWords[m.group(0)!.toLowerCase()];
+        if (color != null) saved.add((m.start, m.end, color));
       }
     }
     final ranges = [
@@ -175,14 +231,14 @@ class _PageTextViewState extends State<PageTextView> {
         ..add(r.start)
         ..add(r.end);
     }
-    for (final (a, b) in saved) {
+    final headingEnd = widget.headingLength.clamp(0, text.length);
+    points.add(headingEnd);
+    for (final (a, b, _) in saved) {
       points
         ..add(a)
         ..add(b);
     }
     final sorted = points.toList()..sort();
-    final underline =
-        widget.savedColor ?? Theme.of(context).colorScheme.primary;
     final spans = <InlineSpan>[];
     for (var k = 0; k + 1 < sorted.length; k++) {
       final a = sorted[k], b = sorted[k + 1];
@@ -194,15 +250,21 @@ class _PageTextViewState extends State<PageTextView> {
           break;
         }
       }
-      final isSaved = saved.any((s) => s.$1 <= a && b <= s.$2);
+      final underline = saved
+          .where((s) => s.$1 <= a && b <= s.$2)
+          .firstOrNull
+          ?.$3;
+      final isSaved = underline != null;
+      final heading = b <= headingEnd;
       final style = TextStyle(
+        fontSize: heading ? (widget.style.fontSize ?? 18) * 1.35 : null,
+        fontWeight: heading ? FontWeight.w700 : null,
         backgroundColor: hl == null
             ? null
             : highlightBackground(widget.colorOf(hl.id), dark: widget.dark),
         decoration: isSaved ? TextDecoration.underline : null,
         decorationColor: isSaved ? underline : null,
-        decorationThickness: isSaved ? 2 : null,
-        decorationStyle: isSaved ? TextDecorationStyle.dotted : null,
+        decorationThickness: isSaved ? 3 : null,
       );
       final pieces = text.substring(a, b).split(paragraphSeparator);
       for (var p = 0; p < pieces.length; p++) {
@@ -219,6 +281,7 @@ class _PageTextViewState extends State<PageTextView> {
     }
 
     return SelectionArea(
+      key: _areaKey,
       onSelectionChanged: (content) {
         _selected = content?.plainText ?? '';
         widget.onSelectionActive?.call(_selected.isNotEmpty);
@@ -242,41 +305,92 @@ class _PageTextViewState extends State<PageTextView> {
             borderRadius: BorderRadius.circular(24),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var i = 0; i < highlightColors.length; i++)
-                    ColorDot(
-                      key: ValueKey('hl_color_$i'),
-                      color: highlightColors[i],
-                      size: 22,
-                      onTap: () => _request(region, i),
+              // Dar ekranda taşmasın: gerekirse küçülür.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextButton.icon(
+                      key: const ValueKey('hl_add'),
+                      icon: Icon(
+                        Icons.circle,
+                        size: 16,
+                        color: highlightColor(0),
+                      ),
+                      label: Text(l10n.highlightAction),
+                      onPressed: () => _request(region),
                     ),
-                  TextButton(
-                    onPressed: () => _lookUp(region),
-                    child: Text(l10n.lookUp),
-                  ),
-                  TextButton(
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: _selected));
-                      region.hideToolbar();
-                      region.clearSelection();
-                    },
-                    child: Text(l10n.copy),
-                  ),
-                ],
+                    TextButton(
+                      onPressed: () => _lookUp(region),
+                      child: Text(l10n.lookUp),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Clipboard.setData(ClipboardData(text: _selected));
+                        region.hideToolbar();
+                        region.clearSelection();
+                      },
+                      child: Text(l10n.copy),
+                    ),
+                    IconButton(
+                      key: const ValueKey('selection_close'),
+                      tooltip: l10n.close,
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.close, size: 20),
+                      onPressed: () {
+                        region.hideToolbar();
+                        region.clearSelection();
+                      },
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         );
       },
-      child: GestureDetector(
-        onTapUp: _onTapUp,
-        child: Text.rich(
-          key: _textKey,
-          TextSpan(style: widget.style, children: spans),
+      child: SelectionContainer(
+        delegate: _delegate,
+        child: GestureDetector(
+          onTapUp: _onTapUp,
+          child: Text.rich(
+            key: _textKey,
+            TextSpan(style: widget.style, children: spans),
+          ),
         ),
       ),
     );
+  }
+}
+
+/// Seçim tutamacı metnin soluna (ya da sağına) taşınınca Flutter seçimi
+/// paragrafın en başına (sonuna) atlatır. Noktayı metin kutusunun içine
+/// çekerek seçimin o satırın başında (sonunda) kalmasını sağlar.
+class _ClampingSelectionDelegate extends StaticSelectionContainerDelegate {
+  _ClampingSelectionDelegate(this.bounds);
+
+  final Rect? Function() bounds;
+
+  @override
+  SelectionResult handleSelectionEdgeUpdate(SelectionEdgeUpdateEvent event) {
+    final r = bounds();
+    final p = event.globalPosition;
+    if (r != null && p.dy > r.top && p.dy < r.bottom) {
+      final x = p.dx.clamp(r.left + 1, r.right - 1);
+      if (x != p.dx) {
+        final moved = Offset(x, p.dy);
+        event = event.type == SelectionEventType.startEdgeUpdate
+            ? SelectionEdgeUpdateEvent.forStart(
+                globalPosition: moved,
+                granularity: event.granularity,
+              )
+            : SelectionEdgeUpdateEvent.forEnd(
+                globalPosition: moved,
+                granularity: event.granularity,
+              );
+      }
+    }
+    return super.handleSelectionEdgeUpdate(event);
   }
 }
