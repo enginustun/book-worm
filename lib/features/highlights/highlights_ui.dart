@@ -66,102 +66,113 @@ class ColorDot extends StatelessWidget {
 }
 
 /// Vurguya dokununca açılan işlemler: renk, not, kopyala, sil.
-Future<void> showHighlightActions(BuildContext context, int highlightId) =>
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      isScrollControlled: true,
-      builder: (context) => Consumer(
-        builder: (context, ref, _) {
-          final l10n = AppLocalizations.of(context);
-          final db = ref.read(databaseProvider);
-          final h = ref.watch(highlightByIdProvider(highlightId)).value;
-          if (h == null) return const SizedBox(height: 120);
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+Future<void> showHighlightActions(
+  BuildContext context,
+  int highlightId, {
+  String? lookUpWord,
+  VoidCallback? onLookUp,
+}) => showModalBottomSheet<void>(
+  context: context,
+  showDragHandle: true,
+  isScrollControlled: true,
+  builder: (context) => Consumer(
+    builder: (context, ref, _) {
+      final l10n = AppLocalizations.of(context);
+      final db = ref.read(databaseProvider);
+      final h = ref.watch(highlightByIdProvider(highlightId)).value;
+      if (h == null) return const SizedBox(height: 120);
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.only(left: 12),
+                decoration: BoxDecoration(
+                  border: Border(
+                    left: BorderSide(color: highlightColor(h.color), width: 4),
+                  ),
+                ),
+                child: Text(
+                  h.content,
+                  maxLines: 6,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.only(left: 12),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        left: BorderSide(
-                          color: highlightColor(h.color),
-                          width: 4,
-                        ),
+                  for (var i = 0; i < highlightColors.length; i++)
+                    ColorDot(
+                      color: highlightColors[i],
+                      selected: h.color == i,
+                      onTap: () => db.updateHighlight(
+                        h.id,
+                        HighlightsCompanion(color: Value(i)),
                       ),
                     ),
-                    child: Text(
-                      h.content,
-                      maxLines: 6,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyLarge,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      for (var i = 0; i < highlightColors.length; i++)
-                        ColorDot(
-                          color: highlightColors[i],
-                          selected: h.color == i,
-                          onTap: () => db.updateHighlight(
-                            h.id,
-                            HighlightsCompanion(color: Value(i)),
-                          ),
-                        ),
-                    ],
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.edit_note),
-                    title: Text(h.note == null ? l10n.addNote : l10n.editNote),
-                    subtitle: h.note == null ? null : Text(h.note!),
-                    onTap: () async {
-                      final note = await askNote(context, h.note);
-                      if (note == null) return;
-                      await db.updateHighlight(
-                        h.id,
-                        HighlightsCompanion(
-                          note: Value(note.trim().isEmpty ? null : note.trim()),
-                        ),
-                      );
-                    },
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.copy),
-                    title: Text(l10n.copyText),
-                    onTap: () {
-                      Clipboard.setData(ClipboardData(text: h.content));
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: Text(l10n.copied)));
-                    },
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      Icons.delete_outline,
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                    title: Text(l10n.removeHighlight),
-                    onTap: () {
-                      Navigator.pop(context);
-                      db.deleteHighlight(h.id);
-                    },
-                  ),
                 ],
               ),
-            ),
-          );
-        },
-      ),
-    );
+              if (lookUpWord != null && onLookUp != null)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.translate),
+                  title: Text(l10n.lookUpWord(lookUpWord)),
+                  onTap: () {
+                    Navigator.pop(context);
+                    onLookUp();
+                  },
+                ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.edit_note),
+                title: Text(h.note == null ? l10n.addNote : l10n.editNote),
+                subtitle: h.note == null ? null : Text(h.note!),
+                onTap: () async {
+                  final note = await askNote(context, h.note);
+                  if (note == null) return;
+                  await db.updateHighlight(
+                    h.id,
+                    HighlightsCompanion(
+                      note: Value(note.trim().isEmpty ? null : note.trim()),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.copy),
+                title: Text(l10n.copyText),
+                onTap: () {
+                  Clipboard.setData(ClipboardData(text: h.content));
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(l10n.copied)));
+                },
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  Icons.delete_outline,
+                  color: Theme.of(context).colorScheme.error,
+                ),
+                title: Text(l10n.removeHighlight),
+                onTap: () {
+                  Navigator.pop(context);
+                  db.deleteHighlight(h.id);
+                },
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  ),
+);
 
 /// Kitabın vurguları, kitaptaki sıraya göre. Dokununca
 /// [onOpen] ile ilgili sayfaya gidilir.

@@ -1066,6 +1066,162 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Kopyala'**
   String get copy;
+
+  /// No description provided for @pronounce.
+  ///
+  /// In tr, this message translates to:
+  /// **'Telaffuz'**
+  String get pronounce;
+
+  /// No description provided for @formOf.
+  ///
+  /// In tr, this message translates to:
+  /// **'{word} → {lemma}'**
+  String formOf(String word, String lemma);
+
+  /// No description provided for @examples.
+  ///
+  /// In tr, this message translates to:
+  /// **'Örnek cümleler'**
+  String get examples;
+
+  /// No description provided for @dictionaryPairMissing.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu dil çifti için gömülü sözlük henüz yok.'**
+  String get dictionaryPairMissing;
+
+  /// No description provided for @wordNotFound.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu kelime sözlükte bulunamadı.'**
+  String get wordNotFound;
+
+  /// No description provided for @openSystemDictionary.
+  ///
+  /// In tr, this message translates to:
+  /// **'iOS sözlüğünde ara'**
+  String get openSystemDictionary;
+
+  /// No description provided for @inYourCards.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kartlarında var'**
+  String get inYourCards;
+
+  /// No description provided for @posNoun.
+  ///
+  /// In tr, this message translates to:
+  /// **'isim'**
+  String get posNoun;
+
+  /// No description provided for @posVerb.
+  ///
+  /// In tr, this message translates to:
+  /// **'fiil'**
+  String get posVerb;
+
+  /// No description provided for @posAdj.
+  ///
+  /// In tr, this message translates to:
+  /// **'sıfat'**
+  String get posAdj;
+
+  /// No description provided for @posAdv.
+  ///
+  /// In tr, this message translates to:
+  /// **'zarf'**
+  String get posAdv;
+
+  /// No description provided for @posPron.
+  ///
+  /// In tr, this message translates to:
+  /// **'zamir'**
+  String get posPron;
+
+  /// No description provided for @posPrep.
+  ///
+  /// In tr, this message translates to:
+  /// **'edat'**
+  String get posPrep;
+
+  /// No description provided for @posConj.
+  ///
+  /// In tr, this message translates to:
+  /// **'bağlaç'**
+  String get posConj;
+
+  /// No description provided for @posIntj.
+  ///
+  /// In tr, this message translates to:
+  /// **'ünlem'**
+  String get posIntj;
+
+  /// No description provided for @posDet.
+  ///
+  /// In tr, this message translates to:
+  /// **'belirteç'**
+  String get posDet;
+
+  /// No description provided for @posNum.
+  ///
+  /// In tr, this message translates to:
+  /// **'sayı'**
+  String get posNum;
+
+  /// No description provided for @posName.
+  ///
+  /// In tr, this message translates to:
+  /// **'özel ad'**
+  String get posName;
+
+  /// No description provided for @posPhrase.
+  ///
+  /// In tr, this message translates to:
+  /// **'deyim'**
+  String get posPhrase;
+
+  /// No description provided for @lookUp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sözlük'**
+  String get lookUp;
+
+  /// No description provided for @lookUpWord.
+  ///
+  /// In tr, this message translates to:
+  /// **'“{word}” sözlükte'**
+  String lookUpWord(String word);
+
+  /// No description provided for @savedMeaning.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydettiğin anlam'**
+  String get savedMeaning;
+
+  /// No description provided for @pickMeaningHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydetmek istediğin anlamlara ve bir örneğe dokunarak seç.'**
+  String get pickMeaningHint;
+
+  /// No description provided for @removeSaved.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydı kaldır'**
+  String get removeSaved;
+
+  /// No description provided for @saveWord.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelimeye kaydet'**
+  String get saveWord;
+
+  /// No description provided for @updateSaved.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydı güncelle'**
+  String get updateSaved;
 }
 
 class _AppLocalizationsDelegate

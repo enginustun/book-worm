@@ -94,6 +94,42 @@ class Highlights extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+/// Öğrenme kartı: okurken sözlükten eklenen kelime. Ön yüzde kelime ve
+/// kitaptaki cümle, arka yüzde anlam. Tekrar bilgisi Aşama 7'de eklenir.
+/// (Material'daki Card ile karışmasın diye satır sınıfı VocabCard.)
+@DataClassName('VocabCard')
+class Cards extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get bookId => integer().nullable().references(
+    Books,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+  IntColumn get pageId => integer().nullable().references(
+    Pages,
+    #id,
+    onDelete: KeyAction.setNull,
+  )();
+
+  /// Kitapta geçtiği biçim (running).
+  TextColumn get surfaceForm => text()();
+
+  /// Sözlükteki kökü (run).
+  TextColumn get lemma => text()();
+  TextColumn get sourceLanguage => text().withDefault(const Constant('en'))();
+  TextColumn get targetLanguage => text().withDefault(const Constant('tr'))();
+  TextColumn get meaning => text()();
+  TextColumn get contextSentence => text().nullable()();
+
+  /// Anlam penceresinde seçilen örnek cümle ve çevirisi.
+  TextColumn get exampleSource => text().nullable()();
+  TextColumn get exampleTarget => text().nullable()();
+
+  /// new, learning, known
+  TextColumn get status => text().withDefault(const Constant('new'))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 class Settings extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();
@@ -102,13 +138,13 @@ class Settings extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [Books, Pages, Bookmarks, Highlights, Settings])
+@DriftDatabase(tables: [Books, Pages, Bookmarks, Highlights, Cards, Settings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'bookworm'));
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -132,6 +168,7 @@ class AppDatabase extends _$AppDatabase {
       if (from < 5) await m.addColumn(pages, pages.isToc);
       if (from < 6) await m.createTable(bookmarks);
       if (from < 7) await m.createTable(highlights);
+      if (from < 8) await m.createTable(cards);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -211,6 +248,31 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> deleteHighlight(int id) =>
       (delete(highlights)..where((h) => h.id.equals(id))).go();
+
+  // --- Kartlar ---
+
+  Stream<List<VocabCard>> watchCards() =>
+      (select(cards)..orderBy([(c) => OrderingTerm.desc(c.createdAt)])).watch();
+
+  /// Aynı kökle ve dil çiftiyle kayıtlı kart (varsa).
+  Stream<VocabCard?> watchCardFor(String lemma, String source, String target) =>
+      (select(cards)
+            ..where(
+              (c) =>
+                  c.lemma.equals(lemma) &
+                  c.sourceLanguage.equals(source) &
+                  c.targetLanguage.equals(target),
+            )
+            ..limit(1))
+          .watchSingleOrNull();
+
+  Future<int> addCard(CardsCompanion card) => into(cards).insert(card);
+
+  Future<void> updateCard(int id, CardsCompanion changes) =>
+      (update(cards)..where((c) => c.id.equals(id))).write(changes);
+
+  Future<void> deleteCard(int id) =>
+      (delete(cards)..where((c) => c.id.equals(id))).go();
 
   Future<void> deleteBook(int id) =>
       (delete(books)..where((b) => b.id.equals(id))).go();

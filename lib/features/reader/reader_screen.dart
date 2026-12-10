@@ -14,6 +14,8 @@ import '../../widgets/empty_state.dart';
 import '../pages/page_title.dart';
 import '../highlights/highlight_ranges.dart';
 import '../highlights/highlights_ui.dart';
+import '../../core/dictionary/lemmatizer.dart';
+import '../dictionary/meaning_sheet.dart';
 import 'chapter_drawer.dart';
 import 'page_text_view.dart';
 import 'reader_content.dart';
@@ -214,6 +216,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       height: settings.readerLineHeight,
       color: colors.text,
     );
+    final savedWords = ref
+        .watch(savedWordsProvider(book.language))
+        .keys
+        .toSet();
+    void openMeaning(int i, String word, int offset) {
+      final text = pageString(readerPages[i].paragraphs);
+      showMeaningSheet(
+        context,
+        word: word,
+        contextSentence: sentenceAt(text, offset),
+        bookId: widget.bookId,
+        pageId: pages[i].id,
+        sourceLanguage: book.language,
+        targetLanguage: settings.targetLanguage,
+      );
+    }
+
     Widget pageBody(int i) => _PageBody(
       page: readerPages[i],
       title: pageTitle(l10n, numbers[pages[i].id], i),
@@ -236,7 +255,25 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           color: Value(r.color),
         ),
       ),
-      onTapHighlight: (id) => showHighlightActions(context, id),
+      onTapHighlight: (id, word, offset) => showHighlightActions(
+        context,
+        id,
+        lookUpWord: word,
+        onLookUp: word == null ? null : () => openMeaning(i, word, offset),
+      ),
+      onTapWord: (word, offset, global) {
+        // Sayfa sayfa modunda kenarlar yine sayfa çevirir.
+        final width = MediaQuery.sizeOf(context).width;
+        if (paged && !_controls && global != Offset.zero) {
+          if (global.dx < width * 0.22) return goTo(_current.value - 1);
+          if (global.dx > width * 0.78) return goTo(_current.value + 1);
+        }
+        // Çubuklar açıksa önce onlar kapanır.
+        if (_controls) return setState(() => _controls = false);
+        openMeaning(i, word, offset);
+      },
+      onTapBlank: (d) => _onTap(d, context, paged),
+      savedWords: savedWords,
       onSelectionActive: (active) => _selectionActive = active,
       onEntry: (number) {
         final target = pages.indexWhere((p) => numbers[p.id]?.number == number);
@@ -407,6 +444,9 @@ class _PageBody extends StatelessWidget {
     required this.colorOf,
     required this.onHighlight,
     required this.onTapHighlight,
+    required this.onTapWord,
+    required this.onTapBlank,
+    required this.savedWords,
     required this.onSelectionActive,
     required this.onEntry,
   });
@@ -419,7 +459,10 @@ class _PageBody extends StatelessWidget {
   final List<HighlightRange> ranges;
   final int Function(int id) colorOf;
   final ValueChanged<HighlightRequest> onHighlight;
-  final ValueChanged<int> onTapHighlight;
+  final void Function(int id, String? word, int offset) onTapHighlight;
+  final void Function(String word, int offset, Offset global) onTapWord;
+  final GestureTapUpCallback onTapBlank;
+  final Set<String> savedWords;
   final ValueChanged<bool> onSelectionActive;
 
   /// İçindekiler satırına dokununca o sayfa numarasına gider.
@@ -493,6 +536,12 @@ class _PageBody extends StatelessWidget {
               dark: colors.isDark,
               onHighlight: onHighlight,
               onTapHighlight: onTapHighlight,
+              onTapWord: onTapWord,
+              onTapBlank: onTapBlank,
+              savedWords: savedWords,
+              savedColor: colors.isDark
+                  ? const Color(0xFF9FA8DA)
+                  : const Color(0xFF3C3489),
               onSelectionActive: onSelectionActive,
             ),
           ),

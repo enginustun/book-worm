@@ -337,5 +337,48 @@
   "copied": "Kopyalandı",
   "removeHighlight": "Vurguyu kaldır",
   "highlightOptions": "Seçenekler",
-  "copy": "Kopyala"
+  "copy": "Kopyala",
+  "pronounce": "Telaffuz",
+  "formOf": "{word} → {lemma}",
+  "examples": "Örnek cümleler",
+  "dictionaryPairMissing": "Bu dil çifti için gömülü sözlük henüz yok.",
+  "wordNotFound": "Bu kelime sözlükte bulunamadı.",
+  "openSystemDictionary": "iOS sözlüğünde ara",
+  "inYourCards": "Kartlarında var",
+  "posNoun": "isim",
+  "posVerb": "fiil",
+  "posAdj": "sıfat",
+  "posAdv": "zarf",
+  "posPron": "zamir",
+  "posPrep": "edat",
+  "posConj": "bağlaç",
+  "posIntj": "ünlem",
+  "posDet": "belirteç",
+  "posNum": "sayı",
+  "posName": "özel ad",
+  "posPhrase": "deyim",
+  "lookUp": "Sözlük",
+  "@formOf": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      },
+      "lemma": {
+        "type": "String"
+      }
+    }
+  },
+  "lookUpWord": "“{word}” sözlükte",
+  "@lookUpWord": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "savedMeaning": "Kaydettiğin anlam",
+  "pickMeaningHint": "Kaydetmek istediğin anlamlara ve bir örneğe dokunarak seç.",
+  "removeSaved": "Kaydı kaldır",
+  "saveWord": "Kelimeye kaydet",
+  "updateSaved": "Kaydı güncelle"
 }

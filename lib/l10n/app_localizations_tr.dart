@@ -556,4 +556,88 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get copy => 'Kopyala';
+
+  @override
+  String get pronounce => 'Telaffuz';
+
+  @override
+  String formOf(String word, String lemma) {
+    return '$word → $lemma';
+  }
+
+  @override
+  String get examples => 'Örnek cümleler';
+
+  @override
+  String get dictionaryPairMissing =>
+      'Bu dil çifti için gömülü sözlük henüz yok.';
+
+  @override
+  String get wordNotFound => 'Bu kelime sözlükte bulunamadı.';
+
+  @override
+  String get openSystemDictionary => 'iOS sözlüğünde ara';
+
+  @override
+  String get inYourCards => 'Kartlarında var';
+
+  @override
+  String get posNoun => 'isim';
+
+  @override
+  String get posVerb => 'fiil';
+
+  @override
+  String get posAdj => 'sıfat';
+
+  @override
+  String get posAdv => 'zarf';
+
+  @override
+  String get posPron => 'zamir';
+
+  @override
+  String get posPrep => 'edat';
+
+  @override
+  String get posConj => 'bağlaç';
+
+  @override
+  String get posIntj => 'ünlem';
+
+  @override
+  String get posDet => 'belirteç';
+
+  @override
+  String get posNum => 'sayı';
+
+  @override
+  String get posName => 'özel ad';
+
+  @override
+  String get posPhrase => 'deyim';
+
+  @override
+  String get lookUp => 'Sözlük';
+
+  @override
+  String lookUpWord(String word) {
+    return '“$word” sözlükte';
+  }
+
+  @override
+  String get savedMeaning => 'Kaydettiğin anlam';
+
+  @override
+  String get pickMeaningHint =>
+      'Kaydetmek istediğin anlamlara ve bir örneğe dokunarak seç.';
+
+  @override
+  String get removeSaved => 'Kaydı kaldır';
+
+  @override
+  String get saveWord => 'Kelimeye kaydet';
+
+  @override
+  String get updateSaved => 'Kaydı güncelle';
 }

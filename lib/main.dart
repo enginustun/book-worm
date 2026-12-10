@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,18 @@ import 'core/settings/app_settings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Gömülü sözlüğün kaynakları lisans sayfasında görünsün.
+  LicenseRegistry.addLicense(
+    () => Stream.value(
+      const LicenseEntryWithLineBreaks(
+        ['Sözlük / Dictionary'],
+        'Wiktionary (https://www.wiktionary.org), CC BY-SA 4.0. '
+        'Extracted with wiktextract (https://kaikki.org).\n\n'
+        'Example sentences: Tatoeba (https://tatoeba.org), CC BY 2.0 FR, '
+        'via https://www.manythings.org/anki/.',
+      ),
+    ),
+  );
   final db = AppDatabase();
   final files = await AppFiles.open();
   final settings = AppSettings.fromMap(await db.readSettings());

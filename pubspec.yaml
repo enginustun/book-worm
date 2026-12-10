@@ -46,6 +46,7 @@ dependencies:
   drift_flutter: ^0.3.1
   path_provider: ^2.1.6
   path: ^1.9.1
+  sqlite3: ^3.9.3
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -70,6 +71,10 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Gömülü İngilizce → Türkçe sözlük (scripts/build_dictionary.py üretir).
+  assets:
+    - assets/dict/en_tr.sqlite
 
   # To add assets to your application, add an assets section, like this:
   # assets:

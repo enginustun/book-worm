@@ -1,5 +1,6 @@
 import 'package:bookworm/app/router.dart';
 import 'package:bookworm/core/db/database.dart';
+import 'package:bookworm/core/dictionary/dictionary.dart';
 import 'package:bookworm/core/files/app_files.dart';
 import 'package:bookworm/core/providers.dart';
 import 'package:bookworm/core/settings/app_settings.dart';
@@ -109,6 +110,9 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(db),
+          dictionaryProvider.overrideWith(
+            (ref) async => Dictionary.file('assets/dict/en_tr.sqlite'),
+          ),
           appFilesProvider.overrideWithValue(AppFiles.at('/tmp')),
           initialSettingsProvider.overrideWithValue(
             AppSettings(uiLanguage: 'tr', readerMode: mode),
@@ -262,5 +266,47 @@ void main() {
       expect(saved.single.color, 1);
       await tester.pump(const Duration(seconds: 2));
     });
+
+    testWidgets(
+      'kelimeye dokununca anlam açılır, kaydedilen kelime işaretlenir',
+      (tester) async {
+        await open(tester, ReaderMode.scroll);
+        RichText richOf(String text) => tester.widget<RichText>(
+          find.byWidgetPredicate(
+            (w) => w is RichText && w.text.toPlainText() == text,
+          ),
+        );
+        final first = find.byWidgetPredicate(
+          (w) =>
+              w is RichText && w.text.toPlainText() == 'Paragraph of page 1.',
+        );
+        await tester.tapAt(tester.getTopLeft(first) + const Offset(30, 10));
+        await settle(tester);
+        expect(find.text('Kelimeye kaydet'), findsOneWidget);
+        expect(find.text('paragraf, bölüntü, bölümce'), findsOneWidget);
+        await tester.tap(find.text('paragraf, bölüntü, bölümce'));
+        await tester.pump();
+        await tester.tap(find.text('Kelimeye kaydet'));
+        await settle(tester);
+        final cards = await tester.runAsync(() => db.watchCards().first);
+        expect(cards!.single.lemma, 'paragraph');
+        expect(cards.single.meaning, 'paragraf, bölüntü, bölümce');
+        expect(cards.single.contextSentence, 'Paragraph of page 1.');
+        expect(find.text('Kaydettiğin anlam'), findsOneWidget);
+        // Pencere kapanınca diğer sayfalardaki aynı kelimenin altı çizili.
+        Navigator.of(tester.element(find.text('Kaydettiğin anlam'))).pop();
+        await settle(tester);
+        final spans = <TextSpan>[];
+        richOf('Paragraph of page 2.').text.visitChildren((s) {
+          if (s is TextSpan &&
+              s.style?.decoration == TextDecoration.underline) {
+            spans.add(s);
+          }
+          return true;
+        });
+        expect(spans.map((s) => s.text).join(), 'Paragraph');
+        await tester.pump(const Duration(seconds: 2));
+      },
+    );
   });
 }

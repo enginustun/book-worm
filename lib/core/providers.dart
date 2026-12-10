@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'db/database.dart';
+import 'dictionary/dictionary.dart';
 import 'files/app_files.dart';
 import 'ocr/chapters.dart';
 import 'ocr/page_numbering.dart';
@@ -70,6 +71,50 @@ final highlightsProvider = StreamProvider.family<List<Highlight>, int>(
 final highlightByIdProvider = StreamProvider.family<Highlight?, int>(
   (ref, id) => ref.watch(databaseProvider).watchHighlight(id),
 );
+
+/// Gömülü sözlük; ilk kullanımda açılır.
+final dictionaryProvider = FutureProvider<Dictionary>((ref) async {
+  final dict = await Dictionary.open();
+  ref.onDispose(dict.close);
+  return dict;
+});
+
+final cardsProvider = StreamProvider<List<VocabCard>>(
+  (ref) => ref.watch(databaseProvider).watchCards(),
+);
+
+/// Kaydedilen kelimelerin metinde aranacak biçimleri: küçük harfli biçim →
+/// kart. Kökün bütün çekimleri sözlükten gelir (run → runs, ran, running).
+final savedWordsProvider = Provider.family<Map<String, VocabCard>, String>((
+  ref,
+  sourceLanguage,
+) {
+  final cards = ref.watch(cardsProvider).value ?? const [];
+  final dict = ref.watch(dictionaryProvider).value;
+  final map = <String, VocabCard>{};
+  for (final c in cards.where((c) => c.sourceLanguage == sourceLanguage)) {
+    final forms = {
+      c.lemma.toLowerCase(),
+      c.surfaceForm.toLowerCase(),
+      if (dict != null && sourceLanguage == 'en')
+        for (final f in dict.formsOf(c.lemma)) f.toLowerCase(),
+    };
+    for (final f in forms) {
+      map.putIfAbsent(f, () => c);
+    }
+  }
+  return map;
+});
+
+/// Aynı köke sahip kart (varsa).
+final cardForProvider =
+    StreamProvider.family<
+      VocabCard?,
+      ({String lemma, String source, String target})
+    >(
+      (ref, k) =>
+          ref.watch(databaseProvider).watchCardFor(k.lemma, k.source, k.target),
+    );
 
 /// Kitabın bölümleri. İçindekiler sayfası işaretliyse oradan (sayfa
 /// numarasıyla taranan sayfaya bağlanır), yoksa bölüm açılış sayfalarından

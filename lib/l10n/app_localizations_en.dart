@@ -567,4 +567,88 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get copy => 'Copy';
+
+  @override
+  String get pronounce => 'Pronounce';
+
+  @override
+  String formOf(String word, String lemma) {
+    return '$word → $lemma';
+  }
+
+  @override
+  String get examples => 'Examples';
+
+  @override
+  String get dictionaryPairMissing =>
+      'There is no built-in dictionary for this language pair yet.';
+
+  @override
+  String get wordNotFound => 'This word is not in the dictionary.';
+
+  @override
+  String get openSystemDictionary => 'Look up in iOS dictionary';
+
+  @override
+  String get inYourCards => 'In your cards';
+
+  @override
+  String get posNoun => 'noun';
+
+  @override
+  String get posVerb => 'verb';
+
+  @override
+  String get posAdj => 'adjective';
+
+  @override
+  String get posAdv => 'adverb';
+
+  @override
+  String get posPron => 'pronoun';
+
+  @override
+  String get posPrep => 'preposition';
+
+  @override
+  String get posConj => 'conjunction';
+
+  @override
+  String get posIntj => 'interjection';
+
+  @override
+  String get posDet => 'determiner';
+
+  @override
+  String get posNum => 'number';
+
+  @override
+  String get posName => 'proper noun';
+
+  @override
+  String get posPhrase => 'phrase';
+
+  @override
+  String get lookUp => 'Dictionary';
+
+  @override
+  String lookUpWord(String word) {
+    return 'Look up “$word”';
+  }
+
+  @override
+  String get savedMeaning => 'Your saved meaning';
+
+  @override
+  String get pickMeaningHint =>
+      'Tap the meanings and an example you want to save.';
+
+  @override
+  String get removeSaved => 'Remove';
+
+  @override
+  String get saveWord => 'Save to word';
+
+  @override
+  String get updateSaved => 'Update';
 }

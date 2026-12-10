@@ -25,7 +25,10 @@ Plan: https://claude.ai/artifact/KecBeF3JeB1ehTLk16PGq8 (ekranlar, veri modeli, 
 - Durum: Riverpod 3 (`lib/core/providers.dart`, ayarlar `lib/core/settings`). Gezinme: go_router (`lib/app/router.dart`, alt menü StatefulShellRoute).
 - Veritabanı: Drift (`lib/core/db/database.dart`); şema değişince `dart run build_runner build`. Dosya yolları belgeler klasörüne göre göreli tutulur (`AppFiles`).
 - Widget testlerinde Drift gerçek zamanlı çalışır: `pumpAndSettle` yerine testteki `settle()` yardımcısını kullan.
-- Planlanan: FTS5 (tam metin arama), flutter_tts (telaffuz), google_mlkit_translator (yedek çeviri).
+- Sözlük: `assets/dict/en_tr.sqlite` (salt okunur, `sqlite3` paketiyle açılır, `lib/core/dictionary`). `python3 scripts/build_dictionary.py <ham-veri-klasörü>` ile Wiktionary (kaikki.org, İngilizce + Türkçe sürüm) ve Tatoeba'dan üretilir; ham veriler `~/projects/book-worm-dictdata/raw`. Tablolar: entries, forms (çekim → kök), examples.
+- Telaffuz ve iOS sözlüğü: `ios/Runner/SpeechPlugin.swift` (kanal `bookworm/speech`, AVSpeechSynthesizer). Dart tarafı `lib/core/dictionary/speech.dart`.
+- Kelimeye kaydetme = öğrenme kartı (`cards` tablosu, satır sınıfı `VocabCard`). Kaydedilen kelimenin aynı kökten bütün biçimleri okuma ekranında altı noktalı çizgiyle gösterilir.
+- Planlanan: FTS5 (tam metin arama), google_mlkit_translator (yedek çeviri).
 
 ## Dil
 
@@ -67,5 +70,5 @@ flutter build ios --debug --no-codesign  # imzasız derleme kontrolü
 - [x] Aşama 3: okuma ekranı (kaydırmalı / sayfa sayfa, görünüm, yer imleri, kalınan yer)
 - [x] Aşama 4: içindekiler ve bölümler (otomatik bölüm bulma, bölüm çekmecesi, sayfa yeniden çekme)
 - [x] Aşama 5: vurgular (alıntı özelliği istenmedi, çıkarıldı)
-- [ ] Aşama 6: sözlük ve anlam penceresi
+- [x] Aşama 6: sözlük ve anlam penceresi (kelimeye kaydetme, aynı kökten kullanımların işaretlenmesi)
 - [ ] Aşama 7: öğrenme kartları ve cila

@@ -2283,6 +2283,786 @@ class HighlightsCompanion extends UpdateCompanion<Highlight> {
   }
 }
 
+class $CardsTable extends Cards with TableInfo<$CardsTable, VocabCard> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CardsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<int> bookId = GeneratedColumn<int>(
+    'book_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES books (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _pageIdMeta = const VerificationMeta('pageId');
+  @override
+  late final GeneratedColumn<int> pageId = GeneratedColumn<int>(
+    'page_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES pages (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _surfaceFormMeta = const VerificationMeta(
+    'surfaceForm',
+  );
+  @override
+  late final GeneratedColumn<String> surfaceForm = GeneratedColumn<String>(
+    'surface_form',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lemmaMeta = const VerificationMeta('lemma');
+  @override
+  late final GeneratedColumn<String> lemma = GeneratedColumn<String>(
+    'lemma',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceLanguageMeta = const VerificationMeta(
+    'sourceLanguage',
+  );
+  @override
+  late final GeneratedColumn<String> sourceLanguage = GeneratedColumn<String>(
+    'source_language',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('en'),
+  );
+  static const VerificationMeta _targetLanguageMeta = const VerificationMeta(
+    'targetLanguage',
+  );
+  @override
+  late final GeneratedColumn<String> targetLanguage = GeneratedColumn<String>(
+    'target_language',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('tr'),
+  );
+  static const VerificationMeta _meaningMeta = const VerificationMeta(
+    'meaning',
+  );
+  @override
+  late final GeneratedColumn<String> meaning = GeneratedColumn<String>(
+    'meaning',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _contextSentenceMeta = const VerificationMeta(
+    'contextSentence',
+  );
+  @override
+  late final GeneratedColumn<String> contextSentence = GeneratedColumn<String>(
+    'context_sentence',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _exampleSourceMeta = const VerificationMeta(
+    'exampleSource',
+  );
+  @override
+  late final GeneratedColumn<String> exampleSource = GeneratedColumn<String>(
+    'example_source',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _exampleTargetMeta = const VerificationMeta(
+    'exampleTarget',
+  );
+  @override
+  late final GeneratedColumn<String> exampleTarget = GeneratedColumn<String>(
+    'example_target',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('new'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    bookId,
+    pageId,
+    surfaceForm,
+    lemma,
+    sourceLanguage,
+    targetLanguage,
+    meaning,
+    contextSentence,
+    exampleSource,
+    exampleTarget,
+    status,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cards';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VocabCard> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
+    }
+    if (data.containsKey('page_id')) {
+      context.handle(
+        _pageIdMeta,
+        pageId.isAcceptableOrUnknown(data['page_id']!, _pageIdMeta),
+      );
+    }
+    if (data.containsKey('surface_form')) {
+      context.handle(
+        _surfaceFormMeta,
+        surfaceForm.isAcceptableOrUnknown(
+          data['surface_form']!,
+          _surfaceFormMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_surfaceFormMeta);
+    }
+    if (data.containsKey('lemma')) {
+      context.handle(
+        _lemmaMeta,
+        lemma.isAcceptableOrUnknown(data['lemma']!, _lemmaMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lemmaMeta);
+    }
+    if (data.containsKey('source_language')) {
+      context.handle(
+        _sourceLanguageMeta,
+        sourceLanguage.isAcceptableOrUnknown(
+          data['source_language']!,
+          _sourceLanguageMeta,
+        ),
+      );
+    }
+    if (data.containsKey('target_language')) {
+      context.handle(
+        _targetLanguageMeta,
+        targetLanguage.isAcceptableOrUnknown(
+          data['target_language']!,
+          _targetLanguageMeta,
+        ),
+      );
+    }
+    if (data.containsKey('meaning')) {
+      context.handle(
+        _meaningMeta,
+        meaning.isAcceptableOrUnknown(data['meaning']!, _meaningMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_meaningMeta);
+    }
+    if (data.containsKey('context_sentence')) {
+      context.handle(
+        _contextSentenceMeta,
+        contextSentence.isAcceptableOrUnknown(
+          data['context_sentence']!,
+          _contextSentenceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('example_source')) {
+      context.handle(
+        _exampleSourceMeta,
+        exampleSource.isAcceptableOrUnknown(
+          data['example_source']!,
+          _exampleSourceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('example_target')) {
+      context.handle(
+        _exampleTargetMeta,
+        exampleTarget.isAcceptableOrUnknown(
+          data['example_target']!,
+          _exampleTargetMeta,
+        ),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  VocabCard map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VocabCard(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}book_id'],
+      ),
+      pageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}page_id'],
+      ),
+      surfaceForm: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}surface_form'],
+      )!,
+      lemma: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lemma'],
+      )!,
+      sourceLanguage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_language'],
+      )!,
+      targetLanguage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_language'],
+      )!,
+      meaning: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}meaning'],
+      )!,
+      contextSentence: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}context_sentence'],
+      ),
+      exampleSource: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}example_source'],
+      ),
+      exampleTarget: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}example_target'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CardsTable createAlias(String alias) {
+    return $CardsTable(attachedDatabase, alias);
+  }
+}
+
+class VocabCard extends DataClass implements Insertable<VocabCard> {
+  final int id;
+  final int? bookId;
+  final int? pageId;
+
+  /// Kitapta geçtiği biçim (running).
+  final String surfaceForm;
+
+  /// Sözlükteki kökü (run).
+  final String lemma;
+  final String sourceLanguage;
+  final String targetLanguage;
+  final String meaning;
+  final String? contextSentence;
+
+  /// Anlam penceresinde seçilen örnek cümle ve çevirisi.
+  final String? exampleSource;
+  final String? exampleTarget;
+
+  /// new, learning, known
+  final String status;
+  final DateTime createdAt;
+  const VocabCard({
+    required this.id,
+    this.bookId,
+    this.pageId,
+    required this.surfaceForm,
+    required this.lemma,
+    required this.sourceLanguage,
+    required this.targetLanguage,
+    required this.meaning,
+    this.contextSentence,
+    this.exampleSource,
+    this.exampleTarget,
+    required this.status,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || bookId != null) {
+      map['book_id'] = Variable<int>(bookId);
+    }
+    if (!nullToAbsent || pageId != null) {
+      map['page_id'] = Variable<int>(pageId);
+    }
+    map['surface_form'] = Variable<String>(surfaceForm);
+    map['lemma'] = Variable<String>(lemma);
+    map['source_language'] = Variable<String>(sourceLanguage);
+    map['target_language'] = Variable<String>(targetLanguage);
+    map['meaning'] = Variable<String>(meaning);
+    if (!nullToAbsent || contextSentence != null) {
+      map['context_sentence'] = Variable<String>(contextSentence);
+    }
+    if (!nullToAbsent || exampleSource != null) {
+      map['example_source'] = Variable<String>(exampleSource);
+    }
+    if (!nullToAbsent || exampleTarget != null) {
+      map['example_target'] = Variable<String>(exampleTarget);
+    }
+    map['status'] = Variable<String>(status);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  CardsCompanion toCompanion(bool nullToAbsent) {
+    return CardsCompanion(
+      id: Value(id),
+      bookId: bookId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bookId),
+      pageId: pageId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pageId),
+      surfaceForm: Value(surfaceForm),
+      lemma: Value(lemma),
+      sourceLanguage: Value(sourceLanguage),
+      targetLanguage: Value(targetLanguage),
+      meaning: Value(meaning),
+      contextSentence: contextSentence == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contextSentence),
+      exampleSource: exampleSource == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exampleSource),
+      exampleTarget: exampleTarget == null && nullToAbsent
+          ? const Value.absent()
+          : Value(exampleTarget),
+      status: Value(status),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory VocabCard.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VocabCard(
+      id: serializer.fromJson<int>(json['id']),
+      bookId: serializer.fromJson<int?>(json['bookId']),
+      pageId: serializer.fromJson<int?>(json['pageId']),
+      surfaceForm: serializer.fromJson<String>(json['surfaceForm']),
+      lemma: serializer.fromJson<String>(json['lemma']),
+      sourceLanguage: serializer.fromJson<String>(json['sourceLanguage']),
+      targetLanguage: serializer.fromJson<String>(json['targetLanguage']),
+      meaning: serializer.fromJson<String>(json['meaning']),
+      contextSentence: serializer.fromJson<String?>(json['contextSentence']),
+      exampleSource: serializer.fromJson<String?>(json['exampleSource']),
+      exampleTarget: serializer.fromJson<String?>(json['exampleTarget']),
+      status: serializer.fromJson<String>(json['status']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'bookId': serializer.toJson<int?>(bookId),
+      'pageId': serializer.toJson<int?>(pageId),
+      'surfaceForm': serializer.toJson<String>(surfaceForm),
+      'lemma': serializer.toJson<String>(lemma),
+      'sourceLanguage': serializer.toJson<String>(sourceLanguage),
+      'targetLanguage': serializer.toJson<String>(targetLanguage),
+      'meaning': serializer.toJson<String>(meaning),
+      'contextSentence': serializer.toJson<String?>(contextSentence),
+      'exampleSource': serializer.toJson<String?>(exampleSource),
+      'exampleTarget': serializer.toJson<String?>(exampleTarget),
+      'status': serializer.toJson<String>(status),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  VocabCard copyWith({
+    int? id,
+    Value<int?> bookId = const Value.absent(),
+    Value<int?> pageId = const Value.absent(),
+    String? surfaceForm,
+    String? lemma,
+    String? sourceLanguage,
+    String? targetLanguage,
+    String? meaning,
+    Value<String?> contextSentence = const Value.absent(),
+    Value<String?> exampleSource = const Value.absent(),
+    Value<String?> exampleTarget = const Value.absent(),
+    String? status,
+    DateTime? createdAt,
+  }) => VocabCard(
+    id: id ?? this.id,
+    bookId: bookId.present ? bookId.value : this.bookId,
+    pageId: pageId.present ? pageId.value : this.pageId,
+    surfaceForm: surfaceForm ?? this.surfaceForm,
+    lemma: lemma ?? this.lemma,
+    sourceLanguage: sourceLanguage ?? this.sourceLanguage,
+    targetLanguage: targetLanguage ?? this.targetLanguage,
+    meaning: meaning ?? this.meaning,
+    contextSentence: contextSentence.present
+        ? contextSentence.value
+        : this.contextSentence,
+    exampleSource: exampleSource.present
+        ? exampleSource.value
+        : this.exampleSource,
+    exampleTarget: exampleTarget.present
+        ? exampleTarget.value
+        : this.exampleTarget,
+    status: status ?? this.status,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  VocabCard copyWithCompanion(CardsCompanion data) {
+    return VocabCard(
+      id: data.id.present ? data.id.value : this.id,
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
+      pageId: data.pageId.present ? data.pageId.value : this.pageId,
+      surfaceForm: data.surfaceForm.present
+          ? data.surfaceForm.value
+          : this.surfaceForm,
+      lemma: data.lemma.present ? data.lemma.value : this.lemma,
+      sourceLanguage: data.sourceLanguage.present
+          ? data.sourceLanguage.value
+          : this.sourceLanguage,
+      targetLanguage: data.targetLanguage.present
+          ? data.targetLanguage.value
+          : this.targetLanguage,
+      meaning: data.meaning.present ? data.meaning.value : this.meaning,
+      contextSentence: data.contextSentence.present
+          ? data.contextSentence.value
+          : this.contextSentence,
+      exampleSource: data.exampleSource.present
+          ? data.exampleSource.value
+          : this.exampleSource,
+      exampleTarget: data.exampleTarget.present
+          ? data.exampleTarget.value
+          : this.exampleTarget,
+      status: data.status.present ? data.status.value : this.status,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VocabCard(')
+          ..write('id: $id, ')
+          ..write('bookId: $bookId, ')
+          ..write('pageId: $pageId, ')
+          ..write('surfaceForm: $surfaceForm, ')
+          ..write('lemma: $lemma, ')
+          ..write('sourceLanguage: $sourceLanguage, ')
+          ..write('targetLanguage: $targetLanguage, ')
+          ..write('meaning: $meaning, ')
+          ..write('contextSentence: $contextSentence, ')
+          ..write('exampleSource: $exampleSource, ')
+          ..write('exampleTarget: $exampleTarget, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    bookId,
+    pageId,
+    surfaceForm,
+    lemma,
+    sourceLanguage,
+    targetLanguage,
+    meaning,
+    contextSentence,
+    exampleSource,
+    exampleTarget,
+    status,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VocabCard &&
+          other.id == this.id &&
+          other.bookId == this.bookId &&
+          other.pageId == this.pageId &&
+          other.surfaceForm == this.surfaceForm &&
+          other.lemma == this.lemma &&
+          other.sourceLanguage == this.sourceLanguage &&
+          other.targetLanguage == this.targetLanguage &&
+          other.meaning == this.meaning &&
+          other.contextSentence == this.contextSentence &&
+          other.exampleSource == this.exampleSource &&
+          other.exampleTarget == this.exampleTarget &&
+          other.status == this.status &&
+          other.createdAt == this.createdAt);
+}
+
+class CardsCompanion extends UpdateCompanion<VocabCard> {
+  final Value<int> id;
+  final Value<int?> bookId;
+  final Value<int?> pageId;
+  final Value<String> surfaceForm;
+  final Value<String> lemma;
+  final Value<String> sourceLanguage;
+  final Value<String> targetLanguage;
+  final Value<String> meaning;
+  final Value<String?> contextSentence;
+  final Value<String?> exampleSource;
+  final Value<String?> exampleTarget;
+  final Value<String> status;
+  final Value<DateTime> createdAt;
+  const CardsCompanion({
+    this.id = const Value.absent(),
+    this.bookId = const Value.absent(),
+    this.pageId = const Value.absent(),
+    this.surfaceForm = const Value.absent(),
+    this.lemma = const Value.absent(),
+    this.sourceLanguage = const Value.absent(),
+    this.targetLanguage = const Value.absent(),
+    this.meaning = const Value.absent(),
+    this.contextSentence = const Value.absent(),
+    this.exampleSource = const Value.absent(),
+    this.exampleTarget = const Value.absent(),
+    this.status = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  CardsCompanion.insert({
+    this.id = const Value.absent(),
+    this.bookId = const Value.absent(),
+    this.pageId = const Value.absent(),
+    required String surfaceForm,
+    required String lemma,
+    this.sourceLanguage = const Value.absent(),
+    this.targetLanguage = const Value.absent(),
+    required String meaning,
+    this.contextSentence = const Value.absent(),
+    this.exampleSource = const Value.absent(),
+    this.exampleTarget = const Value.absent(),
+    this.status = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : surfaceForm = Value(surfaceForm),
+       lemma = Value(lemma),
+       meaning = Value(meaning);
+  static Insertable<VocabCard> custom({
+    Expression<int>? id,
+    Expression<int>? bookId,
+    Expression<int>? pageId,
+    Expression<String>? surfaceForm,
+    Expression<String>? lemma,
+    Expression<String>? sourceLanguage,
+    Expression<String>? targetLanguage,
+    Expression<String>? meaning,
+    Expression<String>? contextSentence,
+    Expression<String>? exampleSource,
+    Expression<String>? exampleTarget,
+    Expression<String>? status,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (bookId != null) 'book_id': bookId,
+      if (pageId != null) 'page_id': pageId,
+      if (surfaceForm != null) 'surface_form': surfaceForm,
+      if (lemma != null) 'lemma': lemma,
+      if (sourceLanguage != null) 'source_language': sourceLanguage,
+      if (targetLanguage != null) 'target_language': targetLanguage,
+      if (meaning != null) 'meaning': meaning,
+      if (contextSentence != null) 'context_sentence': contextSentence,
+      if (exampleSource != null) 'example_source': exampleSource,
+      if (exampleTarget != null) 'example_target': exampleTarget,
+      if (status != null) 'status': status,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  CardsCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? bookId,
+    Value<int?>? pageId,
+    Value<String>? surfaceForm,
+    Value<String>? lemma,
+    Value<String>? sourceLanguage,
+    Value<String>? targetLanguage,
+    Value<String>? meaning,
+    Value<String?>? contextSentence,
+    Value<String?>? exampleSource,
+    Value<String?>? exampleTarget,
+    Value<String>? status,
+    Value<DateTime>? createdAt,
+  }) {
+    return CardsCompanion(
+      id: id ?? this.id,
+      bookId: bookId ?? this.bookId,
+      pageId: pageId ?? this.pageId,
+      surfaceForm: surfaceForm ?? this.surfaceForm,
+      lemma: lemma ?? this.lemma,
+      sourceLanguage: sourceLanguage ?? this.sourceLanguage,
+      targetLanguage: targetLanguage ?? this.targetLanguage,
+      meaning: meaning ?? this.meaning,
+      contextSentence: contextSentence ?? this.contextSentence,
+      exampleSource: exampleSource ?? this.exampleSource,
+      exampleTarget: exampleTarget ?? this.exampleTarget,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (bookId.present) {
+      map['book_id'] = Variable<int>(bookId.value);
+    }
+    if (pageId.present) {
+      map['page_id'] = Variable<int>(pageId.value);
+    }
+    if (surfaceForm.present) {
+      map['surface_form'] = Variable<String>(surfaceForm.value);
+    }
+    if (lemma.present) {
+      map['lemma'] = Variable<String>(lemma.value);
+    }
+    if (sourceLanguage.present) {
+      map['source_language'] = Variable<String>(sourceLanguage.value);
+    }
+    if (targetLanguage.present) {
+      map['target_language'] = Variable<String>(targetLanguage.value);
+    }
+    if (meaning.present) {
+      map['meaning'] = Variable<String>(meaning.value);
+    }
+    if (contextSentence.present) {
+      map['context_sentence'] = Variable<String>(contextSentence.value);
+    }
+    if (exampleSource.present) {
+      map['example_source'] = Variable<String>(exampleSource.value);
+    }
+    if (exampleTarget.present) {
+      map['example_target'] = Variable<String>(exampleTarget.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CardsCompanion(')
+          ..write('id: $id, ')
+          ..write('bookId: $bookId, ')
+          ..write('pageId: $pageId, ')
+          ..write('surfaceForm: $surfaceForm, ')
+          ..write('lemma: $lemma, ')
+          ..write('sourceLanguage: $sourceLanguage, ')
+          ..write('targetLanguage: $targetLanguage, ')
+          ..write('meaning: $meaning, ')
+          ..write('contextSentence: $contextSentence, ')
+          ..write('exampleSource: $exampleSource, ')
+          ..write('exampleTarget: $exampleTarget, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -2495,6 +3275,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PagesTable pages = $PagesTable(this);
   late final $BookmarksTable bookmarks = $BookmarksTable(this);
   late final $HighlightsTable highlights = $HighlightsTable(this);
+  late final $CardsTable cards = $CardsTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -2505,6 +3286,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     pages,
     bookmarks,
     highlights,
+    cards,
     settings,
   ];
   @override
@@ -2543,6 +3325,20 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('highlights', kind: UpdateKind.delete)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'books',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('cards', kind: UpdateKind.update)],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'pages',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('cards', kind: UpdateKind.update)],
     ),
   ]);
 }
@@ -2630,6 +3426,25 @@ final class $$BooksTableReferences
     ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_highlightsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$CardsTable, List<VocabCard>> _cardsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.cards,
+    aliasName: 'books__id__cards__book_id',
+  );
+
+  $$CardsTableProcessedTableManager get cardsRefs {
+    final manager = $$CardsTableTableManager(
+      $_db,
+      $_db.cards,
+    ).filter((f) => f.bookId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_cardsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -2771,6 +3586,31 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
           }) => $$HighlightsTableFilterComposer(
             $db: $db,
             $table: $db.highlights,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> cardsRefs(
+    Expression<bool> Function($$CardsTableFilterComposer f) f,
+  ) {
+    final $$CardsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableFilterComposer(
+            $db: $db,
+            $table: $db.cards,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -2983,6 +3823,31 @@ class $$BooksTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> cardsRefs<T extends Object>(
+    Expression<T> Function($$CardsTableAnnotationComposer a) f,
+  ) {
+    final $$CardsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.bookId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$BooksTableTableManager
@@ -3002,6 +3867,7 @@ class $$BooksTableTableManager
             bool pagesRefs,
             bool bookmarksRefs,
             bool highlightsRefs,
+            bool cardsRefs,
           })
         > {
   $$BooksTableTableManager(_$AppDatabase db, $BooksTable table)
@@ -3084,6 +3950,7 @@ class $$BooksTableTableManager
                 pagesRefs = false,
                 bookmarksRefs = false,
                 highlightsRefs = false,
+                cardsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
@@ -3091,6 +3958,7 @@ class $$BooksTableTableManager
                     if (pagesRefs) db.pages,
                     if (bookmarksRefs) db.bookmarks,
                     if (highlightsRefs) db.highlights,
+                    if (cardsRefs) db.cards,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -3151,6 +4019,22 @@ class $$BooksTableTableManager
                           referencedColumn: 'book_id',
                           typedResults: items,
                         ),
+                      if (cardsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Book,
+                          $BooksTable,
+                          VocabCard,
+                          $CardsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$BooksTableReferences
+                              ._cardsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$BooksTableReferences(db, table, p0).cardsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'book_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -3175,6 +4059,7 @@ typedef $$BooksTableProcessedTableManager =
         bool pagesRefs,
         bool bookmarksRefs,
         bool highlightsRefs,
+        bool cardsRefs,
       })
     >;
 typedef $$PagesTableCreateCompanionBuilder = PagesCompanion Function({
@@ -3258,6 +4143,25 @@ final class $$PagesTableReferences
     ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_highlightsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$CardsTable, List<VocabCard>> _cardsRefsTable(
+    _$AppDatabase db,
+  ) => MultiTypedResultKey.fromTable(
+    db.cards,
+    aliasName: 'pages__id__cards__page_id',
+  );
+
+  $$CardsTableProcessedTableManager get cardsRefs {
+    final manager = $$CardsTableTableManager(
+      $_db,
+      $_db.cards,
+    ).filter((f) => f.pageId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_cardsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -3392,6 +4296,31 @@ class $$PagesTableFilterComposer extends Composer<_$AppDatabase, $PagesTable> {
           }) => $$HighlightsTableFilterComposer(
             $db: $db,
             $table: $db.highlights,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> cardsRefs(
+    Expression<bool> Function($$CardsTableFilterComposer f) f,
+  ) {
+    final $$CardsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableFilterComposer(
+            $db: $db,
+            $table: $db.cards,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -3610,6 +4539,31 @@ class $$PagesTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> cardsRefs<T extends Object>(
+    Expression<T> Function($$CardsTableAnnotationComposer a) f,
+  ) {
+    final $$CardsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.cards,
+      getReferencedColumn: (t) => t.pageId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$CardsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.cards,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$PagesTableTableManager
@@ -3629,6 +4583,7 @@ class $$PagesTableTableManager
             bool bookId,
             bool bookmarksRefs,
             bool highlightsRefs,
+            bool cardsRefs,
           })
         > {
   $$PagesTableTableManager(_$AppDatabase db, $PagesTable table)
@@ -3711,12 +4666,14 @@ class $$PagesTableTableManager
                 bookId = false,
                 bookmarksRefs = false,
                 highlightsRefs = false,
+                cardsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (bookmarksRefs) db.bookmarks,
                     if (highlightsRefs) db.highlights,
+                    if (cardsRefs) db.cards,
                   ],
                   addJoins:
                       <
@@ -3790,6 +4747,22 @@ class $$PagesTableTableManager
                           referencedColumn: 'page_id',
                           typedResults: items,
                         ),
+                      if (cardsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          BookPage,
+                          $PagesTable,
+                          VocabCard,
+                          $CardsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$PagesTableReferences
+                              ._cardsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$PagesTableReferences(db, table, p0).cardsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'page_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -3814,6 +4787,7 @@ typedef $$PagesTableProcessedTableManager =
         bool bookId,
         bool bookmarksRefs,
         bool highlightsRefs,
+        bool cardsRefs,
       })
     >;
 typedef $$BookmarksTableCreateCompanionBuilder = BookmarksCompanion Function({
@@ -4655,6 +5629,562 @@ typedef $$HighlightsTableProcessedTableManager =
       Highlight,
       PrefetchHooks Function({bool bookId, bool pageId})
     >;
+typedef $$CardsTableCreateCompanionBuilder = CardsCompanion Function({
+  Value<int> id,
+  Value<int?> bookId,
+  Value<int?> pageId,
+  required String surfaceForm,
+  required String lemma,
+  Value<String> sourceLanguage,
+  Value<String> targetLanguage,
+  required String meaning,
+  Value<String?> contextSentence,
+  Value<String?> exampleSource,
+  Value<String?> exampleTarget,
+  Value<String> status,
+  Value<DateTime> createdAt,
+});
+typedef $$CardsTableUpdateCompanionBuilder = CardsCompanion Function({
+  Value<int> id,
+  Value<int?> bookId,
+  Value<int?> pageId,
+  Value<String> surfaceForm,
+  Value<String> lemma,
+  Value<String> sourceLanguage,
+  Value<String> targetLanguage,
+  Value<String> meaning,
+  Value<String?> contextSentence,
+  Value<String?> exampleSource,
+  Value<String?> exampleTarget,
+  Value<String> status,
+  Value<DateTime> createdAt,
+});
+
+final class $$CardsTableReferences
+    extends BaseReferences<_$AppDatabase, $CardsTable, VocabCard> {
+  $$CardsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $BooksTable _bookIdTable(_$AppDatabase db) =>
+      db.books.createAlias('cards__book_id__books__id');
+
+  $$BooksTableProcessedTableManager? get bookId {
+    final $_column = $_itemColumn<int>('book_id');
+    if ($_column == null) return null;
+    final manager = $$BooksTableTableManager(
+      $_db,
+      $_db.books,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_bookIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $PagesTable _pageIdTable(_$AppDatabase db) =>
+      db.pages.createAlias('cards__page_id__pages__id');
+
+  $$PagesTableProcessedTableManager? get pageId {
+    final $_column = $_itemColumn<int>('page_id');
+    if ($_column == null) return null;
+    final manager = $$PagesTableTableManager(
+      $_db,
+      $_db.pages,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_pageIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$CardsTableFilterComposer extends Composer<_$AppDatabase, $CardsTable> {
+  $$CardsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get surfaceForm => $composableBuilder(
+    column: $table.surfaceForm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lemma => $composableBuilder(
+    column: $table.lemma,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceLanguage => $composableBuilder(
+    column: $table.sourceLanguage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetLanguage => $composableBuilder(
+    column: $table.targetLanguage,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get meaning => $composableBuilder(
+    column: $table.meaning,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contextSentence => $composableBuilder(
+    column: $table.contextSentence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exampleSource => $composableBuilder(
+    column: $table.exampleSource,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exampleTarget => $composableBuilder(
+    column: $table.exampleTarget,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$BooksTableFilterComposer get bookId {
+    final $$BooksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.books,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BooksTableFilterComposer(
+            $db: $db,
+            $table: $db.books,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PagesTableFilterComposer get pageId {
+    final $$PagesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.pages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PagesTableFilterComposer(
+            $db: $db,
+            $table: $db.pages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CardsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CardsTable> {
+  $$CardsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get surfaceForm => $composableBuilder(
+    column: $table.surfaceForm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lemma => $composableBuilder(
+    column: $table.lemma,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceLanguage => $composableBuilder(
+    column: $table.sourceLanguage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetLanguage => $composableBuilder(
+    column: $table.targetLanguage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get meaning => $composableBuilder(
+    column: $table.meaning,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contextSentence => $composableBuilder(
+    column: $table.contextSentence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exampleSource => $composableBuilder(
+    column: $table.exampleSource,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exampleTarget => $composableBuilder(
+    column: $table.exampleTarget,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$BooksTableOrderingComposer get bookId {
+    final $$BooksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.books,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BooksTableOrderingComposer(
+            $db: $db,
+            $table: $db.books,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PagesTableOrderingComposer get pageId {
+    final $$PagesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.pages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PagesTableOrderingComposer(
+            $db: $db,
+            $table: $db.pages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CardsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CardsTable> {
+  $$CardsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get surfaceForm => $composableBuilder(
+    column: $table.surfaceForm,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lemma =>
+      $composableBuilder(column: $table.lemma, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceLanguage => $composableBuilder(
+    column: $table.sourceLanguage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get targetLanguage => $composableBuilder(
+    column: $table.targetLanguage,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get meaning =>
+      $composableBuilder(column: $table.meaning, builder: (column) => column);
+
+  GeneratedColumn<String> get contextSentence => $composableBuilder(
+    column: $table.contextSentence,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get exampleSource => $composableBuilder(
+    column: $table.exampleSource,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get exampleTarget => $composableBuilder(
+    column: $table.exampleTarget,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$BooksTableAnnotationComposer get bookId {
+    final $$BooksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.bookId,
+      referencedTable: $db.books,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$BooksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.books,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$PagesTableAnnotationComposer get pageId {
+    final $$PagesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.pageId,
+      referencedTable: $db.pages,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$PagesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.pages,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$CardsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CardsTable,
+          VocabCard,
+          $$CardsTableFilterComposer,
+          $$CardsTableOrderingComposer,
+          $$CardsTableAnnotationComposer,
+          $$CardsTableCreateCompanionBuilder,
+          $$CardsTableUpdateCompanionBuilder,
+          (VocabCard, $$CardsTableReferences),
+          VocabCard,
+          PrefetchHooks Function({bool bookId, bool pageId})
+        > {
+  $$CardsTableTableManager(_$AppDatabase db, $CardsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CardsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CardsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CardsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> bookId = const Value.absent(),
+                Value<int?> pageId = const Value.absent(),
+                Value<String> surfaceForm = const Value.absent(),
+                Value<String> lemma = const Value.absent(),
+                Value<String> sourceLanguage = const Value.absent(),
+                Value<String> targetLanguage = const Value.absent(),
+                Value<String> meaning = const Value.absent(),
+                Value<String?> contextSentence = const Value.absent(),
+                Value<String?> exampleSource = const Value.absent(),
+                Value<String?> exampleTarget = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => CardsCompanion(
+                id: id,
+                bookId: bookId,
+                pageId: pageId,
+                surfaceForm: surfaceForm,
+                lemma: lemma,
+                sourceLanguage: sourceLanguage,
+                targetLanguage: targetLanguage,
+                meaning: meaning,
+                contextSentence: contextSentence,
+                exampleSource: exampleSource,
+                exampleTarget: exampleTarget,
+                status: status,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> bookId = const Value.absent(),
+                Value<int?> pageId = const Value.absent(),
+                required String surfaceForm,
+                required String lemma,
+                Value<String> sourceLanguage = const Value.absent(),
+                Value<String> targetLanguage = const Value.absent(),
+                required String meaning,
+                Value<String?> contextSentence = const Value.absent(),
+                Value<String?> exampleSource = const Value.absent(),
+                Value<String?> exampleTarget = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => CardsCompanion.insert(
+                id: id,
+                bookId: bookId,
+                pageId: pageId,
+                surfaceForm: surfaceForm,
+                lemma: lemma,
+                sourceLanguage: sourceLanguage,
+                targetLanguage: targetLanguage,
+                meaning: meaning,
+                contextSentence: contextSentence,
+                exampleSource: exampleSource,
+                exampleTarget: exampleTarget,
+                status: status,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CardsTable, VocabCard>(table),
+                  $$CardsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({bookId = false, pageId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (bookId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.bookId,
+                        referencedTable: $$CardsTableReferences._bookIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$CardsTableReferences
+                            ._bookIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (pageId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.pageId,
+                        referencedTable: $$CardsTableReferences._pageIdTable(
+                          db,
+                        ),
+                        referencedColumn: $$CardsTableReferences
+                            ._pageIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$CardsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CardsTable,
+      VocabCard,
+      $$CardsTableFilterComposer,
+      $$CardsTableOrderingComposer,
+      $$CardsTableAnnotationComposer,
+      $$CardsTableCreateCompanionBuilder,
+      $$CardsTableUpdateCompanionBuilder,
+      (VocabCard, $$CardsTableReferences),
+      VocabCard,
+      PrefetchHooks Function({bool bookId, bool pageId})
+    >;
 typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
   required String key,
   required String value,
@@ -4801,6 +6331,8 @@ class $AppDatabaseManager {
       $$BookmarksTableTableManager(_db, _db.bookmarks);
   $$HighlightsTableTableManager get highlights =>
       $$HighlightsTableTableManager(_db, _db.highlights);
+  $$CardsTableTableManager get cards =>
+      $$CardsTableTableManager(_db, _db.cards);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
 }
