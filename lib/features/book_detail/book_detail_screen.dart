@@ -9,7 +9,7 @@ import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/book_cover.dart';
 import 'toc_list.dart';
-import '../../widgets/empty_state.dart';
+import '../highlights/highlights_ui.dart';
 import '../pages/pages_list.dart';
 import '../scanner/page_camera.dart';
 import 'book_actions.dart';
@@ -88,10 +88,10 @@ class BookDetailScreen extends ConsumerWidget {
                 children: [
                   PagesList(bookId: book.id),
                   TocList(bookId: book.id),
-                  EmptyState(
-                    icon: Icons.format_quote_outlined,
-                    title: l10n.highlightsEmptyTitle,
-                    message: l10n.highlightsEmptyMessage,
+                  HighlightsList(
+                    bookId: book.id,
+                    onOpen: (pageId) =>
+                        context.push('/read/${book.id}?page=$pageId'),
                   ),
                 ],
               ),

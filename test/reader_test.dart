@@ -193,5 +193,74 @@ void main() {
       final pages = await tester.runAsync(() => db.getPages(bookId));
       expect(book!.lastReadPageId, pages![1].id);
     });
+
+    testWidgets('kayıtlı vurgu metinde görünür, listeden sayfasına gidilir', (
+      tester,
+    ) async {
+      await open(tester, ReaderMode.paged);
+      final pages = await tester.runAsync(() => db.getPages(bookId));
+      await tester.runAsync(
+        () => db.addHighlight(
+          HighlightsCompanion.insert(
+            bookId: bookId,
+            pageId: pages![2].id,
+            content: 'of page 3',
+          ),
+        ),
+      );
+      await settle(tester);
+      // Alttaki menüden Vurgular listesi.
+      await tester.tapAt(const Offset(200, 400));
+      await settle(tester);
+      await tester.tap(find.byIcon(Icons.border_color_outlined));
+      await settle(tester);
+      expect(find.text('of page 3'), findsOneWidget);
+      await tester.tap(find.text('of page 3'));
+      await settle(tester);
+      expect(find.text('Paragraph of page 3.'), findsOneWidget);
+      // Vurgulu parça arka plan rengiyle çizilir.
+      final rich = tester.widget<RichText>(
+        find.descendant(
+          of: find.byType(PageView),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is RichText &&
+                w.text.toPlainText().contains('Paragraph of page 3.'),
+          ),
+        ),
+      );
+      final spans = <TextSpan>[];
+      rich.text.visitChildren((s) {
+        if (s is TextSpan && s.style?.backgroundColor != null) spans.add(s);
+        return true;
+      });
+      expect(spans.map((s) => s.text).join(), 'of page 3');
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('kelimeye uzun basıp renk seçince vurgu kaydedilir', (
+      tester,
+    ) async {
+      await open(tester, ReaderMode.paged);
+      final word = find.descendant(
+        of: find.byType(PageView),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is RichText &&
+              w.text.toPlainText().contains('Paragraph of page 1.'),
+        ),
+      );
+      await tester.longPressAt(tester.getTopLeft(word) + const Offset(20, 10));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('hl_color_1')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('hl_color_1')));
+      await settle(tester);
+      final saved = await tester.runAsync(
+        () => db.watchHighlights(bookId).first,
+      );
+      expect(saved!.single.content, 'Paragraph');
+      expect(saved.single.color, 1);
+      await tester.pump(const Duration(seconds: 2));
+    });
   });
 }

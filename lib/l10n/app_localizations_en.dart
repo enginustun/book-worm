@@ -289,7 +289,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get highlightsEmptyMessage =>
-      'Your highlights and quotes will be collected here.';
+      'Your highlights will gather here. Long-press a word and pick a color to highlight.';
 
   @override
   String get startReading => 'Start reading';
@@ -555,4 +555,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get autoCapture => 'Auto';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get removeHighlight => 'Remove highlight';
+
+  @override
+  String get highlightOptions => 'Options';
+
+  @override
+  String get copy => 'Copy';
 }

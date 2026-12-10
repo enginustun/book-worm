@@ -66,6 +66,6 @@ flutter build ios --debug --no-codesign  # imzasız derleme kontrolü
 - [x] Aşama 2: toplu sayfa tarama (tek/çift sayfa; sayfa sabit kalınca otomatik çekim, anahtarla kapatılabilir)
 - [x] Aşama 3: okuma ekranı (kaydırmalı / sayfa sayfa, görünüm, yer imleri, kalınan yer)
 - [x] Aşama 4: içindekiler ve bölümler (otomatik bölüm bulma, bölüm çekmecesi, sayfa yeniden çekme)
-- [ ] Aşama 5: vurgular ve alıntılar
+- [x] Aşama 5: vurgular (alıntı özelliği istenmedi, çıkarıldı)
 - [ ] Aşama 6: sözlük ve anlam penceresi
 - [ ] Aşama 7: öğrenme kartları ve cila

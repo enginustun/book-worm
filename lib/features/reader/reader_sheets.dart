@@ -44,12 +44,16 @@ Future<void> editBookmarkNote(
   int id,
   String? current,
 ) async {
-  final note = await showDialog<String>(
-    context: context,
-    builder: (_) => _NoteDialog(initial: current),
-  );
+  final note = await askNote(context, current);
   if (note != null) await db.setBookmarkNote(id, note);
 }
+
+/// Not girme penceresi; vazgeçilirse null döner.
+Future<String?> askNote(BuildContext context, String? current) =>
+    showDialog<String>(
+      context: context,
+      builder: (_) => _NoteDialog(initial: current),
+    );
 
 class _NoteDialog extends StatefulWidget {
   const _NoteDialog({this.initial});

@@ -284,7 +284,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get highlightsEmptyMessage =>
-      'Okurken vurguladığın yerler ve alıntılar burada toplanacak.';
+      'Okurken vurguladığın yerler burada toplanacak. Bir kelimeye uzun basıp renk seçerek vurgulayabilirsin.';
 
   @override
   String get startReading => 'Okumaya başla';
@@ -544,4 +544,16 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get autoCapture => 'Otomatik';
+
+  @override
+  String get copied => 'Kopyalandı';
+
+  @override
+  String get removeHighlight => 'Vurguyu kaldır';
+
+  @override
+  String get highlightOptions => 'Seçenekler';
+
+  @override
+  String get copy => 'Kopyala';
 }

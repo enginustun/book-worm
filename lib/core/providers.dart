@@ -63,6 +63,14 @@ final bookmarksProvider = StreamProvider.family<List<Bookmark>, int>(
   (ref, bookId) => ref.watch(databaseProvider).watchBookmarks(bookId),
 );
 
+final highlightsProvider = StreamProvider.family<List<Highlight>, int>(
+  (ref, bookId) => ref.watch(databaseProvider).watchHighlights(bookId),
+);
+
+final highlightByIdProvider = StreamProvider.family<Highlight?, int>(
+  (ref, id) => ref.watch(databaseProvider).watchHighlight(id),
+);
+
 /// Kitabın bölümleri. İçindekiler sayfası işaretliyse oradan (sayfa
 /// numarasıyla taranan sayfaya bağlanır), yoksa bölüm açılış sayfalarından
 /// otomatik bulunur.

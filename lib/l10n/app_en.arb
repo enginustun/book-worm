@@ -79,7 +79,7 @@
   "contentsEmptyTitle": "No contents",
   "contentsEmptyMessage": "No chapters found yet. Chapters come from the contents page you mark or from scanned chapter opening pages. Mark the contents page by long-pressing it in the Pages tab.",
   "highlightsEmptyTitle": "No highlights",
-  "highlightsEmptyMessage": "Your highlights and quotes will be collected here.",
+  "highlightsEmptyMessage": "Your highlights will gather here. Long-press a word and pick a color to highlight.",
   "startReading": "Start reading",
   "continueReading": "Continue",
   "languageSection": "Language",
@@ -157,5 +157,9 @@
   "retakePageHelp": "Replaces the photo and reads the text again",
   "turnPageHint": "Captured. Turn the page; it captures on its own once the page holds still.",
   "editText": "Fix text",
-  "autoCapture": "Auto"
+  "autoCapture": "Auto",
+  "copied": "Copied",
+  "removeHighlight": "Remove highlight",
+  "highlightOptions": "Options",
+  "copy": "Copy"
 }

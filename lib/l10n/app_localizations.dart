@@ -572,7 +572,7 @@ abstract class AppLocalizations {
   /// No description provided for @highlightsEmptyMessage.
   ///
   /// In tr, this message translates to:
-  /// **'Okurken vurguladığın yerler ve alıntılar burada toplanacak.'**
+  /// **'Okurken vurguladığın yerler burada toplanacak. Bir kelimeye uzun basıp renk seçerek vurgulayabilirsin.'**
   String get highlightsEmptyMessage;
 
   /// No description provided for @startReading.
@@ -1042,6 +1042,30 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Otomatik'**
   String get autoCapture;
+
+  /// No description provided for @copied.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kopyalandı'**
+  String get copied;
+
+  /// No description provided for @removeHighlight.
+  ///
+  /// In tr, this message translates to:
+  /// **'Vurguyu kaldır'**
+  String get removeHighlight;
+
+  /// No description provided for @highlightOptions.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seçenekler'**
+  String get highlightOptions;
+
+  /// No description provided for @copy.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kopyala'**
+  String get copy;
 }
 
 class _AppLocalizationsDelegate

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +12,10 @@ import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/empty_state.dart';
 import '../pages/page_title.dart';
+import '../highlights/highlight_ranges.dart';
+import '../highlights/highlights_ui.dart';
 import 'chapter_drawer.dart';
+import 'page_text_view.dart';
 import 'reader_content.dart';
 import 'reader_sheets.dart';
 import 'reader_theme.dart';
@@ -94,6 +98,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  /// Metin seçiliyken ortaya dokunmak çubukları açmaz.
+  bool _selectionActive = false;
 
   /// Bölüme atlamadan önceki sayfa; birkaç saniye "Önceki konuma dön"
   /// düğmesi gösterilir.
@@ -178,6 +185,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
     final numbers = ref.watch(pageNumbersProvider(widget.bookId));
     final chapters = ref.watch(chaptersProvider(widget.bookId));
+    final highlights =
+        ref.watch(highlightsProvider(widget.bookId)).value ?? const [];
+    final refs = [
+      for (final h in highlights)
+        HighlightRef(
+          id: h.id,
+          pageId: h.pageId,
+          content: h.content,
+          start: h.start,
+        ),
+    ];
+    final colorById = {for (final h in highlights) h.id: h.color};
     final paged = settings.readerMode == ReaderMode.paged;
     final built = buildReaderPages(pages);
     final readerPages = paged ? built : mergeContinuations(built);
@@ -201,6 +220,24 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       style: style,
       colors: colors,
       showDivider: !paged && i > 0,
+      ranges: findHighlightRanges(
+        pageString(readerPages[i].paragraphs),
+        pages[i].id,
+        i > 0 ? pages[i - 1].id : null,
+        refs,
+      ),
+      colorOf: (id) => colorById[id] ?? 0,
+      onHighlight: (r) => _db.addHighlight(
+        HighlightsCompanion.insert(
+          bookId: widget.bookId,
+          pageId: pages[i].id,
+          content: r.content,
+          start: Value(r.start),
+          color: Value(r.color),
+        ),
+      ),
+      onTapHighlight: (id) => showHighlightActions(context, id),
+      onSelectionActive: (active) => _selectionActive = active,
       onEntry: (number) {
         final target = pages.indexWhere((p) => numbers[p.id]?.number == number);
         if (target >= 0) goTo(target);
@@ -324,6 +361,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   : _scaffoldKey.currentState?.openEndDrawer(),
               onBookmarks: () =>
                   showBookmarksSheet(context, widget.bookId, goTo),
+              onHighlights: () =>
+                  showHighlightsSheet(context, widget.bookId, (pageId) {
+                    final i = pages.indexWhere((p) => p.id == pageId);
+                    if (i >= 0) goTo(i);
+                  }),
               onAppearance: () => showAppearanceSheet(context),
             ),
           ],
@@ -343,6 +385,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// Sayfa sayfa modunda kenarlara dokunmak sayfa çevirir; ortaya
   /// dokunmak çubukları açıp kapatır.
   void _onTap(TapUpDetails d, BuildContext context, bool paged) {
+    // Seçim varken dokunmak yalnızca seçimi kaldırır.
+    if (_selectionActive) return;
     final width = MediaQuery.sizeOf(context).width;
     if (paged && !_controls) {
       if (d.globalPosition.dx < width * 0.22) return goTo(_current.value - 1);
@@ -359,6 +403,11 @@ class _PageBody extends StatelessWidget {
     required this.style,
     required this.colors,
     required this.showDivider,
+    required this.ranges,
+    required this.colorOf,
+    required this.onHighlight,
+    required this.onTapHighlight,
+    required this.onSelectionActive,
     required this.onEntry,
   });
 
@@ -367,6 +416,11 @@ class _PageBody extends StatelessWidget {
   final TextStyle style;
   final ReaderColors colors;
   final bool showDivider;
+  final List<HighlightRange> ranges;
+  final int Function(int id) colorOf;
+  final ValueChanged<HighlightRequest> onHighlight;
+  final ValueChanged<int> onTapHighlight;
+  final ValueChanged<bool> onSelectionActive;
 
   /// İçindekiler satırına dokununca o sayfa numarasına gider.
   final ValueChanged<int> onEntry;
@@ -427,10 +481,20 @@ class _PageBody extends StatelessWidget {
               color: colors.muted,
             ),
           ),
-        for (final p in page.paragraphs)
+        if (page.paragraphs.isNotEmpty)
           Padding(
             padding: EdgeInsets.only(bottom: gap),
-            child: Text(p, style: style),
+            child: PageTextView(
+              paragraphs: page.paragraphs,
+              style: style,
+              paragraphGap: gap,
+              ranges: ranges,
+              colorOf: colorOf,
+              dark: colors.isDark,
+              onHighlight: onHighlight,
+              onTapHighlight: onTapHighlight,
+              onSelectionActive: onSelectionActive,
+            ),
           ),
       ],
     );
@@ -518,6 +582,7 @@ class _BottomBar extends StatelessWidget {
     required this.onGoTo,
     required this.onContents,
     required this.onBookmarks,
+    required this.onHighlights,
     required this.onAppearance,
   });
 
@@ -530,6 +595,7 @@ class _BottomBar extends StatelessWidget {
   final ValueChanged<int> onGoTo;
   final VoidCallback onContents;
   final VoidCallback onBookmarks;
+  final VoidCallback onHighlights;
   final VoidCallback onAppearance;
 
   @override
@@ -595,6 +661,12 @@ class _BottomBar extends StatelessWidget {
                         color: colors.text,
                         onPressed: onBookmarks,
                         icon: const Icon(Icons.bookmarks_outlined),
+                      ),
+                      IconButton(
+                        tooltip: l10n.tabHighlights,
+                        color: colors.text,
+                        onPressed: onHighlights,
+                        icon: const Icon(Icons.border_color_outlined),
                       ),
                       IconButton(
                         tooltip: l10n.appearance,

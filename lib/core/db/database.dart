@@ -76,6 +76,24 @@ class Bookmarks extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+/// Vurgu. Konum metinle tutulur: [content] sayfa metninde aranır,
+/// [start] aynı metin birden çok geçerse en yakınını seçmek için ipucudur.
+/// Böylece metin düzeltilse ya da sayfa yeniden okunsa da vurgu kaybolmaz.
+class Highlights extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get bookId =>
+      integer().references(Books, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pageId =>
+      integer().references(Pages, #id, onDelete: KeyAction.cascade)();
+  TextColumn get content => text()();
+  IntColumn get start => integer().withDefault(const Constant(0))();
+
+  /// Renk sırası (bkz. highlightColors).
+  IntColumn get color => integer().withDefault(const Constant(0))();
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 class Settings extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();
@@ -84,13 +102,13 @@ class Settings extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [Books, Pages, Bookmarks, Settings])
+@DriftDatabase(tables: [Books, Pages, Bookmarks, Highlights, Settings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'bookworm'));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -113,6 +131,7 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 5) await m.addColumn(pages, pages.isToc);
       if (from < 6) await m.createTable(bookmarks);
+      if (from < 7) await m.createTable(highlights);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -172,6 +191,26 @@ class AppDatabase extends _$AppDatabase {
           note: Value(note == null || note.trim().isEmpty ? null : note.trim()),
         ),
       );
+
+  // --- Vurgular ---
+
+  Stream<List<Highlight>> watchHighlights(int bookId) =>
+      (select(highlights)
+            ..where((h) => h.bookId.equals(bookId))
+            ..orderBy([(h) => OrderingTerm.asc(h.createdAt)]))
+          .watch();
+
+  Stream<Highlight?> watchHighlight(int id) =>
+      (select(highlights)..where((h) => h.id.equals(id))).watchSingleOrNull();
+
+  Future<int> addHighlight(HighlightsCompanion entry) =>
+      into(highlights).insert(entry);
+
+  Future<void> updateHighlight(int id, HighlightsCompanion changes) =>
+      (update(highlights)..where((h) => h.id.equals(id))).write(changes);
+
+  Future<void> deleteHighlight(int id) =>
+      (delete(highlights)..where((h) => h.id.equals(id))).go();
 
   Future<void> deleteBook(int id) =>
       (delete(books)..where((b) => b.id.equals(id))).go();
