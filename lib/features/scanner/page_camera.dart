@@ -1,0 +1,329 @@
+import 'dart:async';
+
+import 'package:camera/camera.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/ocr/vision_ocr.dart';
+import '../../l10n/app_localizations.dart';
+
+/// Canlı kamera; sayfa ya da kapak kenarlarını bulup yeşil çerçeveyle
+/// gösterir. Kenarlar bir süre sabit kalınca kendiliğinden çeker (tuş da
+/// var). Çekilen fotoğraf perspektifi düzeltilmiş olarak döner; kenar
+/// bulunamazsa orijinal fotoğraf döner.
+class PageCamera extends StatefulWidget {
+  const PageCamera({
+    super.key,
+    required this.onCaptured,
+    this.autoCapture = true,
+    this.hint,
+  });
+
+  final ValueChanged<String> onCaptured;
+  final bool autoCapture;
+  final String? hint;
+
+  @override
+  State<PageCamera> createState() => _PageCameraState();
+}
+
+class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
+  /// Kenar arama sıklığı.
+  static const _detectGap = Duration(milliseconds: 300);
+
+  /// Köşeler bu kadar art arda (yaklaşık 0,9 sn) yerinde kalınca çekilir.
+  static const _stableFramesNeeded = 3;
+
+  /// Köşelerin "yerinde" sayılması için en çok kayma (görüntünün oranı).
+  static const _maxDrift = 0.02;
+
+  CameraController? _controller;
+  String? _error;
+  bool _busy = false;
+  bool _capturing = false;
+  DateTime _lastDetect = DateTime.fromMillisecondsSinceEpoch(0);
+  List<Offset>? _corners;
+  int _stableFrames = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _init();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final controller = _controller;
+    if (controller == null) return;
+    if (state == AppLifecycleState.inactive) {
+      _controller = null;
+      controller.dispose();
+    } else if (state == AppLifecycleState.resumed) {
+      _init();
+    }
+  }
+
+  Future<void> _init() async {
+    try {
+      final cameras = await availableCameras();
+      final back = cameras.firstWhere(
+        (c) => c.lensDirection == CameraLensDirection.back,
+        orElse: () => cameras.first,
+      );
+      final controller = CameraController(
+        back,
+        ResolutionPreset.veryHigh,
+        enableAudio: false,
+        imageFormatGroup: ImageFormatGroup.bgra8888,
+      );
+      await controller.initialize();
+      await controller.startImageStream(_onFrame);
+      if (!mounted) {
+        await controller.dispose();
+        return;
+      }
+      setState(() {
+        _controller = controller;
+        _error = null;
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    }
+  }
+
+  Future<void> _onFrame(CameraImage image) async {
+    if (_busy || _capturing) return;
+    final now = DateTime.now();
+    if (now.difference(_lastDetect) < _detectGap) return;
+    _busy = true;
+    _lastDetect = now;
+    try {
+      final plane = image.planes.first;
+      final corners = await DocumentDetector.detectInFrame(
+        bytes: plane.bytes,
+        width: image.width,
+        height: image.height,
+        bytesPerRow: plane.bytesPerRow,
+      );
+      if (!mounted) return;
+      final stable =
+          corners != null &&
+          _corners != null &&
+          _maxCornerDrift(corners, _corners!) < _maxDrift;
+      setState(() {
+        _stableFrames = stable ? _stableFrames + 1 : 0;
+        _corners = corners;
+      });
+      if (widget.autoCapture && _stableFrames >= _stableFramesNeeded) {
+        unawaited(_capture());
+      }
+    } catch (e) {
+      debugPrint('Kenar bulma hatası: $e');
+    } finally {
+      _busy = false;
+    }
+  }
+
+  static double _maxCornerDrift(List<Offset> a, List<Offset> b) {
+    var max = 0.0;
+    for (var i = 0; i < a.length && i < b.length; i++) {
+      final d = (a[i] - b[i]).distance;
+      if (d > max) max = d;
+    }
+    return max;
+  }
+
+  Future<void> _capture() async {
+    final controller = _controller;
+    if (controller == null || _capturing) return;
+    setState(() => _capturing = true);
+    HapticFeedback.mediumImpact();
+    try {
+      final file = await controller.takePicture();
+      String path = file.path;
+      try {
+        final corrected = await DocumentDetector.correctFile(file.path);
+        path = corrected.path ?? file.path;
+      } catch (e) {
+        debugPrint('Düzeltme hatası: $e');
+      }
+      if (mounted) widget.onCaptured(path);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context).captureFailed('$e')),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _capturing = false;
+          _stableFrames = 0;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final controller = _controller;
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(l10n.cameraError(_error!), textAlign: TextAlign.center),
+        ),
+      );
+    }
+    if (controller == null) {
+      return const ColoredBox(
+        color: Colors.black,
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    return ColoredBox(
+      color: Colors.black,
+      child: Column(
+        children: [
+          Expanded(
+            child: ClipRect(
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: controller.value.previewSize?.height ?? 1,
+                  height: controller.value.previewSize?.width ?? 1,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CameraPreview(controller),
+                      if (_corners != null)
+                        IgnorePointer(
+                          child: CustomPaint(painter: _QuadPainter(_corners!)),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Column(
+              children: [
+                Text(
+                  _corners == null
+                      ? (widget.hint ?? l10n.pointAtPage)
+                      : (widget.autoCapture
+                            ? l10n.holdStill
+                            : l10n.pageDetected),
+                  style: const TextStyle(color: Colors.white),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                _ShutterButton(busy: _capturing, onPressed: _capture),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ShutterButton extends StatelessWidget {
+  const _ShutterButton({required this.busy, required this.onPressed});
+
+  final bool busy;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: AppLocalizations.of(context).takePhoto,
+      child: GestureDetector(
+        onTap: busy ? null : onPressed,
+        child: Container(
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 4),
+          ),
+          padding: const EdgeInsets.all(4),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: busy ? Colors.white38 : Colors.white,
+            ),
+            child: busy
+                ? const Padding(
+                    padding: EdgeInsets.all(18),
+                    child: CircularProgressIndicator(strokeWidth: 3),
+                  )
+                : null,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuadPainter extends CustomPainter {
+  _QuadPainter(this.corners);
+
+  final List<Offset> corners;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (corners.length != 4) return;
+    final path = Path()
+      ..addPolygon([
+        for (final c in corners) Offset(c.dx * size.width, c.dy * size.height),
+      ], true);
+    canvas.drawPath(path, Paint()..color = const Color(0x335DCAA5));
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..strokeJoin = StrokeJoin.round
+        ..color = const Color(0xFF5DCAA5),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_QuadPainter old) => old.corners != corners;
+}
+
+/// Tek bir fotoğraf çekip yolunu geri döndüren tam ekran sayfa
+/// (ör. sonradan arka kapak eklemek için).
+class CaptureImageScreen extends StatelessWidget {
+  const CaptureImageScreen({super.key, required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        title: Text(title),
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+      ),
+      body: PageCamera(onCaptured: (path) => Navigator.pop(context, path)),
+    );
+  }
+}

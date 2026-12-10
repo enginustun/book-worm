@@ -214,6 +214,444 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Sayfa kenarları bulunamadı, orijinal fotoğraf okundu.'**
   String get pageNotCorrected;
+
+  /// No description provided for @navLibrary.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitaplık'**
+  String get navLibrary;
+
+  /// No description provided for @navCards.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kartlar'**
+  String get navCards;
+
+  /// No description provided for @navSettings.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ayarlar'**
+  String get navSettings;
+
+  /// No description provided for @addBook.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitap ekle'**
+  String get addBook;
+
+  /// No description provided for @addBookConfirm.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitabı ekle'**
+  String get addBookConfirm;
+
+  /// No description provided for @libraryEmptyTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitaplığın boş'**
+  String get libraryEmptyTitle;
+
+  /// No description provided for @libraryEmptyMessage.
+  ///
+  /// In tr, this message translates to:
+  /// **'İlk kitabını eklemek için + düğmesine dokun.'**
+  String get libraryEmptyMessage;
+
+  /// No description provided for @cardsEmptyTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz kartın yok'**
+  String get cardsEmptyTitle;
+
+  /// No description provided for @cardsEmptyMessage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okurken bilmediğin kelimeleri kartlara eklediğinde burada çalışabileceksin.'**
+  String get cardsEmptyMessage;
+
+  /// No description provided for @showAsList.
+  ///
+  /// In tr, this message translates to:
+  /// **'Liste olarak göster'**
+  String get showAsList;
+
+  /// No description provided for @showAsGrid.
+  ///
+  /// In tr, this message translates to:
+  /// **'Izgara olarak göster'**
+  String get showAsGrid;
+
+  /// No description provided for @scanStatusNone.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz taranmadı'**
+  String get scanStatusNone;
+
+  /// No description provided for @scanStatusScanning.
+  ///
+  /// In tr, this message translates to:
+  /// **'Taranıyor'**
+  String get scanStatusScanning;
+
+  /// No description provided for @scanStatusDone.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tarama tamamlandı'**
+  String get scanStatusDone;
+
+  /// No description provided for @neverRead.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz okunmadı'**
+  String get neverRead;
+
+  /// No description provided for @justNow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Az önce'**
+  String get justNow;
+
+  /// No description provided for @minutesAgo.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} dk önce'**
+  String minutesAgo(int count);
+
+  /// No description provided for @hoursAgo.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} saat önce'**
+  String hoursAgo(int count);
+
+  /// No description provided for @daysAgo.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} gün önce'**
+  String daysAgo(int count);
+
+  /// No description provided for @editBook.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzenle'**
+  String get editBook;
+
+  /// No description provided for @deleteBook.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitabı sil'**
+  String get deleteBook;
+
+  /// No description provided for @scanPages.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa tara'**
+  String get scanPages;
+
+  /// No description provided for @comingSoon.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu özellik sonraki aşamada gelecek.'**
+  String get comingSoon;
+
+  /// No description provided for @deleteBookTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitap silinsin mi?'**
+  String get deleteBookTitle;
+
+  /// No description provided for @deleteBookMessage.
+  ///
+  /// In tr, this message translates to:
+  /// **'\"{title}\" ve kapak fotoğrafları silinecek. Bu işlem geri alınamaz.'**
+  String deleteBookMessage(String title);
+
+  /// No description provided for @cancel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Vazgeç'**
+  String get cancel;
+
+  /// No description provided for @delete.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sil'**
+  String get delete;
+
+  /// No description provided for @save.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydet'**
+  String get save;
+
+  /// No description provided for @bookTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başlık'**
+  String get bookTitle;
+
+  /// No description provided for @bookAuthor.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yazar'**
+  String get bookAuthor;
+
+  /// No description provided for @bookLanguage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitap dili'**
+  String get bookLanguage;
+
+  /// No description provided for @titleRequired.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başlık gerekli'**
+  String get titleRequired;
+
+  /// No description provided for @totalPagesOptional.
+  ///
+  /// In tr, this message translates to:
+  /// **'Toplam sayfa (isteğe bağlı)'**
+  String get totalPagesOptional;
+
+  /// No description provided for @totalPagesHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitabın basılı sayfa sayısı; tarama ilerlemesini göstermek için.'**
+  String get totalPagesHelp;
+
+  /// No description provided for @totalPagesValue.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sayfa'**
+  String totalPagesValue(int count);
+
+  /// No description provided for @stepFrontCover.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ön kapak'**
+  String get stepFrontCover;
+
+  /// No description provided for @stepBackCover.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arka kapak'**
+  String get stepBackCover;
+
+  /// No description provided for @stepInfo.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitap bilgileri'**
+  String get stepInfo;
+
+  /// No description provided for @skip.
+  ///
+  /// In tr, this message translates to:
+  /// **'Atla'**
+  String get skip;
+
+  /// No description provided for @retake.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tekrar çek'**
+  String get retake;
+
+  /// No description provided for @continueLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Devam'**
+  String get continueLabel;
+
+  /// No description provided for @pointAtFrontCover.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kameranı kitabın ön kapağına tut.'**
+  String get pointAtFrontCover;
+
+  /// No description provided for @pointAtBackCover.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arka kapağı çekmek istersen kameraya tut, istemezsen Atla.'**
+  String get pointAtBackCover;
+
+  /// No description provided for @pointAtPage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kamerayı sayfaya tut.'**
+  String get pointAtPage;
+
+  /// No description provided for @holdStill.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sabit tut, otomatik çekiliyor…'**
+  String get holdStill;
+
+  /// No description provided for @pageDetected.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kenarlar bulundu.'**
+  String get pageDetected;
+
+  /// No description provided for @readingCover.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapaktaki yazılar okunuyor…'**
+  String get readingCover;
+
+  /// No description provided for @suggestionHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başlık ve yazar kapaktan önerildi, gerekirse düzelt.'**
+  String get suggestionHint;
+
+  /// No description provided for @bookNotFound.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitap bulunamadı.'**
+  String get bookNotFound;
+
+  /// No description provided for @addBackCover.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arka kapak ekle'**
+  String get addBackCover;
+
+  /// No description provided for @retakeBackCover.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arka kapağı yeniden çek'**
+  String get retakeBackCover;
+
+  /// No description provided for @tabPages.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfalar'**
+  String get tabPages;
+
+  /// No description provided for @tabContents.
+  ///
+  /// In tr, this message translates to:
+  /// **'İçindekiler'**
+  String get tabContents;
+
+  /// No description provided for @tabHighlights.
+  ///
+  /// In tr, this message translates to:
+  /// **'Vurgular'**
+  String get tabHighlights;
+
+  /// No description provided for @pagesEmptyTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz sayfa yok'**
+  String get pagesEmptyTitle;
+
+  /// No description provided for @pagesEmptyMessage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa tarama sonraki aşamada gelecek.'**
+  String get pagesEmptyMessage;
+
+  /// No description provided for @contentsEmptyTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'İçindekiler yok'**
+  String get contentsEmptyTitle;
+
+  /// No description provided for @contentsEmptyMessage.
+  ///
+  /// In tr, this message translates to:
+  /// **'İçindekiler taranınca ya da sayfalardan çıkarılınca burada görünecek.'**
+  String get contentsEmptyMessage;
+
+  /// No description provided for @highlightsEmptyTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Vurgu yok'**
+  String get highlightsEmptyTitle;
+
+  /// No description provided for @highlightsEmptyMessage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okurken vurguladığın yerler ve alıntılar burada toplanacak.'**
+  String get highlightsEmptyMessage;
+
+  /// No description provided for @startReading.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okumaya başla'**
+  String get startReading;
+
+  /// No description provided for @continueReading.
+  ///
+  /// In tr, this message translates to:
+  /// **'Devam et'**
+  String get continueReading;
+
+  /// No description provided for @languageSection.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dil'**
+  String get languageSection;
+
+  /// No description provided for @uiLanguage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arayüz dili'**
+  String get uiLanguage;
+
+  /// No description provided for @systemLanguage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Telefonun dili'**
+  String get systemLanguage;
+
+  /// No description provided for @defaultBookLanguage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Varsayılan kitap dili'**
+  String get defaultBookLanguage;
+
+  /// No description provided for @targetLanguage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedef dil'**
+  String get targetLanguage;
+
+  /// No description provided for @targetLanguageHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'anlam ve çeviriler'**
+  String get targetLanguageHelp;
+
+  /// No description provided for @developerSection.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geliştirici'**
+  String get developerSection;
+
+  /// No description provided for @ocrDemo.
+  ///
+  /// In tr, this message translates to:
+  /// **'OCR denemesi'**
+  String get ocrDemo;
+
+  /// No description provided for @ocrDemoHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Canlı metin tanıma ve sayfa bulma testi'**
+  String get ocrDemoHelp;
+
+  /// No description provided for @licenses.
+  ///
+  /// In tr, this message translates to:
+  /// **'Lisanslar'**
+  String get licenses;
+
+  /// No description provided for @swapTitleAuthor.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başlık ↔ yazar'**
+  String get swapTitleAuthor;
 }
 
 class _AppLocalizationsDelegate

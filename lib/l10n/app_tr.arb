@@ -88,5 +88,113 @@
         "type": "int"
       }
     }
-  }
+  },
+  "navLibrary": "Kitaplık",
+  "navCards": "Kartlar",
+  "navSettings": "Ayarlar",
+  "addBook": "Kitap ekle",
+  "addBookConfirm": "Kitabı ekle",
+  "libraryEmptyTitle": "Kitaplığın boş",
+  "libraryEmptyMessage": "İlk kitabını eklemek için + düğmesine dokun.",
+  "cardsEmptyTitle": "Henüz kartın yok",
+  "cardsEmptyMessage": "Okurken bilmediğin kelimeleri kartlara eklediğinde burada çalışabileceksin.",
+  "showAsList": "Liste olarak göster",
+  "showAsGrid": "Izgara olarak göster",
+  "scanStatusNone": "Henüz taranmadı",
+  "scanStatusScanning": "Taranıyor",
+  "scanStatusDone": "Tarama tamamlandı",
+  "neverRead": "Henüz okunmadı",
+  "justNow": "Az önce",
+  "minutesAgo": "{count} dk önce",
+  "hoursAgo": "{count} saat önce",
+  "daysAgo": "{count} gün önce",
+  "editBook": "Düzenle",
+  "deleteBook": "Kitabı sil",
+  "scanPages": "Sayfa tara",
+  "comingSoon": "Bu özellik sonraki aşamada gelecek.",
+  "deleteBookTitle": "Kitap silinsin mi?",
+  "deleteBookMessage": "\"{title}\" ve kapak fotoğrafları silinecek. Bu işlem geri alınamaz.",
+  "cancel": "Vazgeç",
+  "delete": "Sil",
+  "save": "Kaydet",
+  "bookTitle": "Başlık",
+  "bookAuthor": "Yazar",
+  "bookLanguage": "Kitap dili",
+  "titleRequired": "Başlık gerekli",
+  "totalPagesOptional": "Toplam sayfa (isteğe bağlı)",
+  "totalPagesHelp": "Kitabın basılı sayfa sayısı; tarama ilerlemesini göstermek için.",
+  "totalPagesValue": "{count} sayfa",
+  "stepFrontCover": "Ön kapak",
+  "stepBackCover": "Arka kapak",
+  "stepInfo": "Kitap bilgileri",
+  "skip": "Atla",
+  "retake": "Tekrar çek",
+  "continueLabel": "Devam",
+  "pointAtFrontCover": "Kameranı kitabın ön kapağına tut.",
+  "pointAtBackCover": "Arka kapağı çekmek istersen kameraya tut, istemezsen Atla.",
+  "pointAtPage": "Kamerayı sayfaya tut.",
+  "holdStill": "Sabit tut, otomatik çekiliyor…",
+  "pageDetected": "Kenarlar bulundu.",
+  "readingCover": "Kapaktaki yazılar okunuyor…",
+  "suggestionHint": "Başlık ve yazar kapaktan önerildi, gerekirse düzelt.",
+  "bookNotFound": "Kitap bulunamadı.",
+  "addBackCover": "Arka kapak ekle",
+  "retakeBackCover": "Arka kapağı yeniden çek",
+  "tabPages": "Sayfalar",
+  "tabContents": "İçindekiler",
+  "tabHighlights": "Vurgular",
+  "pagesEmptyTitle": "Henüz sayfa yok",
+  "pagesEmptyMessage": "Sayfa tarama sonraki aşamada gelecek.",
+  "contentsEmptyTitle": "İçindekiler yok",
+  "contentsEmptyMessage": "İçindekiler taranınca ya da sayfalardan çıkarılınca burada görünecek.",
+  "highlightsEmptyTitle": "Vurgu yok",
+  "highlightsEmptyMessage": "Okurken vurguladığın yerler ve alıntılar burada toplanacak.",
+  "startReading": "Okumaya başla",
+  "continueReading": "Devam et",
+  "languageSection": "Dil",
+  "uiLanguage": "Arayüz dili",
+  "systemLanguage": "Telefonun dili",
+  "defaultBookLanguage": "Varsayılan kitap dili",
+  "targetLanguage": "Hedef dil",
+  "targetLanguageHelp": "anlam ve çeviriler",
+  "developerSection": "Geliştirici",
+  "ocrDemo": "OCR denemesi",
+  "ocrDemoHelp": "Canlı metin tanıma ve sayfa bulma testi",
+  "licenses": "Lisanslar",
+  "@minutesAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@hoursAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@daysAgo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@deleteBookMessage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@totalPagesValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "swapTitleAuthor": "Başlık ↔ yazar"
 }

@@ -87,4 +87,240 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get pageNotCorrected =>
       'Sayfa kenarları bulunamadı, orijinal fotoğraf okundu.';
+
+  @override
+  String get navLibrary => 'Kitaplık';
+
+  @override
+  String get navCards => 'Kartlar';
+
+  @override
+  String get navSettings => 'Ayarlar';
+
+  @override
+  String get addBook => 'Kitap ekle';
+
+  @override
+  String get addBookConfirm => 'Kitabı ekle';
+
+  @override
+  String get libraryEmptyTitle => 'Kitaplığın boş';
+
+  @override
+  String get libraryEmptyMessage =>
+      'İlk kitabını eklemek için + düğmesine dokun.';
+
+  @override
+  String get cardsEmptyTitle => 'Henüz kartın yok';
+
+  @override
+  String get cardsEmptyMessage =>
+      'Okurken bilmediğin kelimeleri kartlara eklediğinde burada çalışabileceksin.';
+
+  @override
+  String get showAsList => 'Liste olarak göster';
+
+  @override
+  String get showAsGrid => 'Izgara olarak göster';
+
+  @override
+  String get scanStatusNone => 'Henüz taranmadı';
+
+  @override
+  String get scanStatusScanning => 'Taranıyor';
+
+  @override
+  String get scanStatusDone => 'Tarama tamamlandı';
+
+  @override
+  String get neverRead => 'Henüz okunmadı';
+
+  @override
+  String get justNow => 'Az önce';
+
+  @override
+  String minutesAgo(int count) {
+    return '$count dk önce';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    return '$count saat önce';
+  }
+
+  @override
+  String daysAgo(int count) {
+    return '$count gün önce';
+  }
+
+  @override
+  String get editBook => 'Düzenle';
+
+  @override
+  String get deleteBook => 'Kitabı sil';
+
+  @override
+  String get scanPages => 'Sayfa tara';
+
+  @override
+  String get comingSoon => 'Bu özellik sonraki aşamada gelecek.';
+
+  @override
+  String get deleteBookTitle => 'Kitap silinsin mi?';
+
+  @override
+  String deleteBookMessage(String title) {
+    return '\"$title\" ve kapak fotoğrafları silinecek. Bu işlem geri alınamaz.';
+  }
+
+  @override
+  String get cancel => 'Vazgeç';
+
+  @override
+  String get delete => 'Sil';
+
+  @override
+  String get save => 'Kaydet';
+
+  @override
+  String get bookTitle => 'Başlık';
+
+  @override
+  String get bookAuthor => 'Yazar';
+
+  @override
+  String get bookLanguage => 'Kitap dili';
+
+  @override
+  String get titleRequired => 'Başlık gerekli';
+
+  @override
+  String get totalPagesOptional => 'Toplam sayfa (isteğe bağlı)';
+
+  @override
+  String get totalPagesHelp =>
+      'Kitabın basılı sayfa sayısı; tarama ilerlemesini göstermek için.';
+
+  @override
+  String totalPagesValue(int count) {
+    return '$count sayfa';
+  }
+
+  @override
+  String get stepFrontCover => 'Ön kapak';
+
+  @override
+  String get stepBackCover => 'Arka kapak';
+
+  @override
+  String get stepInfo => 'Kitap bilgileri';
+
+  @override
+  String get skip => 'Atla';
+
+  @override
+  String get retake => 'Tekrar çek';
+
+  @override
+  String get continueLabel => 'Devam';
+
+  @override
+  String get pointAtFrontCover => 'Kameranı kitabın ön kapağına tut.';
+
+  @override
+  String get pointAtBackCover =>
+      'Arka kapağı çekmek istersen kameraya tut, istemezsen Atla.';
+
+  @override
+  String get pointAtPage => 'Kamerayı sayfaya tut.';
+
+  @override
+  String get holdStill => 'Sabit tut, otomatik çekiliyor…';
+
+  @override
+  String get pageDetected => 'Kenarlar bulundu.';
+
+  @override
+  String get readingCover => 'Kapaktaki yazılar okunuyor…';
+
+  @override
+  String get suggestionHint =>
+      'Başlık ve yazar kapaktan önerildi, gerekirse düzelt.';
+
+  @override
+  String get bookNotFound => 'Kitap bulunamadı.';
+
+  @override
+  String get addBackCover => 'Arka kapak ekle';
+
+  @override
+  String get retakeBackCover => 'Arka kapağı yeniden çek';
+
+  @override
+  String get tabPages => 'Sayfalar';
+
+  @override
+  String get tabContents => 'İçindekiler';
+
+  @override
+  String get tabHighlights => 'Vurgular';
+
+  @override
+  String get pagesEmptyTitle => 'Henüz sayfa yok';
+
+  @override
+  String get pagesEmptyMessage => 'Sayfa tarama sonraki aşamada gelecek.';
+
+  @override
+  String get contentsEmptyTitle => 'İçindekiler yok';
+
+  @override
+  String get contentsEmptyMessage =>
+      'İçindekiler taranınca ya da sayfalardan çıkarılınca burada görünecek.';
+
+  @override
+  String get highlightsEmptyTitle => 'Vurgu yok';
+
+  @override
+  String get highlightsEmptyMessage =>
+      'Okurken vurguladığın yerler ve alıntılar burada toplanacak.';
+
+  @override
+  String get startReading => 'Okumaya başla';
+
+  @override
+  String get continueReading => 'Devam et';
+
+  @override
+  String get languageSection => 'Dil';
+
+  @override
+  String get uiLanguage => 'Arayüz dili';
+
+  @override
+  String get systemLanguage => 'Telefonun dili';
+
+  @override
+  String get defaultBookLanguage => 'Varsayılan kitap dili';
+
+  @override
+  String get targetLanguage => 'Hedef dil';
+
+  @override
+  String get targetLanguageHelp => 'anlam ve çeviriler';
+
+  @override
+  String get developerSection => 'Geliştirici';
+
+  @override
+  String get ocrDemo => 'OCR denemesi';
+
+  @override
+  String get ocrDemoHelp => 'Canlı metin tanıma ve sayfa bulma testi';
+
+  @override
+  String get licenses => 'Lisanslar';
+
+  @override
+  String get swapTitleAuthor => 'Başlık ↔ yazar';
 }

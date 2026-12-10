@@ -1,12 +1,80 @@
+import 'package:bookworm/app/app.dart';
+import 'package:bookworm/core/db/database.dart';
+import 'package:bookworm/core/files/app_files.dart';
+import 'package:bookworm/core/providers.dart';
+import 'package:bookworm/core/settings/app_settings.dart';
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:bookworm/app/app.dart';
-
 void main() {
-  testWidgets('Uygulama açılır', (tester) async {
-    await tester.pumpWidget(const BookWormApp());
-    await tester.pump();
-    expect(find.byType(Scaffold), findsOneWidget);
+  late AppDatabase db;
+
+  setUp(
+    () => db = AppDatabase(
+      DatabaseConnection(
+        NativeDatabase.memory(),
+        closeStreamsSynchronously: true,
+      ),
+    ),
+  );
+
+  /// Drift gerçek zamanlı çalışır; sahte saatte beklemek yerine kısa bir
+  /// gerçek bekleme yapıp sonra kareleri çiziyoruz.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 5; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  /// Telefon boyutunda ekran (iPhone 15 benzeri).
+  void phoneSize(WidgetTester tester) {
+    tester.view.physicalSize = const Size(1179, 2556);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+  }
+
+  Widget app() => ProviderScope(
+    overrides: [
+      databaseProvider.overrideWithValue(db),
+      appFilesProvider.overrideWithValue(AppFiles.at('/tmp')),
+      initialSettingsProvider.overrideWithValue(
+        const AppSettings(uiLanguage: 'tr'),
+      ),
+    ],
+    child: const BookWormApp(),
+  );
+
+  testWidgets('boş kitaplık mesajı ve alt menü görünür', (tester) async {
+    phoneSize(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    expect(find.text('Kitaplığın boş'), findsOneWidget);
+    expect(find.text('Kartlar'), findsOneWidget);
+    expect(find.text('Ayarlar'), findsWidgets);
+  });
+
+  testWidgets('eklenen kitap listede görünür ve detayı açılır', (tester) async {
+    await tester.runAsync(
+      () => db.addBook(
+        BooksCompanion.insert(
+          title: 'I, Robot',
+          author: const Value('Isaac Asimov'),
+        ),
+      ),
+    );
+    phoneSize(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    expect(find.text('I, Robot'), findsWidgets);
+    await tester.tap(find.text('Isaac Asimov').first);
+    await settle(tester);
+    expect(find.text('English'), findsOneWidget); // varsayılan kitap dili
+    expect(find.text('Henüz sayfa yok'), findsOneWidget);
   });
 }

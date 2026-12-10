@@ -1,0 +1,279 @@
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/db/database.dart';
+import '../../core/languages/languages.dart';
+import '../../core/providers.dart';
+import '../../l10n/app_localizations.dart';
+import '../../widgets/book_cover.dart';
+import '../../widgets/empty_state.dart';
+import '../scanner/page_camera.dart';
+import 'book_actions.dart';
+
+class BookDetailScreen extends ConsumerWidget {
+  const BookDetailScreen({super.key, required this.bookId});
+
+  final int bookId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final book = ref.watch(bookProvider(bookId));
+    return book.when(
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      error: (e, _) => Scaffold(body: Center(child: Text('$e'))),
+      data: (book) {
+        if (book == null) {
+          return Scaffold(
+            appBar: AppBar(),
+            body: Center(child: Text(l10n.bookNotFound)),
+          );
+        }
+        return DefaultTabController(
+          length: 3,
+          child: Scaffold(
+            appBar: AppBar(
+              actions: [
+                IconButton(
+                  tooltip: l10n.editBook,
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: () => showEditBookSheet(context, book),
+                ),
+                PopupMenuButton<String>(
+                  onSelected: (v) {
+                    if (v == 'delete') confirmDeleteBook(context, book);
+                    if (v == 'back') _addBackCover(context, ref, book);
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'back',
+                      child: Text(
+                        book.backCoverPath == null
+                            ? l10n.addBackCover
+                            : l10n.retakeBackCover,
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'delete',
+                      child: Text(l10n.deleteBook),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            body: NestedScrollView(
+              headerSliverBuilder: (context, _) => [
+                SliverToBoxAdapter(child: _Header(book: book)),
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _TabBarDelegate(
+                    TabBar(
+                      tabs: [
+                        Tab(text: l10n.tabPages),
+                        Tab(text: l10n.tabContents),
+                        Tab(text: l10n.tabHighlights),
+                      ],
+                    ),
+                    Theme.of(context).colorScheme.surface,
+                  ),
+                ),
+              ],
+              body: TabBarView(
+                children: [
+                  EmptyState(
+                    icon: Icons.document_scanner_outlined,
+                    title: l10n.pagesEmptyTitle,
+                    message: l10n.pagesEmptyMessage,
+                  ),
+                  EmptyState(
+                    icon: Icons.list_alt,
+                    title: l10n.contentsEmptyTitle,
+                    message: l10n.contentsEmptyMessage,
+                  ),
+                  EmptyState(
+                    icon: Icons.format_quote_outlined,
+                    title: l10n.highlightsEmptyTitle,
+                    message: l10n.highlightsEmptyMessage,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _addBackCover(
+    BuildContext context,
+    WidgetRef ref,
+    Book book,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final path = await Navigator.of(context, rootNavigator: true).push<String>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => CaptureImageScreen(title: l10n.stepBackCover),
+      ),
+    );
+    if (path == null) return;
+    final files = ref.read(appFilesProvider);
+    final saved = await files.saveBookImage(path, name: 'back');
+    await ref
+        .read(databaseProvider)
+        .updateBook(book.id, BooksCompanion(backCoverPath: Value(saved)));
+    await files.deleteIfExists(book.backCoverPath);
+  }
+}
+
+class _Header extends StatefulWidget {
+  const _Header({required this.book});
+
+  final Book book;
+
+  @override
+  State<_Header> createState() => _HeaderState();
+}
+
+class _HeaderState extends State<_Header> {
+  int _coverIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final book = widget.book;
+    final covers = [
+      book.coverPath,
+      if (book.backCoverPath != null) book.backCoverPath,
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 260,
+            child: PageView.builder(
+              itemCount: covers.length,
+              onPageChanged: (i) => setState(() => _coverIndex = i),
+              itemBuilder: (_, i) => Center(
+                child: AspectRatio(
+                  aspectRatio: 2 / 3,
+                  child: Material(
+                    elevation: 3,
+                    borderRadius: BorderRadius.circular(8),
+                    child: BookCover(path: covers[i], title: book.title),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (covers.length > 1) ...[
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < covers.length; i++)
+                  Container(
+                    width: 8,
+                    height: 8,
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: i == _coverIndex
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.outlineVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 16),
+          Text(
+            book.title,
+            style: theme.textTheme.headlineSmall,
+            textAlign: TextAlign.center,
+          ),
+          if (book.author.isNotEmpty)
+            Text(
+              book.author,
+              style: theme.textTheme.titleMedium,
+              textAlign: TextAlign.center,
+            ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            alignment: WrapAlignment.center,
+            children: [
+              Chip(
+                avatar: const Icon(Icons.translate, size: 18),
+                label: Text(languageByCode(book.language).nativeName),
+              ),
+              if (book.totalPages != null)
+                Chip(label: Text(l10n.totalPagesValue(book.totalPages!))),
+              Chip(
+                label: Text(switch (book.scanStatus) {
+                  ScanStatus.none => l10n.scanStatusNone,
+                  ScanStatus.scanning => l10n.scanStatusScanning,
+                  ScanStatus.done => l10n.scanStatusDone,
+                }),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  // Okuma ekranı Aşama 3'te; önce sayfa taranmalı.
+                  onPressed: book.scanStatus == ScanStatus.none
+                      ? null
+                      : () => showComingSoon(context),
+                  icon: const Icon(Icons.menu_book),
+                  label: Text(
+                    book.lastReadAt == null
+                        ? l10n.startReading
+                        : l10n.continueReading,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => showComingSoon(context),
+                  icon: const Icon(Icons.document_scanner_outlined),
+                  label: Text(l10n.scanPages),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TabBarDelegate extends SliverPersistentHeaderDelegate {
+  _TabBarDelegate(this.tabBar, this.color);
+
+  final TabBar tabBar;
+  final Color color;
+
+  @override
+  double get minExtent => tabBar.preferredSize.height;
+  @override
+  double get maxExtent => tabBar.preferredSize.height;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) => ColoredBox(color: color, child: tabBar);
+
+  @override
+  bool shouldRebuild(_TabBarDelegate old) =>
+      old.tabBar != tabBar || old.color != color;
+}

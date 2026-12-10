@@ -1,29 +1,31 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../features/ocr_demo/ocr_demo_screen.dart';
+import '../core/settings/app_settings.dart';
 import '../l10n/app_localizations.dart';
+import 'router.dart';
 
-class BookWormApp extends StatelessWidget {
+class BookWormApp extends ConsumerWidget {
   const BookWormApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    final uiLanguage = ref.watch(settingsProvider.select((s) => s.uiLanguage));
+    return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      // Arayüz dili şimdilik cihaz dilini izler (tr/en, diğerlerinde tr).
-      // Ayarlar ekranı gelince kullanıcının seçimi buraya `locale` olarak verilecek.
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF3C3489)),
+      ),
+      routerConfig: ref.watch(routerProvider),
+      // 'system' iken cihaz dili izlenir (tr/en, diğerlerinde tr).
+      locale: uiLanguage == 'system' ? null : Locale(uiLanguage),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       localeResolutionCallback: (device, supported) => supported.firstWhere(
         (l) => l.languageCode == device?.languageCode,
         orElse: () => const Locale('tr'),
       ),
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2E7D5B)),
-      ),
-      // Aşama 0: uygulama doğrudan canlı OCR deneme ekranıyla açılır.
-      home: const OcrDemoScreen(),
     );
   }
 }

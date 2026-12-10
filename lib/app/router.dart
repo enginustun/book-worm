@@ -1,0 +1,70 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/add_book/add_book_screen.dart';
+import '../features/book_detail/book_detail_screen.dart';
+import '../features/cards/cards_screen.dart';
+import '../features/library/library_screen.dart';
+import '../features/ocr_demo/ocr_demo_screen.dart';
+import '../features/settings/settings_screen.dart';
+import '../features/shell/home_shell.dart';
+
+final _rootKey = GlobalKey<NavigatorState>();
+
+final routerProvider = Provider<GoRouter>((ref) {
+  return GoRouter(
+    navigatorKey: _rootKey,
+    initialLocation: '/library',
+    routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => HomeShell(shell: shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/library',
+                builder: (context, state) => const LibraryScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'book/:id',
+                    builder: (context, state) => BookDetailScreen(
+                      bookId: int.parse(state.pathParameters['id']!),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/cards',
+                builder: (context, state) => const CardsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/settings',
+                builder: (context, state) => const SettingsScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      // Tam ekran akışlar alt menünün üstünde açılır.
+      GoRoute(
+        path: '/add-book',
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) => const AddBookScreen(),
+      ),
+      GoRoute(
+        path: '/ocr-demo',
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) => const OcrDemoScreen(),
+      ),
+    ],
+  );
+});

@@ -20,7 +20,11 @@ Plan: https://claude.ai/artifact/KecBeF3JeB1ehTLk16PGq8 (ekranlar, veri modeli, 
 - OCR: `google_mlkit_text_recognition` (Latin). SwiftPM kurulumu için:
   - Runner'da `OTHER_LDFLAGS` içinde `-ObjC -all_load` var.
   - `ios/mlkit_bundles/LatinOCRResources.bundle` Copy Bundle Resources'ta. Paket sürümü değişirse `./scripts/download_mlkit_bundles.sh <sürüm>` ile yenile.
-- Planlanan: Riverpod (durum), go_router (gezinme), Drift + FTS5 (veritabanı), flutter_tts (telaffuz), google_mlkit_translator (yedek çeviri).
+- Apple Vision (`ios/Runner/VisionOcrPlugin.swift`, kanal `bookworm/vision_ocr`): metin tanıma, sayfa kenarı bulma, perspektif düzeltme. Dart tarafı `lib/core/ocr/vision_ocr.dart`. Vision'a dil olarak kitap dili verilir (İngilizce kitapta tr vermek "I"yı "İ" yapar).
+- Durum: Riverpod 3 (`lib/core/providers.dart`, ayarlar `lib/core/settings`). Gezinme: go_router (`lib/app/router.dart`, alt menü StatefulShellRoute).
+- Veritabanı: Drift (`lib/core/db/database.dart`); şema değişince `dart run build_runner build`. Dosya yolları belgeler klasörüne göre göreli tutulur (`AppFiles`).
+- Widget testlerinde Drift gerçek zamanlı çalışır: `pumpAndSettle` yerine testteki `settle()` yardımcısını kullan.
+- Planlanan: FTS5 (tam metin arama), flutter_tts (telaffuz), google_mlkit_translator (yedek çeviri).
 
 ## Dil
 
@@ -38,7 +42,8 @@ lib/
   main.dart            giriş noktası
   app/                 MaterialApp, tema, (ileride) router
   features/<özellik>/  her özellik kendi klasöründe (ekran + mantık)
-  core/                (ileride) veritabanı, servisler, ortak yardımcılar
+  core/                veritabanı, dosyalar, ayarlar, OCR, diller
+  widgets/             ortak küçük bileşenler
 scripts/               yardımcı betikler
 ```
 
@@ -52,7 +57,7 @@ flutter build ios --debug --no-codesign  # imzasız derleme kontrolü
 
 ## Aşama durumu
 
-- [ ] Aşama 0: proje kurulumu, canlı OCR demo ekranı (`features/ocr_demo`), kenar bulma denemesi
+- [x] Aşama 0: proje kurulumu, canlı OCR demo ekranı (`features/ocr_demo`), kenar bulma denemesi
 - [ ] Aşama 1: kitaplık ve kitap ekleme
 - [ ] Aşama 2: toplu sayfa tarama
 - [ ] Aşama 3: okuma ekranı

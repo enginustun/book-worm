@@ -87,4 +87,245 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pageNotCorrected =>
       'Page edges not found, read the original photo.';
+
+  @override
+  String get navLibrary => 'Library';
+
+  @override
+  String get navCards => 'Cards';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get addBook => 'Add book';
+
+  @override
+  String get addBookConfirm => 'Add book';
+
+  @override
+  String get libraryEmptyTitle => 'Your library is empty';
+
+  @override
+  String get libraryEmptyMessage => 'Tap the + button to add your first book.';
+
+  @override
+  String get cardsEmptyTitle => 'No cards yet';
+
+  @override
+  String get cardsEmptyMessage =>
+      'Words you save while reading will show up here to study.';
+
+  @override
+  String get showAsList => 'Show as list';
+
+  @override
+  String get showAsGrid => 'Show as grid';
+
+  @override
+  String get scanStatusNone => 'Not scanned yet';
+
+  @override
+  String get scanStatusScanning => 'Scanning';
+
+  @override
+  String get scanStatusDone => 'Scan complete';
+
+  @override
+  String get neverRead => 'Not read yet';
+
+  @override
+  String get justNow => 'Just now';
+
+  @override
+  String minutesAgo(int count) {
+    return '$count min ago';
+  }
+
+  @override
+  String hoursAgo(int count) {
+    return '$count h ago';
+  }
+
+  @override
+  String daysAgo(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days ago',
+      one: '1 day ago',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get editBook => 'Edit';
+
+  @override
+  String get deleteBook => 'Delete book';
+
+  @override
+  String get scanPages => 'Scan pages';
+
+  @override
+  String get comingSoon => 'This feature comes in a later phase.';
+
+  @override
+  String get deleteBookTitle => 'Delete this book?';
+
+  @override
+  String deleteBookMessage(String title) {
+    return '\"$title\" and its cover photos will be deleted. This can\'t be undone.';
+  }
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get bookTitle => 'Title';
+
+  @override
+  String get bookAuthor => 'Author';
+
+  @override
+  String get bookLanguage => 'Book language';
+
+  @override
+  String get titleRequired => 'Title is required';
+
+  @override
+  String get totalPagesOptional => 'Total pages (optional)';
+
+  @override
+  String get totalPagesHelp =>
+      'Printed page count, used to show scan progress.';
+
+  @override
+  String totalPagesValue(int count) {
+    return '$count pages';
+  }
+
+  @override
+  String get stepFrontCover => 'Front cover';
+
+  @override
+  String get stepBackCover => 'Back cover';
+
+  @override
+  String get stepInfo => 'Book details';
+
+  @override
+  String get skip => 'Skip';
+
+  @override
+  String get retake => 'Retake';
+
+  @override
+  String get continueLabel => 'Continue';
+
+  @override
+  String get pointAtFrontCover => 'Point the camera at the front cover.';
+
+  @override
+  String get pointAtBackCover =>
+      'Point at the back cover if you want to keep it, or tap Skip.';
+
+  @override
+  String get pointAtPage => 'Point the camera at the page.';
+
+  @override
+  String get holdStill => 'Hold still, capturing…';
+
+  @override
+  String get pageDetected => 'Edges found.';
+
+  @override
+  String get readingCover => 'Reading the cover…';
+
+  @override
+  String get suggestionHint =>
+      'Title and author were suggested from the cover; fix them if needed.';
+
+  @override
+  String get bookNotFound => 'Book not found.';
+
+  @override
+  String get addBackCover => 'Add back cover';
+
+  @override
+  String get retakeBackCover => 'Retake back cover';
+
+  @override
+  String get tabPages => 'Pages';
+
+  @override
+  String get tabContents => 'Contents';
+
+  @override
+  String get tabHighlights => 'Highlights';
+
+  @override
+  String get pagesEmptyTitle => 'No pages yet';
+
+  @override
+  String get pagesEmptyMessage => 'Page scanning comes in the next phase.';
+
+  @override
+  String get contentsEmptyTitle => 'No contents';
+
+  @override
+  String get contentsEmptyMessage =>
+      'The table of contents appears here once scanned or built from pages.';
+
+  @override
+  String get highlightsEmptyTitle => 'No highlights';
+
+  @override
+  String get highlightsEmptyMessage =>
+      'Your highlights and quotes will be collected here.';
+
+  @override
+  String get startReading => 'Start reading';
+
+  @override
+  String get continueReading => 'Continue';
+
+  @override
+  String get languageSection => 'Language';
+
+  @override
+  String get uiLanguage => 'App language';
+
+  @override
+  String get systemLanguage => 'Phone language';
+
+  @override
+  String get defaultBookLanguage => 'Default book language';
+
+  @override
+  String get targetLanguage => 'Target language';
+
+  @override
+  String get targetLanguageHelp => 'meanings and translations';
+
+  @override
+  String get developerSection => 'Developer';
+
+  @override
+  String get ocrDemo => 'OCR test';
+
+  @override
+  String get ocrDemoHelp => 'Live text recognition and page detection test';
+
+  @override
+  String get licenses => 'Licenses';
+
+  @override
+  String get swapTitleAuthor => 'Title ↔ author';
 }
