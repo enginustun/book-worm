@@ -222,10 +222,10 @@ class _HeaderState extends State<_Header> {
             children: [
               Expanded(
                 child: FilledButton.icon(
-                  // Okuma ekranı Aşama 3'te; önce sayfa taranmalı.
+                  // Önce sayfa taranmalı.
                   onPressed: book.scanStatus == ScanStatus.none
                       ? null
-                      : () => showComingSoon(context),
+                      : () => context.push('/read/${book.id}'),
                   icon: const Icon(Icons.menu_book),
                   label: Text(
                     book.lastReadAt == null

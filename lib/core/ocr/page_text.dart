@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -8,6 +9,20 @@ class OcrLine {
   final String text;
   final Rect box;
 }
+
+/// Veritabanında saklanan ham OCR satırlarını (JSON) geri açar.
+List<OcrLine> decodeOcrLines(String json) => [
+  for (final l in jsonDecode(json) as List)
+    OcrLine(
+      l[0] as String,
+      Rect.fromLTRB(
+        (l[1] as num).toDouble(),
+        (l[2] as num).toDouble(),
+        (l[3] as num).toDouble(),
+        (l[4] as num).toDouble(),
+      ),
+    ),
+];
 
 class PageText {
   const PageText(this.text, this.printedPageNo);
@@ -41,11 +56,14 @@ PageText analyzePage(
   final headers = runningHeaders.map(_normalize).where((h) => h.length >= 3);
   bool isHeader(OcrLine l) {
     if (l.box.center.dy >= edge) return false;
-    // Sayfa numarasıyla aynı yükseklikteki üst satır (ör. "I, ROBOT   3").
+    // Sayfa numarasıyla aynı yükseklikteki kısa üst satır (ör. "I, ROBOT
+    // 3"). Eğik sayfada metnin ilk satırının kutusu da numaraya
+    // yaklaşabildiği için sayfa genişliğindeki satırlar üst bilgi sayılmaz.
     if (pageLine != null &&
         pageLine.box.center.dy < edge &&
+        l.box.width < 0.6 &&
         (l.box.center.dy - pageLine.box.center.dy).abs() <
-            math.max(l.box.height, pageLine.box.height)) {
+            math.min(l.box.height, pageLine.box.height)) {
       return true;
     }
     final n = _normalize(l.text);

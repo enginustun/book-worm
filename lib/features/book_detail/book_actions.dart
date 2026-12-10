@@ -18,6 +18,19 @@ Future<void> showBookActions(BuildContext context, Book book) {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (book.scanStatus != ScanStatus.none)
+            ListTile(
+              leading: const Icon(Icons.menu_book_outlined),
+              title: Text(
+                book.lastReadAt == null
+                    ? l10n.startReading
+                    : l10n.continueReading,
+              ),
+              onTap: () {
+                Navigator.pop(sheetContext);
+                context.push('/read/${book.id}');
+              },
+            ),
           ListTile(
             leading: const Icon(Icons.edit_outlined),
             title: Text(l10n.editBook),

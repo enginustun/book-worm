@@ -291,5 +291,41 @@
   "tocBadge": "İçindekiler",
   "pagesHint": "İpucu: sayfaya uzun basarak ilk sayfayı ya da içindekiler sayfasını seçebilirsin.",
   "notScanned": "Taranmadı",
-  "pageActions": "Sayfa işlemleri"
+  "pageActions": "Sayfa işlemleri",
+  "read": "Oku",
+  "readerModePaged": "Sayfa sayfa",
+  "readerModeScroll": "Kaydırmalı",
+  "readingMode": "Okuma modu",
+  "appearance": "Görünüm",
+  "fontSize": "Yazı boyutu",
+  "lineSpacing": "Satır aralığı",
+  "font": "Yazı tipi",
+  "fontSystem": "Sistem",
+  "themeLight": "Açık",
+  "themeSepia": "Sepya",
+  "themeDark": "Koyu",
+  "bookmarks": "Yer imleri",
+  "bookmarkAdded": "Yer imi eklendi",
+  "bookmarkRemoved": "Yer imi kaldırıldı",
+  "addNote": "Not ekle",
+  "editNote": "Notu düzenle",
+  "bookmarkNote": "Not",
+  "bookmarksEmpty": "Henüz yer imi yok. Okurken üstteki işaret simgesiyle ekleyebilirsin.",
+  "pageBeingRead": "Bu sayfanın metni hâlâ okunuyor…",
+  "pageReadFailed": "Bu sayfanın metni okunamadı. Sayfalar sekmesinden yeniden okutabilirsin.",
+  "noReadablePages": "Okunacak sayfa yok. Önce sayfa tara.",
+  "pagePosition": "{current} / {total}",
+  "previousPage": "Önceki sayfa",
+  "nextPage": "Sonraki sayfa",
+  "bookDetails": "Kitap detayı",
+  "@pagePosition": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

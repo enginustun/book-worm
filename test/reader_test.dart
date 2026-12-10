@@ -1,0 +1,163 @@
+import 'package:bookworm/app/router.dart';
+import 'package:bookworm/core/db/database.dart';
+import 'package:bookworm/core/files/app_files.dart';
+import 'package:bookworm/core/providers.dart';
+import 'package:bookworm/core/settings/app_settings.dart';
+import 'package:bookworm/app/app.dart';
+import 'package:bookworm/features/reader/reader_content.dart';
+import 'package:drift/drift.dart' show DatabaseConnection, Value;
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+BookPage page(int id, String text, {OcrStatus status = OcrStatus.done}) =>
+    BookPage(
+      id: id,
+      bookId: 1,
+      sortIndex: id,
+      ocrText: text,
+      ocrStatus: status,
+      createdAt: DateTime(2026),
+      isToc: false,
+      pageNoManual: false,
+    );
+
+void main() {
+  test('paragraflar ayrılır, cümle ortasında biten sayfa devam eder', () {
+    final r = buildReaderPages([
+      page(1, 'First para.\n\nSecond para goes on and'),
+      page(2, 'ends here.\n\nThird.'),
+      page(3, 'New start.'),
+    ]);
+    expect(r[0].paragraphs, ['First para.', 'Second para goes on and']);
+    expect(r[1].continues, isTrue);
+    expect(r[2].continues, isFalse);
+  });
+
+  test('içindekiler sayfası bölüm listesi olarak gösterilir', () {
+    final toc = BookPage(
+      id: 1,
+      bookId: 1,
+      sortIndex: 0,
+      ocrText: 'Contents Introduction 1 Robbie',
+      ocrLines:
+          '[["Contents",0.39,0.16,0.58,0.19],["1 Robbie",0.25,0.38,0.39,0.40],'
+          '["5",0.73,0.377,0.74,0.39]]',
+      ocrStatus: OcrStatus.done,
+      createdAt: DateTime(2026),
+      isToc: true,
+      pageNoManual: false,
+    );
+    final r = buildReaderPages([toc, page(2, 'Text.')]);
+    expect(r[0].toc.single.title, '1 Robbie');
+    expect(r[0].paragraphs, isEmpty);
+    expect(r[1].continues, isFalse);
+  });
+
+  test('kaydırmalı modda yarım paragraf sonraki sayfayla birleşir', () {
+    final r = mergeContinuations(
+      buildReaderPages([
+        page(1, 'A.\n\nSecond para goes on and con-'),
+        page(2, 'tinues here.\n\nThird.'),
+      ]),
+    );
+    expect(r[0].paragraphs.last, 'Second para goes on and continues here.');
+    expect(r[1].paragraphs, ['Third.']);
+  });
+
+  group('okuma ekranı', () {
+    late AppDatabase db;
+    late int bookId;
+
+    setUp(() async {
+      db = AppDatabase(
+        DatabaseConnection(
+          NativeDatabase.memory(),
+          closeStreamsSynchronously: true,
+        ),
+      );
+    });
+
+    Future<void> settle(WidgetTester tester) async {
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    Future<void> open(WidgetTester tester, ReaderMode mode) async {
+      tester.view.physicalSize = const Size(1179, 2556);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.runAsync(() async {
+        bookId = await db.addBook(BooksCompanion.insert(title: 'I, Robot'));
+        for (var i = 1; i <= 3; i++) {
+          final id = await db.addPage(bookId, 'p$i.jpg');
+          await db.updatePage(
+            id,
+            PagesCompanion(
+              ocrText: Value('Paragraph of page $i.'),
+              ocrStatus: const Value(OcrStatus.done),
+              printedPageNo: Value(i + 1),
+            ),
+          );
+        }
+      });
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          appFilesProvider.overrideWithValue(AppFiles.at('/tmp')),
+          initialSettingsProvider.overrideWithValue(
+            AppSettings(uiLanguage: 'tr', readerMode: mode),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const BookWormApp(),
+        ),
+      );
+      await settle(tester);
+      container.read(routerProvider).push('/read/$bookId');
+      await settle(tester);
+    }
+
+    testWidgets('kaydırmalı modda bütün sayfalar tek akışta', (tester) async {
+      await open(tester, ReaderMode.scroll);
+      expect(find.text('Paragraph of page 1.'), findsOneWidget);
+      expect(find.text('Paragraph of page 3.'), findsOneWidget);
+      // Ortaya dokununca çubuklar açılır; yer imi eklenir.
+      await tester.tapAt(const Offset(200, 400));
+      await settle(tester);
+      await tester.tap(find.byIcon(Icons.bookmark_border));
+      await settle(tester);
+      expect(find.byIcon(Icons.bookmark), findsOneWidget);
+      final marks = await tester.runAsync(
+        () => db.watchBookmarks(bookId).first,
+      );
+      expect(marks!.length, 1);
+    });
+
+    testWidgets('sayfa sayfa modunda kenara dokununca sonraki sayfa', (
+      tester,
+    ) async {
+      await open(tester, ReaderMode.paged);
+      expect(find.text('Paragraph of page 1.'), findsOneWidget);
+      await tester.tapAt(const Offset(380, 400));
+      await settle(tester);
+      expect(find.text('Paragraph of page 2.'), findsOneWidget);
+      // Kalınan yer kaydedilir.
+      // Kaydetme zamanlayıcısı sahte saatte çalışır.
+      await tester.pump(const Duration(seconds: 2));
+      await settle(tester);
+      final book = await tester.runAsync(() => db.getBook(bookId));
+      final pages = await tester.runAsync(() => db.getPages(bookId));
+      expect(book!.lastReadPageId, pages![1].id);
+    });
+  });
+}

@@ -1,0 +1,579 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/db/database.dart';
+import '../../core/ocr/page_numbering.dart';
+import '../../core/providers.dart';
+import '../../core/settings/app_settings.dart';
+import '../../l10n/app_localizations.dart';
+import '../../widgets/empty_state.dart';
+import '../pages/page_title.dart';
+import 'reader_content.dart';
+import 'reader_sheets.dart';
+import 'reader_theme.dart';
+
+/// Okuma ekranı. İki mod var (Görünüm menüsünden):
+/// - Kaydırmalı: bütün kitap tek akışta aşağı kayar, sayfa geçişleri ince
+///   bir ayraçla gösterilir.
+/// - Sayfa sayfa: sağa sola kaydırma ya da kenarlara dokunma.
+/// Ortaya dokununca üst ve alt çubuklar açılır. Kalınan sayfa saklanır.
+class ReaderScreen extends ConsumerStatefulWidget {
+  const ReaderScreen({super.key, required this.bookId, this.initialPageId});
+
+  final int bookId;
+
+  /// Verilirse bu sayfadan açılır; yoksa kalınan yerden.
+  final int? initialPageId;
+
+  @override
+  ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
+}
+
+class _ReaderScreenState extends ConsumerState<ReaderScreen> {
+  late final AppDatabase _db;
+
+  /// Şu an okunan sayfanın sıradaki yeri.
+  final _current = ValueNotifier<int>(0);
+  bool _positioned = false;
+  bool _controls = false;
+  List<BookPage> _pages = const [];
+  Timer? _saveTimer;
+
+  // Sayfa sayfa modu.
+  PageController? _pageController;
+
+  // Kaydırmalı mod: liste [_anchor] sayfasından başlar, öncekiler yukarı
+  // doğru kurulur. Böylece yükseklikleri bilinmeyen sayfalara atlanabilir.
+  int _anchor = 0;
+  final _centerKey = GlobalKey();
+  final _viewportKey = GlobalKey();
+  final _scroll = ScrollController();
+  final _itemKeys = <int, GlobalKey>{};
+  bool _measureScheduled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // dispose içinde ref kullanılamaz; veritabanı baştan alınır.
+    _db = ref.read(databaseProvider);
+    _current.addListener(_scheduleSave);
+  }
+
+  @override
+  void dispose() {
+    _saveTimer?.cancel();
+    _savePosition();
+    _current.dispose();
+    _pageController?.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _scheduleSave() {
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(seconds: 1), _savePosition);
+  }
+
+  void _savePosition() {
+    if (_pages.isEmpty || _current.value >= _pages.length) return;
+    _db.saveReadingPosition(widget.bookId, _pages[_current.value].id);
+  }
+
+  void _position(List<BookPage> pages, Book book) {
+    if (_positioned || pages.isEmpty) return;
+    _positioned = true;
+    final target = widget.initialPageId ?? book.lastReadPageId;
+    final index = pages.indexWhere((p) => p.id == target);
+    _current.value = index < 0 ? 0 : index;
+    _anchor = _current.value;
+  }
+
+  void goTo(int index) {
+    if (index < 0 || index >= _pages.length) return;
+    _current.value = index;
+    final controller = _pageController;
+    if (controller != null && controller.hasClients) {
+      controller.jumpToPage(index);
+    } else {
+      setState(() => _anchor = index);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) _scroll.jumpTo(0);
+      });
+    }
+  }
+
+  /// Kaydırmalı modda ekranın üst çeyreğindeki sayfayı bulur.
+  void _updateCurrentFromScroll() {
+    final viewport =
+        _viewportKey.currentContext?.findRenderObject() as RenderBox?;
+    if (viewport == null || !viewport.hasSize) return;
+    final top = viewport.localToGlobal(Offset.zero).dy;
+    final reference = top + viewport.size.height * 0.25;
+    for (final entry in _itemKeys.entries) {
+      final box = entry.value.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.attached || !box.hasSize) continue;
+      final y = box.localToGlobal(Offset.zero).dy;
+      if (y <= reference && y + box.size.height > reference) {
+        _current.value = entry.key;
+        return;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final settings = ref.watch(settingsProvider);
+    final colors = ReaderColors.of(settings.readerTheme);
+    final book = ref.watch(bookProvider(widget.bookId)).value;
+    final pagesAsync = ref.watch(pagesProvider(widget.bookId));
+    final pages = pagesAsync.value;
+
+    if (book == null || pages == null) {
+      return Scaffold(
+        backgroundColor: colors.background,
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    _pages = pages;
+    if (pages.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(title: Text(book.title)),
+        body: EmptyState(
+          icon: Icons.menu_book_outlined,
+          title: book.title,
+          message: l10n.noReadablePages,
+        ),
+      );
+    }
+    _position(pages, book);
+    if (_current.value >= pages.length) _current.value = pages.length - 1;
+
+    final numbers = ref.watch(pageNumbersProvider(widget.bookId));
+    final paged = settings.readerMode == ReaderMode.paged;
+    final built = buildReaderPages(pages);
+    final readerPages = paged ? built : mergeContinuations(built);
+    if (paged && _pageController == null) {
+      _pageController = PageController(initialPage: _current.value);
+    } else if (!paged && _pageController != null) {
+      _pageController!.dispose();
+      _pageController = null;
+      _anchor = _current.value;
+    }
+
+    final style = TextStyle(
+      fontFamily: settings.readerFont.family,
+      fontSize: settings.readerFontSize,
+      height: settings.readerLineHeight,
+      color: colors.text,
+    );
+    Widget pageBody(int i) => _PageBody(
+      page: readerPages[i],
+      title: pageTitle(l10n, numbers[pages[i].id], i),
+      style: style,
+      colors: colors,
+      showDivider: !paged && i > 0,
+      onEntry: (number) {
+        final target = pages.indexWhere((p) => numbers[p.id]?.number == number);
+        if (target >= 0) goTo(target);
+      },
+    );
+
+    final content = paged
+        ? PageView.builder(
+            controller: _pageController,
+            itemCount: pages.length,
+            onPageChanged: (i) => _current.value = i,
+            itemBuilder: (context, i) => SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(24, 16, 24, 48),
+              child: pageBody(i),
+            ),
+          )
+        : NotificationListener<ScrollNotification>(
+            onNotification: (_) {
+              // Konumlar bildirimden sonraki karede güncellenir.
+              if (!_measureScheduled) {
+                _measureScheduled = true;
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  _measureScheduled = false;
+                  if (mounted) _updateCurrentFromScroll();
+                });
+              }
+              return false;
+            },
+            child: CustomScrollView(
+              key: _viewportKey,
+              controller: _scroll,
+              center: _centerKey,
+              slivers: [
+                SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, i) => _keyed(_anchor - 1 - i, pageBody),
+                    childCount: _anchor,
+                  ),
+                ),
+                SliverPadding(
+                  key: _centerKey,
+                  padding: const EdgeInsets.only(bottom: 64),
+                  sliver: SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, i) => _keyed(_anchor + i, pageBody),
+                      childCount: pages.length - _anchor,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: colors.isDark
+          ? SystemUiOverlayStyle.light
+          : SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: colors.background,
+        body: Stack(
+          children: [
+            SafeArea(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (d) => _onTap(d, context, paged),
+                child: content,
+              ),
+            ),
+            _TopBar(
+              visible: _controls,
+              colors: colors,
+              book: book,
+              current: _current,
+              pages: pages,
+            ),
+            _BottomBar(
+              visible: _controls,
+              colors: colors,
+              paged: paged,
+              current: _current,
+              pages: pages,
+              numbers: numbers,
+              onGoTo: goTo,
+              onContents: () => showContentsSheet(context, widget.bookId, goTo),
+              onBookmarks: () =>
+                  showBookmarksSheet(context, widget.bookId, goTo),
+              onAppearance: () => showAppearanceSheet(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _keyed(int i, Widget Function(int) build) => KeyedSubtree(
+    key: _itemKeys.putIfAbsent(i, GlobalKey.new),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: build(i),
+    ),
+  );
+
+  /// Sayfa sayfa modunda kenarlara dokunmak sayfa çevirir; ortaya
+  /// dokunmak çubukları açıp kapatır.
+  void _onTap(TapUpDetails d, BuildContext context, bool paged) {
+    final width = MediaQuery.sizeOf(context).width;
+    if (paged && !_controls) {
+      if (d.globalPosition.dx < width * 0.22) return goTo(_current.value - 1);
+      if (d.globalPosition.dx > width * 0.78) return goTo(_current.value + 1);
+    }
+    setState(() => _controls = !_controls);
+  }
+}
+
+class _PageBody extends StatelessWidget {
+  const _PageBody({
+    required this.page,
+    required this.title,
+    required this.style,
+    required this.colors,
+    required this.showDivider,
+    required this.onEntry,
+  });
+
+  final ReaderPage page;
+  final String title;
+  final TextStyle style;
+  final ReaderColors colors;
+  final bool showDivider;
+
+  /// İçindekiler satırına dokununca o sayfa numarasına gider.
+  final ValueChanged<int> onEntry;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final muted = TextStyle(color: colors.muted, fontSize: 12);
+    final gap = style.fontSize! * 0.7;
+    final status = page.page.ocrStatus;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (showDivider)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: gap),
+            child: Row(
+              children: [
+                Expanded(child: Divider(color: colors.muted.withAlpha(80))),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Text(title, style: muted),
+                ),
+                Expanded(child: Divider(color: colors.muted.withAlpha(80))),
+              ],
+            ),
+          )
+        else
+          Padding(
+            padding: EdgeInsets.only(bottom: gap),
+            child: Text(title, style: muted, textAlign: TextAlign.center),
+          ),
+        for (final e in page.toc)
+          InkWell(
+            onTap: () => onEntry(e.page),
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: gap / 2),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Expanded(child: Text(e.title, style: style)),
+                  const SizedBox(width: 16),
+                  Text('${e.page}', style: style.copyWith(color: colors.muted)),
+                ],
+              ),
+            ),
+          ),
+        if (page.paragraphs.isEmpty && page.toc.isEmpty)
+          Text(
+            status == OcrStatus.failed
+                ? l10n.pageReadFailed
+                : status == OcrStatus.pending
+                ? l10n.pageBeingRead
+                : l10n.noTextFound,
+            style: style.copyWith(
+              fontStyle: FontStyle.italic,
+              color: colors.muted,
+            ),
+          ),
+        for (final p in page.paragraphs)
+          Padding(
+            padding: EdgeInsets.only(bottom: gap),
+            child: Text(p, style: style),
+          ),
+      ],
+    );
+  }
+}
+
+class _TopBar extends ConsumerWidget {
+  const _TopBar({
+    required this.visible,
+    required this.colors,
+    required this.book,
+    required this.current,
+    required this.pages,
+  });
+
+  final bool visible;
+  final ReaderColors colors;
+  final Book book;
+  final ValueNotifier<int> current;
+  final List<BookPage> pages;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final bookmarks = ref.watch(bookmarksProvider(book.id)).value ?? const [];
+    return Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      child: _Fade(
+        visible: visible,
+        child: Material(
+          color: colors.bar,
+          child: SafeArea(
+            bottom: false,
+            child: Row(
+              children: [
+                BackButton(color: colors.text),
+                Expanded(
+                  child: Text(
+                    book.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: colors.text,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                ValueListenableBuilder(
+                  valueListenable: current,
+                  builder: (context, index, _) {
+                    final pageId = pages[index].id;
+                    final mark = bookmarks
+                        .where((b) => b.pageId == pageId)
+                        .firstOrNull;
+                    return IconButton(
+                      tooltip: l10n.bookmarks,
+                      color: colors.text,
+                      icon: Icon(
+                        mark == null ? Icons.bookmark_border : Icons.bookmark,
+                      ),
+                      onPressed: () =>
+                          toggleBookmark(context, ref, book.id, pageId, mark),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({
+    required this.visible,
+    required this.colors,
+    required this.paged,
+    required this.current,
+    required this.pages,
+    required this.numbers,
+    required this.onGoTo,
+    required this.onContents,
+    required this.onBookmarks,
+    required this.onAppearance,
+  });
+
+  final bool visible;
+  final ReaderColors colors;
+  final bool paged;
+  final ValueNotifier<int> current;
+  final List<BookPage> pages;
+  final Map<int, PageNo> numbers;
+  final ValueChanged<int> onGoTo;
+  final VoidCallback onContents;
+  final VoidCallback onBookmarks;
+  final VoidCallback onAppearance;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: _Fade(
+        visible: visible,
+        child: Material(
+          color: colors.bar,
+          child: SafeArea(
+            top: false,
+            child: ValueListenableBuilder(
+              valueListenable: current,
+              builder: (context, index, _) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Row(
+                      children: [
+                        Text(
+                          pageTitle(l10n, numbers[pages[index].id], index),
+                          style: TextStyle(color: colors.text),
+                        ),
+                        const Spacer(),
+                        Text(
+                          l10n.pagePosition(index + 1, pages.length),
+                          style: TextStyle(color: colors.muted),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (pages.length > 1)
+                    Slider(
+                      value: index.toDouble(),
+                      max: (pages.length - 1).toDouble(),
+                      divisions: pages.length - 1,
+                      onChanged: (v) => current.value = v.round(),
+                      onChangeEnd: (v) => onGoTo(v.round()),
+                    ),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      if (paged)
+                        IconButton(
+                          tooltip: l10n.previousPage,
+                          color: colors.text,
+                          onPressed: index > 0 ? () => onGoTo(index - 1) : null,
+                          icon: const Icon(Icons.chevron_left),
+                        ),
+                      IconButton(
+                        tooltip: l10n.tabContents,
+                        color: colors.text,
+                        onPressed: onContents,
+                        icon: const Icon(Icons.list_alt),
+                      ),
+                      IconButton(
+                        tooltip: l10n.bookmarks,
+                        color: colors.text,
+                        onPressed: onBookmarks,
+                        icon: const Icon(Icons.bookmarks_outlined),
+                      ),
+                      IconButton(
+                        tooltip: l10n.appearance,
+                        color: colors.text,
+                        onPressed: onAppearance,
+                        icon: const Icon(Icons.text_fields),
+                      ),
+                      if (paged)
+                        IconButton(
+                          tooltip: l10n.nextPage,
+                          color: colors.text,
+                          onPressed: index < pages.length - 1
+                              ? () => onGoTo(index + 1)
+                              : null,
+                          icon: const Icon(Icons.chevron_right),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Fade extends StatelessWidget {
+  const _Fade({required this.visible, required this.child});
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: !visible,
+    child: AnimatedOpacity(
+      opacity: visible ? 1 : 0,
+      duration: const Duration(milliseconds: 180),
+      child: child,
+    ),
+  );
+}

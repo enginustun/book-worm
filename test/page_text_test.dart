@@ -79,4 +79,24 @@ void main() {
     ]);
     expect(text.split('\n\n').length, 3);
   });
+
+  test('eğik sayfada numaraya yakın ilk metin satırı atılmaz', () {
+    final r = analyzePage(
+      [
+        line('ISAAC ASIMOV', 0.042, left: 0.38, right: 0.64),
+        OcrLine('2', const Rect.fromLTRB(0.067, 0.061, 0.089, 0.078)),
+        OcrLine(
+          "She obtained her bachelor's degree at Columbia in 2003 and began",
+          const Rect.fromLTRB(0.097, 0.074, 0.95, 0.114),
+        ),
+        OcrLine(
+          'graduate work in cybernetics.',
+          const Rect.fromLTRB(0.06, 0.108, 0.435, 0.149),
+        ),
+      ],
+      runningHeaders: ['Isaac Asimov'],
+    );
+    expect(r.printedPageNo, 2);
+    expect(r.text, startsWith('She obtained'));
+  });
 }

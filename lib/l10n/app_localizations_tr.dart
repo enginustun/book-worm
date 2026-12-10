@@ -443,4 +443,86 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pageActions => 'Sayfa işlemleri';
+
+  @override
+  String get read => 'Oku';
+
+  @override
+  String get readerModePaged => 'Sayfa sayfa';
+
+  @override
+  String get readerModeScroll => 'Kaydırmalı';
+
+  @override
+  String get readingMode => 'Okuma modu';
+
+  @override
+  String get appearance => 'Görünüm';
+
+  @override
+  String get fontSize => 'Yazı boyutu';
+
+  @override
+  String get lineSpacing => 'Satır aralığı';
+
+  @override
+  String get font => 'Yazı tipi';
+
+  @override
+  String get fontSystem => 'Sistem';
+
+  @override
+  String get themeLight => 'Açık';
+
+  @override
+  String get themeSepia => 'Sepya';
+
+  @override
+  String get themeDark => 'Koyu';
+
+  @override
+  String get bookmarks => 'Yer imleri';
+
+  @override
+  String get bookmarkAdded => 'Yer imi eklendi';
+
+  @override
+  String get bookmarkRemoved => 'Yer imi kaldırıldı';
+
+  @override
+  String get addNote => 'Not ekle';
+
+  @override
+  String get editNote => 'Notu düzenle';
+
+  @override
+  String get bookmarkNote => 'Not';
+
+  @override
+  String get bookmarksEmpty =>
+      'Henüz yer imi yok. Okurken üstteki işaret simgesiyle ekleyebilirsin.';
+
+  @override
+  String get pageBeingRead => 'Bu sayfanın metni hâlâ okunuyor…';
+
+  @override
+  String get pageReadFailed =>
+      'Bu sayfanın metni okunamadı. Sayfalar sekmesinden yeniden okutabilirsin.';
+
+  @override
+  String get noReadablePages => 'Okunacak sayfa yok. Önce sayfa tara.';
+
+  @override
+  String pagePosition(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get previousPage => 'Önceki sayfa';
+
+  @override
+  String get nextPage => 'Sonraki sayfa';
+
+  @override
+  String get bookDetails => 'Kitap detayı';
 }

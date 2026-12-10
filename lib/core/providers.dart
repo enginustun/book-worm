@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:ui';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'db/database.dart';
@@ -57,20 +54,13 @@ final tocProvider = Provider.family<List<TocEntry>, int>((ref, bookId) {
   return [
     for (final p in pages)
       if (p.isToc && p.ocrLines != null)
-        ...parseToc([
-          for (final l in jsonDecode(p.ocrLines!) as List)
-            OcrLine(
-              l[0] as String,
-              Rect.fromLTRB(
-                (l[1] as num).toDouble(),
-                (l[2] as num).toDouble(),
-                (l[3] as num).toDouble(),
-                (l[4] as num).toDouble(),
-              ),
-            ),
-        ]),
+        ...parseToc(decodeOcrLines(p.ocrLines!)),
   ];
 });
+
+final bookmarksProvider = StreamProvider.family<List<Bookmark>, int>(
+  (ref, bookId) => ref.watch(databaseProvider).watchBookmarks(bookId),
+);
 
 /// Kitap kimliği → taranan sayfa sayısı.
 final pageCountsProvider = StreamProvider<Map<int, int>>(

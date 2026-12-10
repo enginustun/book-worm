@@ -14,6 +14,11 @@ import 'vision_ocr.dart';
 class PageOcrQueue {
   PageOcrQueue(this._db, this._files);
 
+  /// Metin çıkarma kuralları (paragraf, üst bilgi, sayfa numarası) her
+  /// değiştiğinde artırılır; okunmuş sayfalar saklı OCR satırlarından
+  /// görüntüyü yeniden okumadan yeniden çıkarılır.
+  static const textVersion = 2;
+
   final AppDatabase _db;
   final AppFiles _files;
   bool _running = false;
@@ -23,6 +28,7 @@ class PageOcrQueue {
     if (_running) return;
     _running = true;
     try {
+      await _reanalyzeIfOutdated();
       while (true) {
         final pending = await _db.pendingOcrPages();
         if (pending.isEmpty) break;
@@ -44,26 +50,7 @@ class PageOcrQueue {
         languages: [languageByCode(book.language).visionCode],
       );
       final lines = [for (final l in result.lines) OcrLine(l.text, l.box)];
-      final analyzed = analyzePage(
-        lines,
-        runningHeaders: [book.title, book.author],
-      );
-      await _db.updatePage(
-        page.id,
-        PagesCompanion(
-          ocrText: Value(analyzed.text),
-          ocrLines: Value(
-            jsonEncode([
-              for (final l in lines)
-                [l.text, l.box.left, l.box.top, l.box.right, l.box.bottom],
-            ]),
-          ),
-          printedPageNo: page.pageNoManual
-              ? const Value.absent()
-              : Value(analyzed.printedPageNo),
-          ocrStatus: const Value(OcrStatus.done),
-        ),
-      );
+      await _save(page, book, lines);
     } catch (e) {
       debugPrint('Sayfa ${page.id} okunamadı: $e');
       await _db.updatePage(
@@ -71,6 +58,41 @@ class PageOcrQueue {
         const PagesCompanion(ocrStatus: Value(OcrStatus.failed)),
       );
     }
+  }
+
+  Future<void> _save(BookPage page, Book book, List<OcrLine> lines) async {
+    final analyzed = analyzePage(
+      lines,
+      runningHeaders: [book.title, book.author],
+    );
+    await _db.updatePage(
+      page.id,
+      PagesCompanion(
+        ocrText: Value(analyzed.text),
+        ocrLines: Value(
+          jsonEncode([
+            for (final l in lines)
+              [l.text, l.box.left, l.box.top, l.box.right, l.box.bottom],
+          ]),
+        ),
+        printedPageNo: page.pageNoManual
+            ? const Value.absent()
+            : Value(analyzed.printedPageNo),
+        ocrStatus: const Value(OcrStatus.done),
+      ),
+    );
+  }
+
+  Future<void> _reanalyzeIfOutdated() async {
+    final settings = await _db.readSettings();
+    if (int.tryParse(settings['text_version'] ?? '') == textVersion) return;
+    for (final book in await _db.watchBooks().first) {
+      for (final page in await _db.getPages(book.id)) {
+        if (page.ocrStatus != OcrStatus.done || page.ocrLines == null) continue;
+        await _save(page, book, decodeOcrLines(page.ocrLines!));
+      }
+    }
+    await _db.writeSetting('text_version', '$textVersion');
   }
 
   /// Sayfayı yeniden okunmak üzere kuyruğa koyar.

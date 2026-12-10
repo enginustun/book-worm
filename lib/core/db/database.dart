@@ -65,6 +65,17 @@ class Pages extends Table {
 }
 
 /// Anahtar-değer ayarlar.
+/// Okurken eklenen yer imleri; sayfa düzeyinde, isteğe bağlı notla.
+class Bookmarks extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get bookId =>
+      integer().references(Books, #id, onDelete: KeyAction.cascade)();
+  IntColumn get pageId =>
+      integer().references(Pages, #id, onDelete: KeyAction.cascade)();
+  TextColumn get note => text().nullable()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 class Settings extends Table {
   TextColumn get key => text()();
   TextColumn get value => text()();
@@ -73,13 +84,13 @@ class Settings extends Table {
   Set<Column> get primaryKey => {key};
 }
 
-@DriftDatabase(tables: [Books, Pages, Settings])
+@DriftDatabase(tables: [Books, Pages, Bookmarks, Settings])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'bookworm'));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -101,6 +112,7 @@ class AppDatabase extends _$AppDatabase {
         );
       }
       if (from < 5) await m.addColumn(pages, pages.isToc);
+      if (from < 6) await m.createTable(bookmarks);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -131,6 +143,35 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> updateBook(int id, BooksCompanion changes) =>
       (update(books)..where((b) => b.id.equals(id))).write(changes);
+
+  /// Okuma ekranı: kalınan sayfa ve son okuma zamanı.
+  Future<void> saveReadingPosition(int bookId, int pageId) => updateBook(
+    bookId,
+    BooksCompanion(
+      lastReadPageId: Value(pageId),
+      lastReadAt: Value(DateTime.now()),
+    ),
+  );
+
+  Stream<List<Bookmark>> watchBookmarks(int bookId) =>
+      (select(bookmarks)
+            ..where((b) => b.bookId.equals(bookId))
+            ..orderBy([(b) => OrderingTerm.asc(b.createdAt)]))
+          .watch();
+
+  Future<int> addBookmark(int bookId, int pageId) =>
+      into(bookmarks)
+          .insert(BookmarksCompanion.insert(bookId: bookId, pageId: pageId));
+
+  Future<void> deleteBookmark(int id) =>
+      (delete(bookmarks)..where((b) => b.id.equals(id))).go();
+
+  Future<void> setBookmarkNote(int id, String? note) =>
+      (update(bookmarks)..where((b) => b.id.equals(id))).write(
+        BookmarksCompanion(
+          note: Value(note == null || note.trim().isEmpty ? null : note.trim()),
+        ),
+      );
 
   Future<void> deleteBook(int id) =>
       (delete(books)..where((b) => b.id.equals(id))).go();

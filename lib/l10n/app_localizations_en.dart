@@ -454,4 +454,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pageActions => 'Page actions';
+
+  @override
+  String get read => 'Read';
+
+  @override
+  String get readerModePaged => 'Page by page';
+
+  @override
+  String get readerModeScroll => 'Continuous';
+
+  @override
+  String get readingMode => 'Reading mode';
+
+  @override
+  String get appearance => 'Appearance';
+
+  @override
+  String get fontSize => 'Font size';
+
+  @override
+  String get lineSpacing => 'Line spacing';
+
+  @override
+  String get font => 'Font';
+
+  @override
+  String get fontSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeSepia => 'Sepia';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get bookmarks => 'Bookmarks';
+
+  @override
+  String get bookmarkAdded => 'Bookmark added';
+
+  @override
+  String get bookmarkRemoved => 'Bookmark removed';
+
+  @override
+  String get addNote => 'Add note';
+
+  @override
+  String get editNote => 'Edit note';
+
+  @override
+  String get bookmarkNote => 'Note';
+
+  @override
+  String get bookmarksEmpty =>
+      'No bookmarks yet. Add one with the bookmark icon at the top while reading.';
+
+  @override
+  String get pageBeingRead => 'This page\'s text is still being read…';
+
+  @override
+  String get pageReadFailed =>
+      'This page\'s text could not be read. Read it again from the Pages tab.';
+
+  @override
+  String get noReadablePages => 'Nothing to read yet. Scan some pages first.';
+
+  @override
+  String pagePosition(int current, int total) {
+    return '$current / $total';
+  }
+
+  @override
+  String get previousPage => 'Previous page';
+
+  @override
+  String get nextPage => 'Next page';
+
+  @override
+  String get bookDetails => 'Book details';
 }

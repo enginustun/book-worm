@@ -850,6 +850,162 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Sayfa işlemleri'**
   String get pageActions;
+
+  /// No description provided for @read.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oku'**
+  String get read;
+
+  /// No description provided for @readerModePaged.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa sayfa'**
+  String get readerModePaged;
+
+  /// No description provided for @readerModeScroll.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaydırmalı'**
+  String get readerModeScroll;
+
+  /// No description provided for @readingMode.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okuma modu'**
+  String get readingMode;
+
+  /// No description provided for @appearance.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görünüm'**
+  String get appearance;
+
+  /// No description provided for @fontSize.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yazı boyutu'**
+  String get fontSize;
+
+  /// No description provided for @lineSpacing.
+  ///
+  /// In tr, this message translates to:
+  /// **'Satır aralığı'**
+  String get lineSpacing;
+
+  /// No description provided for @font.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yazı tipi'**
+  String get font;
+
+  /// No description provided for @fontSystem.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sistem'**
+  String get fontSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In tr, this message translates to:
+  /// **'Açık'**
+  String get themeLight;
+
+  /// No description provided for @themeSepia.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sepya'**
+  String get themeSepia;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In tr, this message translates to:
+  /// **'Koyu'**
+  String get themeDark;
+
+  /// No description provided for @bookmarks.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yer imleri'**
+  String get bookmarks;
+
+  /// No description provided for @bookmarkAdded.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yer imi eklendi'**
+  String get bookmarkAdded;
+
+  /// No description provided for @bookmarkRemoved.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yer imi kaldırıldı'**
+  String get bookmarkRemoved;
+
+  /// No description provided for @addNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'Not ekle'**
+  String get addNote;
+
+  /// No description provided for @editNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'Notu düzenle'**
+  String get editNote;
+
+  /// No description provided for @bookmarkNote.
+  ///
+  /// In tr, this message translates to:
+  /// **'Not'**
+  String get bookmarkNote;
+
+  /// No description provided for @bookmarksEmpty.
+  ///
+  /// In tr, this message translates to:
+  /// **'Henüz yer imi yok. Okurken üstteki işaret simgesiyle ekleyebilirsin.'**
+  String get bookmarksEmpty;
+
+  /// No description provided for @pageBeingRead.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu sayfanın metni hâlâ okunuyor…'**
+  String get pageBeingRead;
+
+  /// No description provided for @pageReadFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu sayfanın metni okunamadı. Sayfalar sekmesinden yeniden okutabilirsin.'**
+  String get pageReadFailed;
+
+  /// No description provided for @noReadablePages.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okunacak sayfa yok. Önce sayfa tara.'**
+  String get noReadablePages;
+
+  /// No description provided for @pagePosition.
+  ///
+  /// In tr, this message translates to:
+  /// **'{current} / {total}'**
+  String pagePosition(int current, int total);
+
+  /// No description provided for @previousPage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Önceki sayfa'**
+  String get previousPage;
+
+  /// No description provided for @nextPage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonraki sayfa'**
+  String get nextPage;
+
+  /// No description provided for @bookDetails.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitap detayı'**
+  String get bookDetails;
 }
 
 class _AppLocalizationsDelegate
