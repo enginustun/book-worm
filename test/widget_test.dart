@@ -129,6 +129,54 @@ void main() {
     );
   });
 
+  testWidgets('raf görünümü: kitap başka kitabın üstüne yatırılır', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await db.addBook(BooksCompanion.insert(title: 'Bir'));
+      await db.addBook(BooksCompanion.insert(title: 'İki'));
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(
+      app(
+        settings: const AppSettings(
+          uiLanguage: 'tr',
+          libraryView: LibraryView.shelf,
+        ),
+      ),
+    );
+    await settle(tester);
+    final from = tester.getCenter(find.byKey(const ValueKey('shelf_book_2')));
+    final shelf = tester.getRect(find.byKey(const ValueKey('shelf_0')));
+    final target = tester.getRect(find.byKey(const ValueKey('shelf_book_1')));
+    // Rafın üst yarısında, kitabın üstünde bırakılır.
+    final to = Offset(target.center.dx, shelf.top + shelf.height * 0.2);
+    final g = await tester.startGesture(from);
+    await tester.pump(const Duration(milliseconds: 600));
+    await g.moveTo(to);
+    await tester.pump();
+    await g.moveTo(to + const Offset(1, 0));
+    await tester.pump();
+    await g.up();
+    await settle(tester);
+    final stacked = await tester.runAsync(() => db.getBook(2));
+    expect(stacked?.stackedOn, 1);
+    // Rafın alt yarısına bırakılınca yeniden dikilir.
+    final lying = tester.getCenter(find.byKey(const ValueKey('shelf_book_2')));
+    final g2 = await tester.startGesture(lying);
+    await tester.pump(const Duration(milliseconds: 600));
+    final low = Offset(shelf.right - 40, shelf.bottom - 30);
+    await g2.moveTo(low);
+    await tester.pump();
+    await g2.moveTo(low + const Offset(1, 0));
+    await tester.pump();
+    await g2.up();
+    await settle(tester);
+    final standing = await tester.runAsync(() => db.getBook(2));
+    expect(standing?.stackedOn, isNull);
+    expect(standing?.shelf, 0);
+  });
+
   testWidgets('raftaki kitaba dokununca 3B önizleme açılır', (tester) async {
     await tester.runAsync(() async {
       final id = await db.addBook(BooksCompanion.insert(title: 'Bir'));

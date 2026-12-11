@@ -127,6 +127,55 @@ class Dictionary {
     }
   }
 
+  final _levels = <String, int?>{};
+  final _known = <String, bool>{};
+
+  /// Kelimenin seviyesi (1 A1 … 6 C2; CEFR-J ve Octanove listelerinden).
+  /// Çekimli biçimde kökün seviyesi (went → go). Listede yoksa null; eski
+  /// sözlük dosyasında tablo yoksa da null.
+  int? levelOf(String word) {
+    final lower = word.toLowerCase().replaceAll('’', "'");
+    return _levels.putIfAbsent(lower, () {
+      try {
+        int? level(String w) {
+          final r = _db.select('SELECT level FROM cefr WHERE lemma = ?', [w]);
+          return r.isEmpty ? null : r.first['level'] as int;
+        }
+
+        int? best = level(lower);
+        if (best != null) return best;
+        for (final (l, _) in _formLemmas(lower)) {
+          final v = level(l);
+          if (v != null && (best == null || v < best)) best = v;
+        }
+        if (best != null) return best;
+        for (final c in englishLemmaCandidates(lower)) {
+          final v = level(c);
+          if (v != null) return v;
+        }
+        return null;
+      } on SqliteException {
+        return null;
+      }
+    });
+  }
+
+  /// Sözlükte kaydı ya da çekimi olan bir kelime mi (OCR çöpünü ayırmak
+  /// için).
+  bool isKnownWord(String word) {
+    final lower = word.toLowerCase();
+    return _known.putIfAbsent(
+      lower,
+      () =>
+          _db.select('SELECT 1 FROM entries WHERE word = ? LIMIT 1', [
+            lower,
+          ]).isNotEmpty ||
+          _db.select('SELECT 1 FROM forms WHERE form = ? LIMIT 1', [
+            lower,
+          ]).isNotEmpty,
+    );
+  }
+
   /// Kökün bütün çekimli biçimleri (run → runs, ran, running).
   List<String> formsOf(String lemma) => [
     for (final r in _db.select('SELECT form FROM forms WHERE lemma = ?', [

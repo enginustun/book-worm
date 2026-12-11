@@ -2,6 +2,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/levels/cefr.dart';
+
 import '../../core/dictionary/lemmatizer.dart';
 import '../../l10n/app_localizations.dart';
 import '../highlights/highlight_ranges.dart';
@@ -49,6 +51,8 @@ class PageTextView extends StatefulWidget {
     this.searchTerm,
     this.spokenRange,
     this.markedRange,
+    this.wordLevel,
+    this.minLevel = 0,
   });
 
   final List<String> paragraphs;
@@ -96,6 +100,11 @@ class PageTextView extends StatefulWidget {
 
   /// Anlamına bakılan kelime: pencere kapanınca da okunan yer belli olsun.
   final (int, int)? markedRange;
+
+  /// Kelime seviyesi (1 A1 … 6 C2) ve işaretlenecek en düşük seviye (0
+  /// kapalı): seçilen ve üstündeki seviyelerin kelimeleri renklenir.
+  final int? Function(String word)? wordLevel;
+  final int minLevel;
 
   @override
   State<PageTextView> createState() => _PageTextViewState();
@@ -340,6 +349,19 @@ class _PageTextViewState extends State<PageTextView> {
         if (color != null) saved.add((m.start, m.end, color));
       }
     }
+    // Seviyesi seçilen seviye ve üstünde olan kelimeler (kayıtlılar hariç:
+    // onların zaten altı çizili).
+    final leveled = <(int, int, int)>[];
+    final wordLevel = widget.wordLevel;
+    if (wordLevel != null && widget.minLevel > 0) {
+      for (final m in wordPattern.allMatches(text)) {
+        if (saved.any((s) => s.$1 == m.start)) continue;
+        final level = wordLevel(m.group(0)!);
+        if (level != null && level >= widget.minLevel) {
+          leveled.add((m.start, m.end, level));
+        }
+      }
+    }
     final ranges = [
       for (final r in widget.ranges)
         if (r.start >= 0 && r.end <= text.length && r.start < r.end) r,
@@ -388,6 +410,11 @@ class _PageTextViewState extends State<PageTextView> {
         ..add(a)
         ..add(b);
     }
+    for (final (a, b, _) in leveled) {
+      points
+        ..add(a)
+        ..add(b);
+    }
     final sorted = points.toList()..sort();
     final spans = <InlineSpan>[];
     for (var k = 0; k + 1 < sorted.length; k++) {
@@ -409,18 +436,27 @@ class _PageTextViewState extends State<PageTextView> {
       final isFound = found.any((f) => f.$1 <= a && b <= f.$2);
       final isSpoken = spoken != null && spoken.$1 <= a && b <= spoken.$2;
       final isMarked = marked != null && marked.$1 <= a && b <= marked.$2;
+      final level = leveled
+          .where((l) => l.$1 <= a && b <= l.$2)
+          .firstOrNull
+          ?.$3;
       final style = TextStyle(
         fontSize: heading ? (widget.style.fontSize ?? 18) * 1.35 : null,
         fontWeight: heading ? FontWeight.w700 : null,
         backgroundColor: isMarked
-            ? lookedUpColor.withAlpha(widget.dark ? 150 : 90)
+            ? lookedUpColor.withAlpha(widget.dark ? 210 : 235)
             : isSpoken
             ? spokenWordColor.withAlpha(widget.dark ? 150 : 110)
             : isFound
             ? searchMatchColor.withAlpha(widget.dark ? 140 : 170)
-            : hl == null
-            ? null
-            : highlightBackground(widget.colorOf(hl.id), dark: widget.dark),
+            : hl != null
+            ? highlightBackground(widget.colorOf(hl.id), dark: widget.dark)
+            : level != null
+            ? cefrColor(level).withAlpha(widget.dark ? 55 : 40)
+            : null,
+        // Bakılan kelime koyu zemin üstünde beyaz: seviye renkleriyle
+        // karışmaz, nerede kalındığı hemen görünür.
+        color: isMarked ? Colors.white : null,
         decoration: isSaved ? TextDecoration.underline : null,
         decorationColor: isSaved ? underline : null,
         decorationThickness: isSaved ? 3 : null,
@@ -549,7 +585,7 @@ class _PageTextViewState extends State<PageTextView> {
 const spokenWordColor = Color(0xFF42A5F5);
 
 /// Anlamına son bakılan kelimenin işareti (mor).
-const lookedUpColor = Color(0xFFAB47BC);
+const lookedUpColor = Color(0xFF8E24AA);
 
 /// Seçim tutamacı metnin soluna (ya da sağına) taşınınca Flutter seçimi
 /// paragrafın en başına (sonuna) atlatır. Noktayı metin kutusunun içine

@@ -1267,4 +1267,38 @@ class AppLocalizationsTr extends AppLocalizations {
   String learnedThisSession(int count) {
     return 'Öğrendiğin kelimeler ($count)';
   }
+
+  @override
+  String get levelA1 => 'Başlangıç';
+
+  @override
+  String get levelA2 => 'Temel';
+
+  @override
+  String get levelB1 => 'Orta';
+
+  @override
+  String get levelB2 => 'Orta üstü';
+
+  @override
+  String get levelC1 => 'İleri';
+
+  @override
+  String get levelC2 => 'Ustalık';
+
+  @override
+  String get levelOff => 'Seviyeler kapalı';
+
+  @override
+  String get wordLevels => 'Kelime seviyeleri';
+
+  @override
+  String get wordLevelsHint =>
+      'Seçilen ve üstündeki seviyelerdeki kelimeler renklenir';
+
+  @override
+  String get bookLevel => 'Kitabın seviyesi';
+
+  @override
+  String get bookLevelHint => 'Kelimelerin %95\'i bu seviyede ya da altında';
 }

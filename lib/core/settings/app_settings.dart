@@ -46,6 +46,7 @@ class AppSettings {
     this.targetLanguage = 'tr',
     this.libraryView = LibraryView.grid,
     this.shelfCount = 3,
+    this.readerLevel = 0,
     this.shelfTheme = ShelfTheme.walnut,
     this.spreadScan = false,
     this.autoScan = true,
@@ -72,6 +73,10 @@ class AppSettings {
 
   /// Raf görünümündeki raf sayısı.
   final int shelfCount;
+
+  /// Okurken işaretlenecek en düşük kelime seviyesi (1 A1 … 6 C2; 0
+  /// kapalı). Seçilen ve üstündeki seviyeler renklenir.
+  final int readerLevel;
 
   final ShelfTheme shelfTheme;
 
@@ -118,6 +123,7 @@ class AppSettings {
       orElse: () => LibraryView.grid,
     ),
     shelfCount: int.tryParse(m['shelf_count'] ?? '') ?? 3,
+    readerLevel: int.tryParse(m['reader_level'] ?? '') ?? 0,
     shelfTheme: ShelfTheme.values.firstWhere(
       (t) => t.name == m['shelf_theme'],
       orElse: () => ShelfTheme.walnut,
@@ -165,6 +171,7 @@ class AppSettings {
     String? targetLanguage,
     LibraryView? libraryView,
     int? shelfCount,
+    int? readerLevel,
     ShelfTheme? shelfTheme,
     bool? spreadScan,
     bool? autoScan,
@@ -187,6 +194,7 @@ class AppSettings {
     targetLanguage: targetLanguage ?? this.targetLanguage,
     libraryView: libraryView ?? this.libraryView,
     shelfCount: shelfCount ?? this.shelfCount,
+    readerLevel: readerLevel ?? this.readerLevel,
     shelfTheme: shelfTheme ?? this.shelfTheme,
     spreadScan: spreadScan ?? this.spreadScan,
     autoScan: autoScan ?? this.autoScan,
@@ -322,6 +330,11 @@ class SettingsController extends Notifier<AppSettings> {
     final count = v < 1 ? 1 : v;
     state = state.copyWith(shelfCount: count);
     await _save('shelf_count', '$count');
+  }
+
+  Future<void> setReaderLevel(int level) async {
+    state = state.copyWith(readerLevel: level);
+    await _save('reader_level', '$level');
   }
 
   Future<void> setLibraryView(LibraryView v) async {

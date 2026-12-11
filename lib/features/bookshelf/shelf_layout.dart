@@ -5,7 +5,7 @@ typedef ShelfLayout = List<List<int>>;
 
 /// Rafları kurar. Yeri kayıtlı kitaplar kendi raf ve sırasında durur;
 /// yeri olmayanlar (yeni eklenenler) sığdıkları ilk rafın sonuna, hiçbirine
-/// sığmazlarsa son rafa eklenir. [spineWidth] kitabın raftaki eni,
+/// sığmazlarsa yeni rafa eklenir. Bir raf yana taşmaz. [spineWidth] kitabın raftaki eni,
 /// [capacity] bir rafın kullanılabilir eni.
 ShelfLayout arrangeShelves(
   List<Book> books, {
@@ -30,14 +30,24 @@ ShelfLayout arrangeShelves(
   }
   double used(List<Book> shelf) =>
       shelf.fold(0, (sum, b) => sum + spineWidth(b));
+  // Raflar yana taşmaz: sığmayan kitaplar alt rafın başına geçer (gerekirse
+  // raf eklenir). Tek başına sığmayan kitap rafında kalır.
+  for (var s = 0; s < shelves.length; s++) {
+    while (shelves[s].length > 1 && used(shelves[s]) > capacity + 0.5) {
+      if (s + 1 == shelves.length) shelves.add([]);
+      shelves[s + 1].insert(0, shelves[s].removeLast());
+    }
+  }
   final unplaced = books.where((b) => b.shelf == null).toList()
     ..sort((a, b) => a.id.compareTo(b.id));
   for (final b in unplaced) {
     final w = spineWidth(b);
-    final target = shelves.firstWhere(
-      (s) => used(s) + w <= capacity,
-      orElse: () => shelves.last,
-    );
+    var target = shelves.where((s) => used(s) + w <= capacity).firstOrNull;
+    if (target == null) {
+      // Hiçbirine sığmıyorsa: son raf boşsa oraya, değilse yeni raf.
+      target = shelves.last.isEmpty ? shelves.last : <Book>[];
+      if (!identical(target, shelves.last)) shelves.add(target);
+    }
     target.add(b);
   }
   return [
@@ -126,4 +136,110 @@ ShelfLayout sortedLayout(
     shelves.add([]);
   }
   return shelves;
+}
+
+/// Yatık yığınlar: en alttaki kitap → üstündekiler (alttan üste). Rafta
+/// yığın, en alttaki kitabın yerinde durur; yerleşimde yalnız o vardır.
+typedef ShelfPiles = Map<int, List<int>>;
+
+/// Kitapların `stackedOn` bağlarından yığınları kurar. Altındaki kitap
+/// yoksa (silinmiş) ya da bağ döngüye girerse kitap dik durur.
+ShelfPiles pilesOf(List<Book> books) {
+  final ids = {for (final b in books) b.id};
+  final above = <int, List<int>>{};
+  for (final b in books) {
+    final on = b.stackedOn;
+    if (on != null && on != b.id && ids.contains(on)) {
+      (above[on] ??= []).add(b.id);
+    }
+  }
+  for (final l in above.values) {
+    l.sort();
+  }
+  final piles = <int, List<int>>{};
+  for (final b in books) {
+    final on = b.stackedOn;
+    if (on != null && ids.contains(on) && on != b.id) continue;
+    final chain = <int>[];
+    final seen = {b.id};
+    final queue = [...?above[b.id]];
+    while (queue.isNotEmpty) {
+      final id = queue.removeAt(0);
+      if (!seen.add(id)) continue;
+      chain.add(id);
+      queue.insertAll(0, above[id] ?? const []);
+    }
+    if (chain.isNotEmpty) piles[b.id] = chain;
+  }
+  return piles;
+}
+
+/// Yığınlarda üstte duran kitaplar (rafta kendi yeri olmayanlar).
+Set<int> stackedIds(ShelfPiles piles) => {for (final l in piles.values) ...l};
+
+/// Kitabı bulunduğu yerden kaldırır. Yığının altından alınırsa üstündeki
+/// onun yerine geçer; ortasından alınırsa üsttekiler boşluğa düşer.
+(ShelfLayout, ShelfPiles) liftBook(
+  ShelfLayout layout,
+  ShelfPiles piles,
+  int bookId,
+) {
+  final nextLayout = [
+    for (final s in layout) [...s],
+  ];
+  final nextPiles = {
+    for (final e in piles.entries) e.key: [...e.value],
+  };
+  final above = nextPiles.remove(bookId);
+  for (final s in nextLayout) {
+    final at = s.indexOf(bookId);
+    if (at < 0) continue;
+    if (above != null && above.isNotEmpty) {
+      s[at] = above.first;
+      if (above.length > 1) nextPiles[above.first] = above.sublist(1);
+    } else {
+      s.removeAt(at);
+    }
+  }
+  for (final e in nextPiles.entries.toList()) {
+    if (e.value.remove(bookId) && e.value.isEmpty) nextPiles.remove(e.key);
+  }
+  return (nextLayout, nextPiles);
+}
+
+/// Kitabı dik olarak [toShelf] rafının [toIndex] sırasına koyar.
+(ShelfLayout, ShelfPiles) placeBook(
+  ShelfLayout layout,
+  ShelfPiles piles,
+  int bookId, {
+  required int toShelf,
+  required int toIndex,
+}) {
+  // Sıra kaldırmadan önceki yerleşime göre: kitabın kendi yeri
+  // boşalacaksa (yığınsız dik kitap) sağındakiler kayar.
+  var index = toIndex;
+  final at = layout[toShelf].indexOf(bookId);
+  final lifted = liftBook(layout, piles, bookId);
+  if (at >= 0 &&
+      at < index &&
+      lifted.$1[toShelf].length < layout[toShelf].length) {
+    index--;
+  }
+  final target = lifted.$1[toShelf];
+  target.insert(index.clamp(0, target.length), bookId);
+  return lifted;
+}
+
+/// Kitabı [baseId] yığınının en üstüne yatırır ([baseId] rafta yeri olan
+/// kitap; dik duruyorsa yığın olur).
+(ShelfLayout, ShelfPiles) stackBook(
+  ShelfLayout layout,
+  ShelfPiles piles,
+  int bookId, {
+  required int baseId,
+}) {
+  if (bookId == baseId) return (layout, piles);
+  final (l, p) = liftBook(layout, piles, bookId);
+  (p[baseId] ??= []).add(bookId);
+  return (l, p);
 }

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/db/database.dart';
+import '../core/levels/cefr.dart';
 import '../core/providers.dart';
 import '../l10n/app_localizations.dart';
 import 'relative_time.dart';
@@ -18,6 +19,7 @@ class BookMeta extends ConsumerWidget {
     final words = ref.watch(cardCountsProvider).value?[book.id] ?? 0;
     final marks = ref.watch(highlightCountsProvider).value?[book.id] ?? 0;
     final read = ref.watch(readingProgressProvider).value?[book.id];
+    final level = ref.watch(bookLevelProvider(book.id)).value;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final small = theme.textTheme.bodySmall?.copyWith(
@@ -43,24 +45,29 @@ class BookMeta extends ConsumerWidget {
       ),
     );
     // Simgeli bilgi satırı (çubuğun altında).
-    Widget line(IconData icon, Color? iconColor, List<InlineSpan> spans) =>
-        Padding(
-          padding: const EdgeInsets.only(top: 3),
-          child: Row(
-            children: [
-              Icon(icon, size: 14, color: iconColor ?? small?.color),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text.rich(
-                  TextSpan(children: spans),
-                  style: small,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
+    Widget line(
+      IconData icon,
+      Color? iconColor,
+      List<InlineSpan> spans, {
+      Widget? trailing,
+    }) => Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Row(
+        children: [
+          Icon(icon, size: 14, color: iconColor ?? small?.color),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text.rich(
+              TextSpan(children: spans),
+              style: small,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ),
-        );
+          ?trailing,
+        ],
+      ),
+    );
     final scanColor = theme.colorScheme.outline;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -68,16 +75,23 @@ class BookMeta extends ConsumerWidget {
       children: [
         // Okuma ilerlemesi (yeşil, tam genişlik); altında yüzde ve zaman.
         bar(read ?? 0, green),
-        line(Icons.menu_book_outlined, green, [
-          TextSpan(
-            text: l10n.percentShort(percent),
-            style: TextStyle(color: green, fontWeight: FontWeight.w700),
-          ),
-          TextSpan(
-            text:
-                ' · ${book.lastReadAt == null ? l10n.neverRead : relativeTime(l10n, book.lastReadAt!)}',
-          ),
-        ]),
+        line(
+          Icons.menu_book_outlined,
+          green,
+          [
+            TextSpan(
+              text: l10n.percentShort(percent),
+              style: TextStyle(color: green, fontWeight: FontWeight.w700),
+            ),
+            TextSpan(
+              text:
+                  ' · ${book.lastReadAt == null ? l10n.neverRead : relativeTime(l10n, book.lastReadAt!)}',
+            ),
+          ],
+          trailing: level == null
+              ? null
+              : CefrBadge(level: level.level, size: 10),
+        ),
         const SizedBox(height: 8),
         // Tarama ayrı: basılı sayfa sayısı biliniyorsa çubukla.
         if (total != null && total > 0)

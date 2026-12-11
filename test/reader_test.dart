@@ -7,6 +7,7 @@ import 'package:bookworm/core/files/app_files.dart';
 import 'package:bookworm/core/providers.dart';
 import 'package:bookworm/core/settings/app_settings.dart';
 import 'package:bookworm/app/app.dart';
+import 'package:bookworm/core/levels/cefr.dart';
 import 'package:bookworm/features/reader/page_text_view.dart';
 import 'package:bookworm/features/reader/page_turn.dart';
 import 'package:bookworm/features/reader/book_search.dart';
@@ -173,6 +174,48 @@ void main() {
       expect(marks!.length, 1);
     });
 
+    testWidgets('kelime seviyesi seçilince o ve üstündekiler renklenir', (
+      tester,
+    ) async {
+      await open(tester, ReaderMode.scroll);
+      RichText rich() => tester.widget<RichText>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is RichText && w.text.toPlainText() == 'Paragraph of page 1.',
+        ),
+      );
+      Map<String, Color?> colored() {
+        final out = <String, Color?>{};
+        rich().text.visitChildren((s) {
+          if (s is TextSpan &&
+              s.text != null &&
+              s.style?.backgroundColor != null) {
+            out[s.text!.trim()] = s.style!.backgroundColor;
+          }
+          return true;
+        });
+        return out;
+      }
+
+      expect(colored(), isEmpty);
+      await tester.tapAt(const Offset(200, 400));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('reader_level')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('reader_level_1')));
+      await settle(tester);
+      // A1 seçili: hepsi A1, hepsi A1 rengiyle.
+      final a1 = colored();
+      expect(a1.keys, containsAll(['Paragraph', 'of', 'page']));
+      expect(a1['Paragraph'], cefrColor(1).withAlpha(40));
+      await tester.tap(find.byKey(const ValueKey('reader_level')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('reader_level_2')));
+      await settle(tester);
+      // A2 ve üstü: A1 kelimeler renksiz.
+      expect(colored(), isEmpty);
+    });
+
     testWidgets('üst çubuktaki düğmeyle okuma biçimi değişir', (tester) async {
       await open(tester, ReaderMode.scroll);
       expect(find.byType(PageView), findsNothing);
@@ -246,6 +289,15 @@ void main() {
       final a = turnAngle(0.5, 400);
       final edge = 400 * math.cos(a) / (1 - 0.0009 * 400 * math.sin(a));
       expect(edge, closeTo(200, 1));
+      // Açı sıfırdan bire kesintisiz artar: geri çevirirken sonda zıplamaz.
+      var last = 0.0;
+      for (var i = 1; i <= 200; i++) {
+        final v = turnAngle(i / 200, 390);
+        expect(v, greaterThanOrEqualTo(last));
+        expect(v - last, lessThan(0.06));
+        last = v;
+      }
+      expect(turnedEdge(0.01, 390), 390);
       // Kalınan yer kaydedilir.
       // Kaydetme zamanlayıcısı sahte saatte çalışır.
       await tester.pump(const Duration(seconds: 2));
@@ -537,7 +589,7 @@ void main() {
           richOf('Paragraph of page 1.').text.visitChildren((s) {
             if (s is TextSpan &&
                 s.style?.backgroundColor?.toARGB32() ==
-                    lookedUpColor.withAlpha(90).toARGB32()) {
+                    lookedUpColor.withAlpha(235).toARGB32()) {
               out.write(s.text);
             }
             return true;

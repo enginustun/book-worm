@@ -24,6 +24,8 @@ import sys
 import zipfile
 from collections import defaultdict
 
+import cefr_levels
+
 RAW = os.path.expanduser(sys.argv[1] if len(sys.argv) > 1 else '.')
 OUT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'dict', 'en_tr.sqlite')
 
@@ -322,6 +324,11 @@ def main():
             ('pair', 'en-tr'),
         ],
     )
+    # Kelime seviyeleri (CEFR-J + Octanove C1/C2), bkz. cefr_levels.py.
+    if all(os.path.exists(os.path.join(RAW, f)) for f in cefr_levels.FILES):
+        cefr_levels.add_cefr(db, RAW)
+    else:
+        print('Uyarı: CEFR listeleri yok, seviye tablosu atlandı.')
     db.executescript(
         '''
         CREATE INDEX entries_word ON entries(word);

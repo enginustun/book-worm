@@ -1,0 +1,130 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../dictionary/dictionary.dart';
+import '../../l10n/app_localizations.dart';
+
+/// Kelime seviyeleri (CEFR): 1 A1 … 6 C2. Seviyeler sözlükteki `cefr`
+/// tablosundan (CEFR-J Wordlist 1.5 ve Octanove C1/C2 listesi).
+const cefrCodes = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+String cefrCode(int level) => cefrCodes[level.clamp(1, 6) - 1];
+
+String cefrName(AppLocalizations l10n, int level) => switch (level) {
+  1 => l10n.levelA1,
+  2 => l10n.levelA2,
+  3 => l10n.levelB1,
+  4 => l10n.levelB2,
+  5 => l10n.levelC1,
+  _ => l10n.levelC2,
+};
+
+/// Seviyenin rengi: kolaydan zora yeşilden bordoya (mor, bakılan kelimenin
+/// işaretine ayrıldı).
+Color cefrColor(int level) => switch (level) {
+  1 => const Color(0xFF26A69A),
+  2 => const Color(0xFF7CB342),
+  3 => const Color(0xFFFFB300),
+  4 => const Color(0xFFFB8C00),
+  5 => const Color(0xFFE53935),
+  _ => const Color(0xFF880E4F),
+};
+
+/// Kitabın seviyesi ve kelimelerin seviyelere dağılımı.
+class BookLevel {
+  const BookLevel(this.level, this.shares, this.words);
+
+  /// Metindeki kelimelerin en az %95'ini kapsayan en düşük seviye.
+  final int level;
+
+  /// Seviye başına kelime payı (indeks 0 = A1); toplamı 1.
+  final List<double> shares;
+
+  /// Sayılan kelime sayısı.
+  final int words;
+}
+
+final _word = RegExp(r"[A-Za-z]+(?:['’][A-Za-z]+)?");
+
+/// Kitabın seviyesini metinden çıkarır. Özel adlar (büyük harfle başlayıp
+/// listede olmayanlar) ve sözlükte olmayan OCR çöpleri sayılmaz; listede
+/// olmayan ama sözlükte olan kelimeler C2 sayılır. %95: metni rahat
+/// okumak için gereken yaygın kelime kapsama oranı.
+BookLevel? bookLevelOf(Iterable<String> texts, Dictionary dict) {
+  final counts = List.filled(6, 0);
+  for (final text in texts) {
+    _count(text, dict, counts);
+  }
+  return _result(counts);
+}
+
+/// [bookLevelOf] gibi, ama arayüz takılmasın diye birkaç sayfada bir ara
+/// verir (uzun kitapta sözlük sorguları birikir).
+Future<BookLevel?> bookLevelOfAsync(List<String> texts, Dictionary dict) async {
+  final counts = List.filled(6, 0);
+  for (var i = 0; i < texts.length; i++) {
+    _count(texts[i], dict, counts);
+    if (i % 8 == 7) await Future<void>.delayed(Duration.zero);
+  }
+  return _result(counts);
+}
+
+void _count(String text, Dictionary dict, List<int> counts) {
+  {
+    for (final m in _word.allMatches(text)) {
+      final w = m.group(0)!;
+      if (w.length < 2 && w.toLowerCase() != 'a' && w != 'I') continue;
+      final level = dict.levelOf(w);
+      if (level != null) {
+        counts[level - 1]++;
+        continue;
+      }
+      final capital = w[0] != w[0].toLowerCase();
+      if (capital || !dict.isKnownWord(w)) continue;
+      counts[5]++;
+    }
+  }
+}
+
+BookLevel? _result(List<int> counts) {
+  final total = counts.fold(0, (a, b) => a + b);
+  if (total < 50) return null;
+  var sum = 0;
+  var level = 6;
+  for (var i = 0; i < 6; i++) {
+    sum += counts[i];
+    if (sum / total >= 0.95) {
+      level = i + 1;
+      break;
+    }
+  }
+  return BookLevel(level, [for (final c in counts) c / total], total);
+}
+
+/// Seviye rozeti: "B1" renkli küçük etiket.
+class CefrBadge extends StatelessWidget {
+  const CefrBadge({super.key, required this.level, this.size = 12});
+
+  final int level;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = cefrColor(level);
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: size * 0.5, vertical: 1),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(size),
+        border: Border.all(color: color.withValues(alpha: 0.6)),
+      ),
+      child: Text(
+        cefrCode(level),
+        style: TextStyle(
+          color: color,
+          fontSize: size,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}

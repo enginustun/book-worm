@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,6 +14,8 @@ import 'core/settings/app_settings.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Uygulama yalnız dik kullanılır (Info.plist'te de öyle).
+  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   // Gömülü sözlüğün kaynakları lisans sayfasında görünsün.
   LicenseRegistry.addLicense(
     () => Stream.value(
@@ -22,6 +25,18 @@ Future<void> main() async {
         'Extracted with wiktextract (https://kaikki.org).\n\n'
         'Example sentences: Tatoeba (https://tatoeba.org), CC BY 2.0 FR, '
         'via https://www.manythings.org/anki/.',
+      ),
+    ),
+  );
+  LicenseRegistry.addLicense(
+    () => Stream.value(
+      const LicenseEntryWithLineBreaks(
+        ['Kelime seviyeleri / Word levels (CEFR)'],
+        'The CEFR-J Wordlist Version 1.5. Compiled by Yukio Tono, Tokyo '
+        'University of Foreign Studies. Retrieved from '
+        'https://github.com/openlanguageprofiles/olp-en-cefrj\n\n'
+        'Octanove Vocabulary Profile C1/C2 1.0, Octanove Labs, '
+        'CC BY-SA 4.0 (same repository).',
       ),
     ),
   );

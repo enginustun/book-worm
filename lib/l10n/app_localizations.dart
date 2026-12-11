@@ -2308,6 +2308,72 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Öğrendiğin kelimeler ({count})'**
   String learnedThisSession(int count);
+
+  /// No description provided for @levelA1.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başlangıç'**
+  String get levelA1;
+
+  /// No description provided for @levelA2.
+  ///
+  /// In tr, this message translates to:
+  /// **'Temel'**
+  String get levelA2;
+
+  /// No description provided for @levelB1.
+  ///
+  /// In tr, this message translates to:
+  /// **'Orta'**
+  String get levelB1;
+
+  /// No description provided for @levelB2.
+  ///
+  /// In tr, this message translates to:
+  /// **'Orta üstü'**
+  String get levelB2;
+
+  /// No description provided for @levelC1.
+  ///
+  /// In tr, this message translates to:
+  /// **'İleri'**
+  String get levelC1;
+
+  /// No description provided for @levelC2.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ustalık'**
+  String get levelC2;
+
+  /// No description provided for @levelOff.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seviyeler kapalı'**
+  String get levelOff;
+
+  /// No description provided for @wordLevels.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelime seviyeleri'**
+  String get wordLevels;
+
+  /// No description provided for @wordLevelsHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seçilen ve üstündeki seviyelerdeki kelimeler renklenir'**
+  String get wordLevelsHint;
+
+  /// No description provided for @bookLevel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitabın seviyesi'**
+  String get bookLevel;
+
+  /// No description provided for @bookLevelHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelimelerin %95\'i bu seviyede ya da altında'**
+  String get bookLevelHint;
 }
 
 class _AppLocalizationsDelegate

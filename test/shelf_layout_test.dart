@@ -2,7 +2,7 @@ import 'package:bookworm/core/db/database.dart';
 import 'package:bookworm/features/bookshelf/shelf_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Book book(int id, {int? shelf, int? order}) => Book(
+Book book(int id, {int? shelf, int? order, int? on}) => Book(
   id: id,
   title: 'B$id',
   author: '',
@@ -11,6 +11,7 @@ Book book(int id, {int? shelf, int? order}) => Book(
   createdAt: DateTime(2026),
   shelf: shelf,
   shelfOrder: order,
+  stackedOn: on,
 );
 
 void main() {
@@ -28,10 +29,11 @@ void main() {
       spineWidth: (_) => 40,
     );
     // 0. raf boştu: 3 ve 4 sığar, 5 sığmaz; 1. raf dolu (80) olduğundan
-    // 5 son rafa gider.
+    // 5 yeni rafa gider (raflar yana taşmaz).
     expect(layout, [
       [3, 4],
-      [2, 1, 5],
+      [2, 1],
+      [5],
     ]);
   });
 
@@ -122,5 +124,101 @@ void main() {
         [2, 1, 3],
       ],
     );
+  });
+
+  test('yığınlar stackedOn bağlarından kurulur, döngü dik durur', () {
+    final books = [
+      book(1),
+      book(2, on: 1),
+      book(3, on: 2),
+      book(4, on: 9), // altındaki yok
+      book(5, on: 6),
+      book(6, on: 5), // döngü
+    ];
+    final piles = pilesOf(books);
+    expect(piles, {
+      1: [2, 3],
+    });
+    expect(stackedIds(piles), {2, 3});
+  });
+
+  test('yığından kitap alınınca üsttekiler düşer, alttaki alınınca üstteki yerine geçer', () {
+    final layout = [
+      [1, 4],
+    ];
+    final piles = {
+      1: [2, 3],
+    };
+    // Ortadan: 3, 1'in üstüne düşer.
+    var (l, p) = liftBook(layout, piles, 2);
+    expect(l, [
+      [1, 4],
+    ]);
+    expect(p, {
+      1: [3],
+    });
+    // Alttan: 2 yerine geçer, 3 onun üstünde kalır.
+    (l, p) = liftBook(layout, piles, 1);
+    expect(l, [
+      [2, 4],
+    ]);
+    expect(p, {
+      2: [3],
+    });
+    // Tek kalan yığın dik kitaba döner.
+    (l, p) = liftBook(layout, {
+      1: [2],
+    }, 2);
+    expect(p, isEmpty);
+  });
+
+  test('kitap yığına yatırılır ve yığından rafa dikilir', () {
+    final layout = [
+      [1, 4, 5],
+    ];
+    var (l, p) = stackBook(layout, const {}, 4, baseId: 1);
+    expect(l, [
+      [1, 5],
+    ]);
+    expect(p, {
+      1: [4],
+    });
+    (l, p) = stackBook(l, p, 5, baseId: 1);
+    expect(p, {
+      1: [4, 5],
+    });
+    (l, p) = placeBook(l, p, 4, toShelf: 0, toIndex: 1);
+    expect(l, [
+      [1, 4],
+    ]);
+    expect(p, {
+      1: [5],
+    });
+    // Dik kitabı sağa taşırken kendi boşluğu kayar.
+    (l, p) = placeBook(
+      [
+        [1, 2, 3],
+      ],
+      const {},
+      1,
+      toShelf: 0,
+      toIndex: 3,
+    );
+    expect(l, [
+      [2, 3, 1],
+    ]);
+  });
+
+  test('taşan raftaki kitaplar alt rafa geçer', () {
+    final layout = arrangeShelves(
+      [for (var i = 1; i <= 4; i++) book(i, shelf: 0, order: i)],
+      shelfCount: 2,
+      capacity: 100,
+      spineWidth: (_) => 40,
+    );
+    expect(layout, [
+      [1, 2],
+      [3, 4],
+    ]);
   });
 }

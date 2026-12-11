@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/books_icon.dart';
 
 /// Alt menülü ana iskelet: Kitaplık, Kartlar, Ayarlar.
 class HomeShell extends ConsumerWidget {
@@ -21,9 +22,24 @@ class HomeShell extends ConsumerWidget {
     Widget badge(Widget icon) =>
         Badge(isLabelVisible: due > 0, label: Text('$due'), child: icon);
     final items = [
-      (Icons.menu_book_outlined, Icons.menu_book, l10n.navLibrary, false),
-      (Icons.style_outlined, Icons.style, l10n.navCards, true),
-      (Icons.settings_outlined, Icons.settings, l10n.navSettings, false),
+      (
+        const BooksIcon(),
+        const BooksIcon(filled: true),
+        l10n.navLibrary,
+        false,
+      ),
+      (
+        const Icon(Icons.style_outlined),
+        const Icon(Icons.style),
+        l10n.navCards,
+        true,
+      ),
+      (
+        const Icon(Icons.settings_outlined),
+        const Icon(Icons.settings),
+        l10n.navSettings,
+        false,
+      ),
     ];
     return Scaffold(
       // İçerik menünün arkasına uzanır (raf menünün arkasından görünür);
@@ -50,12 +66,10 @@ class HomeShell extends ConsumerWidget {
                     Expanded(
                       child: _NavItem(
                         key: ValueKey('nav_$i'),
-                        icon: items[i].$4
-                            ? badge(Icon(items[i].$1))
-                            : Icon(items[i].$1),
+                        icon: items[i].$4 ? badge(items[i].$1) : items[i].$1,
                         selectedIcon: items[i].$4
-                            ? badge(Icon(items[i].$2))
-                            : Icon(items[i].$2),
+                            ? badge(items[i].$2)
+                            : items[i].$2,
                         label: items[i].$3,
                         selected: shell.currentIndex == i,
                         onTap: () => go(i),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'db/database.dart';
 import 'dictionary/dictionary.dart';
 import 'files/app_files.dart';
+import 'levels/cefr.dart';
 import 'ocr/chapters.dart';
 import 'ocr/page_numbering.dart';
 import 'ocr/page_ocr_queue.dart';
@@ -186,3 +187,17 @@ final ocrQueueProvider = Provider<PageOcrQueue>(
   (ref) =>
       PageOcrQueue(ref.watch(databaseProvider), ref.watch(appFilesProvider)),
 );
+
+/// Kitabın seviyesi (CEFR), taranmış bütün sayfalarının metninden. Yalnız
+/// İngilizce kitaplarda; metin azsa null. Sayfalar değişince yeniden sayılır.
+final bookLevelProvider = FutureProvider.family<BookLevel?, int>((
+  ref,
+  bookId,
+) async {
+  final book = ref.watch(bookProvider(bookId)).value;
+  if (book == null || book.language != 'en') return null;
+  final dict = ref.watch(dictionaryProvider).value;
+  final pages = ref.watch(pagesProvider(bookId)).value;
+  if (dict == null || pages == null || pages.isEmpty) return null;
+  return bookLevelOfAsync([for (final p in pages) p.ocrText], dict);
+});

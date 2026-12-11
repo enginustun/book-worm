@@ -93,6 +93,17 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _stackedOnMeta = const VerificationMeta(
+    'stackedOn',
+  );
+  @override
+  late final GeneratedColumn<int> stackedOn = GeneratedColumn<int>(
+    'stacked_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _languageMeta = const VerificationMeta(
     'language',
   );
@@ -181,6 +192,7 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     spinePath,
     shelf,
     shelfOrder,
+    stackedOn,
     language,
     totalPages,
     scanStatus,
@@ -249,6 +261,12 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
       context.handle(
         _shelfOrderMeta,
         shelfOrder.isAcceptableOrUnknown(data['shelf_order']!, _shelfOrderMeta),
+      );
+    }
+    if (data.containsKey('stacked_on')) {
+      context.handle(
+        _stackedOnMeta,
+        stackedOn.isAcceptableOrUnknown(data['stacked_on']!, _stackedOnMeta),
       );
     }
     if (data.containsKey('language')) {
@@ -337,6 +355,10 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         DriftSqlType.int,
         data['${effectivePrefix}shelf_order'],
       ),
+      stackedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}stacked_on'],
+      ),
       language: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}language'],
@@ -394,6 +416,10 @@ class Book extends DataClass implements Insertable<Book> {
   final int? shelf;
   final int? shelfOrder;
 
+  /// Rafta yatık yığında altındaki kitap (null: dik duruyor ya da yığının
+  /// en altında). Yığın rafta en alttaki kitabın yerindedir.
+  final int? stackedOn;
+
   /// Kitap dili, ISO 639-1 (en, tr, ...).
   final String language;
   final int? totalPages;
@@ -411,6 +437,7 @@ class Book extends DataClass implements Insertable<Book> {
     this.spinePath,
     this.shelf,
     this.shelfOrder,
+    this.stackedOn,
     required this.language,
     this.totalPages,
     required this.scanStatus,
@@ -439,6 +466,9 @@ class Book extends DataClass implements Insertable<Book> {
     }
     if (!nullToAbsent || shelfOrder != null) {
       map['shelf_order'] = Variable<int>(shelfOrder);
+    }
+    if (!nullToAbsent || stackedOn != null) {
+      map['stacked_on'] = Variable<int>(stackedOn);
     }
     map['language'] = Variable<String>(language);
     if (!nullToAbsent || totalPages != null) {
@@ -482,6 +512,9 @@ class Book extends DataClass implements Insertable<Book> {
       shelfOrder: shelfOrder == null && nullToAbsent
           ? const Value.absent()
           : Value(shelfOrder),
+      stackedOn: stackedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stackedOn),
       language: Value(language),
       totalPages: totalPages == null && nullToAbsent
           ? const Value.absent()
@@ -514,6 +547,7 @@ class Book extends DataClass implements Insertable<Book> {
       spinePath: serializer.fromJson<String?>(json['spinePath']),
       shelf: serializer.fromJson<int?>(json['shelf']),
       shelfOrder: serializer.fromJson<int?>(json['shelfOrder']),
+      stackedOn: serializer.fromJson<int?>(json['stackedOn']),
       language: serializer.fromJson<String>(json['language']),
       totalPages: serializer.fromJson<int?>(json['totalPages']),
       scanStatus: $BooksTable.$converterscanStatus.fromJson(
@@ -537,6 +571,7 @@ class Book extends DataClass implements Insertable<Book> {
       'spinePath': serializer.toJson<String?>(spinePath),
       'shelf': serializer.toJson<int?>(shelf),
       'shelfOrder': serializer.toJson<int?>(shelfOrder),
+      'stackedOn': serializer.toJson<int?>(stackedOn),
       'language': serializer.toJson<String>(language),
       'totalPages': serializer.toJson<int?>(totalPages),
       'scanStatus': serializer.toJson<String>(
@@ -558,6 +593,7 @@ class Book extends DataClass implements Insertable<Book> {
     Value<String?> spinePath = const Value.absent(),
     Value<int?> shelf = const Value.absent(),
     Value<int?> shelfOrder = const Value.absent(),
+    Value<int?> stackedOn = const Value.absent(),
     String? language,
     Value<int?> totalPages = const Value.absent(),
     ScanStatus? scanStatus,
@@ -576,6 +612,7 @@ class Book extends DataClass implements Insertable<Book> {
     spinePath: spinePath.present ? spinePath.value : this.spinePath,
     shelf: shelf.present ? shelf.value : this.shelf,
     shelfOrder: shelfOrder.present ? shelfOrder.value : this.shelfOrder,
+    stackedOn: stackedOn.present ? stackedOn.value : this.stackedOn,
     language: language ?? this.language,
     totalPages: totalPages.present ? totalPages.value : this.totalPages,
     scanStatus: scanStatus ?? this.scanStatus,
@@ -602,6 +639,7 @@ class Book extends DataClass implements Insertable<Book> {
       shelfOrder: data.shelfOrder.present
           ? data.shelfOrder.value
           : this.shelfOrder,
+      stackedOn: data.stackedOn.present ? data.stackedOn.value : this.stackedOn,
       language: data.language.present ? data.language.value : this.language,
       totalPages: data.totalPages.present
           ? data.totalPages.value
@@ -633,6 +671,7 @@ class Book extends DataClass implements Insertable<Book> {
           ..write('spinePath: $spinePath, ')
           ..write('shelf: $shelf, ')
           ..write('shelfOrder: $shelfOrder, ')
+          ..write('stackedOn: $stackedOn, ')
           ..write('language: $language, ')
           ..write('totalPages: $totalPages, ')
           ..write('scanStatus: $scanStatus, ')
@@ -654,6 +693,7 @@ class Book extends DataClass implements Insertable<Book> {
     spinePath,
     shelf,
     shelfOrder,
+    stackedOn,
     language,
     totalPages,
     scanStatus,
@@ -674,6 +714,7 @@ class Book extends DataClass implements Insertable<Book> {
           other.spinePath == this.spinePath &&
           other.shelf == this.shelf &&
           other.shelfOrder == this.shelfOrder &&
+          other.stackedOn == this.stackedOn &&
           other.language == this.language &&
           other.totalPages == this.totalPages &&
           other.scanStatus == this.scanStatus &&
@@ -692,6 +733,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
   final Value<String?> spinePath;
   final Value<int?> shelf;
   final Value<int?> shelfOrder;
+  final Value<int?> stackedOn;
   final Value<String> language;
   final Value<int?> totalPages;
   final Value<ScanStatus> scanStatus;
@@ -708,6 +750,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.spinePath = const Value.absent(),
     this.shelf = const Value.absent(),
     this.shelfOrder = const Value.absent(),
+    this.stackedOn = const Value.absent(),
     this.language = const Value.absent(),
     this.totalPages = const Value.absent(),
     this.scanStatus = const Value.absent(),
@@ -725,6 +768,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.spinePath = const Value.absent(),
     this.shelf = const Value.absent(),
     this.shelfOrder = const Value.absent(),
+    this.stackedOn = const Value.absent(),
     this.language = const Value.absent(),
     this.totalPages = const Value.absent(),
     this.scanStatus = const Value.absent(),
@@ -742,6 +786,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Expression<String>? spinePath,
     Expression<int>? shelf,
     Expression<int>? shelfOrder,
+    Expression<int>? stackedOn,
     Expression<String>? language,
     Expression<int>? totalPages,
     Expression<String>? scanStatus,
@@ -759,6 +804,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
       if (spinePath != null) 'spine_path': spinePath,
       if (shelf != null) 'shelf': shelf,
       if (shelfOrder != null) 'shelf_order': shelfOrder,
+      if (stackedOn != null) 'stacked_on': stackedOn,
       if (language != null) 'language': language,
       if (totalPages != null) 'total_pages': totalPages,
       if (scanStatus != null) 'scan_status': scanStatus,
@@ -778,6 +824,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Value<String?>? spinePath,
     Value<int?>? shelf,
     Value<int?>? shelfOrder,
+    Value<int?>? stackedOn,
     Value<String>? language,
     Value<int?>? totalPages,
     Value<ScanStatus>? scanStatus,
@@ -795,6 +842,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
       spinePath: spinePath ?? this.spinePath,
       shelf: shelf ?? this.shelf,
       shelfOrder: shelfOrder ?? this.shelfOrder,
+      stackedOn: stackedOn ?? this.stackedOn,
       language: language ?? this.language,
       totalPages: totalPages ?? this.totalPages,
       scanStatus: scanStatus ?? this.scanStatus,
@@ -831,6 +879,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
     }
     if (shelfOrder.present) {
       map['shelf_order'] = Variable<int>(shelfOrder.value);
+    }
+    if (stackedOn.present) {
+      map['stacked_on'] = Variable<int>(stackedOn.value);
     }
     if (language.present) {
       map['language'] = Variable<String>(language.value);
@@ -869,6 +920,7 @@ class BooksCompanion extends UpdateCompanion<Book> {
           ..write('spinePath: $spinePath, ')
           ..write('shelf: $shelf, ')
           ..write('shelfOrder: $shelfOrder, ')
+          ..write('stackedOn: $stackedOn, ')
           ..write('language: $language, ')
           ..write('totalPages: $totalPages, ')
           ..write('scanStatus: $scanStatus, ')
@@ -4475,6 +4527,7 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   Value<String?> spinePath,
   Value<int?> shelf,
   Value<int?> shelfOrder,
+  Value<int?> stackedOn,
   Value<String> language,
   Value<int?> totalPages,
   Value<ScanStatus> scanStatus,
@@ -4492,6 +4545,7 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<String?> spinePath,
   Value<int?> shelf,
   Value<int?> shelfOrder,
+  Value<int?> stackedOn,
   Value<String> language,
   Value<int?> totalPages,
   Value<ScanStatus> scanStatus,
@@ -4625,6 +4679,11 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
 
   ColumnFilters<int> get shelfOrder => $composableBuilder(
     column: $table.shelfOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get stackedOn => $composableBuilder(
+    column: $table.stackedOn,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4814,6 +4873,11 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get stackedOn => $composableBuilder(
+    column: $table.stackedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get language => $composableBuilder(
     column: $table.language,
     builder: (column) => ColumnOrderings(column),
@@ -4886,6 +4950,9 @@ class $$BooksTableAnnotationComposer
     column: $table.shelfOrder,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get stackedOn =>
+      $composableBuilder(column: $table.stackedOn, builder: (column) => column);
 
   GeneratedColumn<String> get language =>
       $composableBuilder(column: $table.language, builder: (column) => column);
@@ -5061,6 +5128,7 @@ class $$BooksTableTableManager
                 Value<String?> spinePath = const Value.absent(),
                 Value<int?> shelf = const Value.absent(),
                 Value<int?> shelfOrder = const Value.absent(),
+                Value<int?> stackedOn = const Value.absent(),
                 Value<String> language = const Value.absent(),
                 Value<int?> totalPages = const Value.absent(),
                 Value<ScanStatus> scanStatus = const Value.absent(),
@@ -5077,6 +5145,7 @@ class $$BooksTableTableManager
                 spinePath: spinePath,
                 shelf: shelf,
                 shelfOrder: shelfOrder,
+                stackedOn: stackedOn,
                 language: language,
                 totalPages: totalPages,
                 scanStatus: scanStatus,
@@ -5095,6 +5164,7 @@ class $$BooksTableTableManager
                 Value<String?> spinePath = const Value.absent(),
                 Value<int?> shelf = const Value.absent(),
                 Value<int?> shelfOrder = const Value.absent(),
+                Value<int?> stackedOn = const Value.absent(),
                 Value<String> language = const Value.absent(),
                 Value<int?> totalPages = const Value.absent(),
                 Value<ScanStatus> scanStatus = const Value.absent(),
@@ -5111,6 +5181,7 @@ class $$BooksTableTableManager
                 spinePath: spinePath,
                 shelf: shelf,
                 shelfOrder: shelfOrder,
+                stackedOn: stackedOn,
                 language: language,
                 totalPages: totalPages,
                 scanStatus: scanStatus,

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
 import '../../core/languages/languages.dart';
+import '../../core/levels/cefr.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../book3d/book3d.dart';
@@ -320,6 +321,8 @@ class _HeaderState extends State<_Header> {
             spacing: 8,
             alignment: WrapAlignment.center,
             children: [
+              // Kitabın seviyesi (taranan metinden); dokununca dağılım.
+              _LevelChip(bookId: book.id),
               Chip(
                 avatar: const Icon(Icons.translate, size: 18),
                 label: Text(languageByCode(book.language).nativeName),
@@ -414,4 +417,99 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
   @override
   bool shouldRebuild(_TabBarDelegate old) =>
       old.actions != actions || old.tabBar != tabBar || old.color != color;
+}
+
+class _LevelChip extends ConsumerWidget {
+  const _LevelChip({required this.bookId});
+
+  final int bookId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final level = ref.watch(bookLevelProvider(bookId)).value;
+    if (level == null) return const SizedBox.shrink();
+    final l10n = AppLocalizations.of(context);
+    return ActionChip(
+      key: const ValueKey('book_level'),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CefrBadge(level: level.level, size: 11),
+          const SizedBox(width: 6),
+          Text(cefrName(l10n, level.level)),
+        ],
+      ),
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) => _LevelSheet(level: level),
+      ),
+    );
+  }
+}
+
+/// Kitaptaki kelimelerin seviyelere dağılımı.
+class _LevelSheet extends StatelessWidget {
+  const _LevelSheet({required this.level});
+
+  final BookLevel level;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                CefrBadge(level: level.level, size: 18),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    '${l10n.bookLevel}: ${cefrName(l10n, level.level)}',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(l10n.bookLevelHint, style: theme.textTheme.bodySmall),
+            const SizedBox(height: 16),
+            for (var v = 1; v <= 6; v++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    SizedBox(width: 32, child: Text(cefrCode(v))),
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: level.shares[v - 1],
+                          minHeight: 10,
+                          color: cefrColor(v),
+                          backgroundColor: cefrColor(v).withAlpha(30),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 48,
+                      child: Text(
+                        '%${(level.shares[v - 1] * 100).round()}',
+                        textAlign: TextAlign.end,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

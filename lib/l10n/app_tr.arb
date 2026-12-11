@@ -725,5 +725,16 @@
         "type": "int"
       }
     }
-  }
+  },
+  "levelA1": "Başlangıç",
+  "levelA2": "Temel",
+  "levelB1": "Orta",
+  "levelB2": "Orta üstü",
+  "levelC1": "İleri",
+  "levelC2": "Ustalık",
+  "levelOff": "Seviyeler kapalı",
+  "wordLevels": "Kelime seviyeleri",
+  "wordLevelsHint": "Seçilen ve üstündeki seviyelerdeki kelimeler renklenir",
+  "bookLevel": "Kitabın seviyesi",
+  "bookLevelHint": "Kelimelerin %95'i bu seviyede ya da altında"
 }

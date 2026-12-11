@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -164,18 +165,29 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
             ),
             builder: (context, child) {
               final t = fly.value;
+              // Yığında yatan kitap (yeri enine) yatık çıkar, yatık döner.
+              final lying =
+                  !_toDetail && widget.from.width > widget.from.height;
               final (start, startScale) = _toDetail
                   ? (detailBookCenter(context), detailBookHeight / bookHeight)
-                  : (widget.from.center, widget.from.height / bookHeight);
+                  : (
+                      widget.from.center,
+                      (lying ? widget.from.width : widget.from.height) /
+                          bookHeight,
+                    );
               final center = Offset.lerp(start, target, t)!;
               final scale = lerpDouble(startScale, 1, t)!;
+              final turn = lying ? -math.pi / 2 * (1 - t) : 0.0;
               return Positioned(
                 left: center.dx - screen.width / 2,
                 top: center.dy - stageHeight / 2,
                 child: Opacity(
                   // Detaydaki kitabın üstüne gelince söner.
                   opacity: _toDetail ? (t / 0.2).clamp(0.0, 1.0) : 1,
-                  child: Transform.scale(scale: scale, child: child),
+                  child: Transform.rotate(
+                    angle: turn,
+                    child: Transform.scale(scale: scale, child: child),
+                  ),
                 ),
               );
             },
@@ -329,7 +341,8 @@ class _Details extends StatelessWidget {
                         key: const ValueKey('preview_details'),
                         onPressed: onDetails,
                         icon: const Icon(Icons.info_outline),
-                        label: Text(l10n.bookDetails),
+                        style: _compactButton,
+                        label: _OneLine(l10n.bookDetails),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -339,8 +352,9 @@ class _Details extends StatelessWidget {
                         onPressed: book.scanStatus == ScanStatus.none
                             ? null
                             : onRead,
+                        style: _compactButton,
                         icon: const Icon(Icons.menu_book),
-                        label: Text(
+                        label: _OneLine(
                           book.lastReadAt == null
                               ? l10n.startReading
                               : l10n.continueReading,
@@ -356,4 +370,22 @@ class _Details extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Yan yana iki düğme dar ekranda da tek satırda kalsın: iç boşluk az.
+const _compactButton = ButtonStyle(
+  padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 12)),
+);
+
+/// Düğme yazısı alt satıra kaymaz; sığmazsa biraz küçülür.
+class _OneLine extends StatelessWidget {
+  const _OneLine(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(text, maxLines: 1, softWrap: false),
+  );
 }

@@ -368,5 +368,16 @@
   "aboutSection": "About",
   "swipeHint": "Right: knew it · Left: didn't · Up: hard",
   "bestCombo": "Best combo ×{count}",
-  "learnedThisSession": "Words learned ({count})"
+  "learnedThisSession": "Words learned ({count})",
+  "levelA1": "Beginner",
+  "levelA2": "Elementary",
+  "levelB1": "Intermediate",
+  "levelB2": "Upper intermediate",
+  "levelC1": "Advanced",
+  "levelC2": "Proficient",
+  "levelOff": "Levels off",
+  "wordLevels": "Word levels",
+  "wordLevelsHint": "Words at the chosen level and above are coloured",
+  "bookLevel": "Book level",
+  "bookLevelHint": "95% of the words are at this level or below"
 }

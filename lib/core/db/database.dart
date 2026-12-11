@@ -25,6 +25,10 @@ class Books extends Table {
   IntColumn get shelf => integer().nullable()();
   IntColumn get shelfOrder => integer().nullable()();
 
+  /// Rafta yatık yığında altındaki kitap (null: dik duruyor ya da yığının
+  /// en altında). Yığın rafta en alttaki kitabın yerindedir.
+  IntColumn get stackedOn => integer().nullable()();
+
   /// Kitap dili, ISO 639-1 (en, tr, ...).
   TextColumn get language => text().withDefault(const Constant('en'))();
   IntColumn get totalPages => integer().nullable()();
@@ -202,7 +206,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'bookworm'));
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -242,6 +246,7 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(books, books.shelf);
         await m.addColumn(books, books.shelfOrder);
       }
+      if (from < 13) await m.addColumn(books, books.stackedOn);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -289,13 +294,35 @@ class AppDatabase extends _$AppDatabase {
   Future<int> addBook(BooksCompanion book) => into(books).insert(book);
 
   /// Raf görünümündeki yerleşimi yazar: her kitabın rafı ve sırası.
-  Future<void> saveShelfLayout(List<List<int>> layout) => transaction(() async {
+  /// Raf yerleşimini yazar. [piles]: yığının en altındaki kitap → üstündekiler
+  /// (alttan üste); yığındakiler alttakinin rafını ve sırasını alır.
+  Future<void> saveShelfLayout(
+    List<List<int>> layout, [
+    Map<int, List<int>> piles = const {},
+  ]) => transaction(() async {
     for (var s = 0; s < layout.length; s++) {
       for (var i = 0; i < layout[s].length; i++) {
+        final base = layout[s][i];
         await updateBook(
-          layout[s][i],
-          BooksCompanion(shelf: Value(s), shelfOrder: Value(i)),
+          base,
+          BooksCompanion(
+            shelf: Value(s),
+            shelfOrder: Value(i),
+            stackedOn: const Value(null),
+          ),
         );
+        var below = base;
+        for (final id in piles[base] ?? const <int>[]) {
+          await updateBook(
+            id,
+            BooksCompanion(
+              shelf: Value(s),
+              shelfOrder: Value(i),
+              stackedOn: Value(below),
+            ),
+          );
+          below = id;
+        }
       }
     }
   });

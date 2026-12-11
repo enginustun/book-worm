@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
 import 'page_turn.dart';
+import 'reader_level.dart';
 import '../../core/ocr/page_numbering.dart';
 import '../../core/providers.dart';
 import '../../core/settings/app_settings.dart';
@@ -438,6 +439,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       height: settings.readerLineHeight,
       color: colors.text,
     );
+    // Kelime seviyeleri (yalnız İngilizce kitaplarda; sözlükten).
+    final dict = ref.watch(dictionaryProvider).value;
+    final int? Function(String)? wordLevel = dict?.levelOf;
     // Kaydedilen kelimeler, öğrenme durumunun rengiyle.
     final savedWords = {
       for (final e in ref.watch(savedWordsProvider(book.language)).entries)
@@ -478,6 +482,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       spokenRange: spoken != null && spoken.$1 == i
           ? (spoken.$2, spoken.$3)
           : null,
+      wordLevel: wordLevel,
+      minLevel: book.language == 'en' ? settings.readerLevel : 0,
       markedRange: switch (_lookedUp.value) {
         (final p, final a, final b) when p == i => (a, b),
         _ => null,
@@ -913,6 +919,8 @@ class _PageBody extends StatelessWidget {
     this.clearSelection,
     this.spokenRange,
     this.markedRange,
+    this.wordLevel,
+    this.minLevel = 0,
     this.onReadFrom,
     this.onPractice,
   });
@@ -936,6 +944,8 @@ class _PageBody extends StatelessWidget {
   final Listenable? clearSelection;
   final (int, int)? spokenRange;
   final (int, int)? markedRange;
+  final int? Function(String word)? wordLevel;
+  final int minLevel;
   final ValueChanged<int>? onReadFrom;
   final ValueChanged<String>? onPractice;
 
@@ -1019,6 +1029,8 @@ class _PageBody extends StatelessWidget {
               searchTerm: searchTerm,
               spokenRange: spokenRange,
               markedRange: markedRange,
+              wordLevel: wordLevel,
+              minLevel: minLevel,
               onReadFrom: onReadFrom,
               onPractice: onPractice,
               headingLength: headingParagraphs == 0
@@ -1090,6 +1102,8 @@ class _TopBar extends ConsumerWidget {
                     return Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        if (book.language == 'en')
+                          ReaderLevelButton(color: colors.text),
                         // Okuma biçimi tek dokunuşla: kaydırmalı / sayfa sayfa.
                         Consumer(
                           builder: (context, ref, _) {

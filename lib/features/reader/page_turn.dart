@@ -105,27 +105,40 @@ class PageTurn extends StatelessWidget {
 }
 
 /// [t] kadar (0 düz, 1 bitti) çevrilen sayfanın sağ kenarının ekrandaki
-/// yeri: kenar parmakla birlikte gider.
-double turnedEdge(double t, double width) => width * (1 - t);
+/// yeri: kenar parmakla birlikte gider. Kalkışın başında kenar ekranın
+/// dışında kalır ([turnAngle]).
+double turnedEdge(double t, double width) =>
+    math.min(width, _edgeAt(turnAngle(t, width), width));
 
-/// Sağ kenarı [turnedEdge] yerine düşüren dönme açısı (perspektifle kalkan
-/// sayfa için ikiye bölerek bulunur).
+/// Açıyla dönen sayfanın sağ kenarının perspektifle ekrandaki yeri.
+double _edgeAt(double a, double width) =>
+    width * math.cos(a) / (1 - PageTurn._perspective * width * math.sin(a));
+
+/// Sayfanın dönme açısı. Perspektifte kalkan sayfanın kenarı önce okura
+/// yaklaşıp büyür (sin a = k'ya kadar dışa gider), sonra içe döner; kenar
+/// parmağı izlesin diye açı içe dönen koldan ikiye bölerek bulunur. Bu kol
+/// t = 0'da sıfırdan büyük bir açıda başladığından ilk %12'de açı sıfırdan
+/// yumuşakça oraya çıkar (kenar o sırada ekranın dışında): geri çevirirken
+/// sonda sayfanın birden düzleşip zıplaması böylece olmaz.
 double turnAngle(double t, double width) {
   if (t <= 0) return 0;
   if (t >= 1) return math.pi / 2;
-  final target = turnedEdge(t, width);
-  double edgeAt(double a) =>
-      width * math.cos(a) / (1 - PageTurn._perspective * width * math.sin(a));
-  var lo = 0.0, hi = math.pi / 2;
+  final k = math.min(PageTurn._perspective * width, 0.99);
+  final target = width * (1 - t);
+  var lo = math.asin(k), hi = math.pi / 2;
   for (var i = 0; i < 24; i++) {
     final mid = (lo + hi) / 2;
-    if (edgeAt(mid) > target) {
+    if (_edgeAt(mid, width) > target) {
       lo = mid;
     } else {
       hi = mid;
     }
   }
-  return (lo + hi) / 2;
+  final angle = (lo + hi) / 2;
+  const lift = 0.12;
+  if (t >= lift) return angle;
+  final u = t / lift;
+  return angle * u * u * (3 - 2 * u);
 }
 
 class _FromLeft extends CustomClipper<Rect> {

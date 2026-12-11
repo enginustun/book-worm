@@ -1303,4 +1303,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String learnedThisSession(int count) {
     return 'Words learned ($count)';
   }
+
+  @override
+  String get levelA1 => 'Beginner';
+
+  @override
+  String get levelA2 => 'Elementary';
+
+  @override
+  String get levelB1 => 'Intermediate';
+
+  @override
+  String get levelB2 => 'Upper intermediate';
+
+  @override
+  String get levelC1 => 'Advanced';
+
+  @override
+  String get levelC2 => 'Proficient';
+
+  @override
+  String get levelOff => 'Levels off';
+
+  @override
+  String get wordLevels => 'Word levels';
+
+  @override
+  String get wordLevelsHint =>
+      'Words at the chosen level and above are coloured';
+
+  @override
+  String get bookLevel => 'Book level';
+
+  @override
+  String get bookLevelHint => '95% of the words are at this level or below';
 }
