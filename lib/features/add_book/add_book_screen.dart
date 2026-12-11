@@ -21,8 +21,14 @@ enum _Step { front, back, spine, info }
 /// Kitap ekleme sihirbazı: ön kapak, isteğe bağlı arka kapak ve sırt,
 /// bilgiler.
 /// İçindekiler ve sayfa tarama adımları sonraki aşamalarda eklenecek.
+///
+/// [bookId] verilirse var olan kitabın eksikleri tamamlanır (raftan
+/// eklenen kitaplar): yalnız fotoğrafı olmayan adımlar gösterilir, bilgiler
+/// kitabınkilerle dolu gelir, kayıt yeni kitap açmaz.
 class AddBookScreen extends ConsumerStatefulWidget {
-  const AddBookScreen({super.key});
+  const AddBookScreen({super.key, this.bookId});
+
+  final int? bookId;
 
   @override
   ConsumerState<AddBookScreen> createState() => _AddBookScreenState();
@@ -35,6 +41,47 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   String? _spinePath;
   CoverSuggestion? _suggestion;
   bool _reading = false;
+
+  /// Tamamlanan kitap (yoksa yeni kitap ekleniyor).
+  Book? _existing;
+  bool _loading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.bookId case final id?) {
+      _loading = true;
+      ref.read(databaseProvider).getBook(id).then((book) {
+        if (!mounted) return;
+        setState(() {
+          _existing = book;
+          _loading = false;
+          _step = _firstStep;
+        });
+      });
+    }
+  }
+
+  /// Var olan kitapta fotoğrafı bulunan adım atlanır.
+  bool _has(_Step s) => switch (s) {
+    _Step.front => _existing?.coverPath != null,
+    _Step.back => _existing?.backCoverPath != null,
+    _Step.spine => _existing?.spinePath != null,
+    _Step.info => false,
+  };
+
+  List<_Step> get _flow => [
+    for (final s in _Step.values)
+      if (!_has(s)) s,
+  ];
+
+  _Step get _firstStep => _flow.first;
+
+  void _next() {
+    final flow = _flow;
+    final i = flow.indexOf(_step);
+    if (i + 1 < flow.length) setState(() => _step = flow[i + 1]);
+  }
 
   Future<void> _onFrontCaptured(List<String> paths) async {
     final path = paths.first;
@@ -64,6 +111,34 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
 
   Future<void> _save(BookInfo info) async {
     final files = ref.read(appFilesProvider);
+    if (_existing case final book?) {
+      String? keep(String? old, String? fresh) => fresh ?? old;
+      final cover = _frontPath == null
+          ? null
+          : await files.saveBookImage(_frontPath!, name: 'cover');
+      final back = _backPath == null
+          ? null
+          : await files.saveBookImage(_backPath!, name: 'back');
+      final spine = _spinePath == null
+          ? null
+          : await files.saveBookImage(_spinePath!, name: 'spine');
+      await ref
+          .read(databaseProvider)
+          .updateBook(
+            book.id,
+            BooksCompanion(
+              title: Value(info.title),
+              author: Value(info.author),
+              language: Value(info.language),
+              totalPages: Value(info.totalPages),
+              coverPath: Value(keep(book.coverPath, cover)),
+              backCoverPath: Value(keep(book.backCoverPath, back)),
+              spinePath: Value(keep(book.spinePath, spine)),
+            ),
+          );
+      if (mounted) context.pop();
+      return;
+    }
     final cover = _frontPath == null
         ? null
         : await files.saveBookImage(_frontPath!, name: 'cover');
@@ -92,21 +167,22 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   }
 
   void _back() {
-    switch (_step) {
-      case _Step.front:
-        context.pop();
-      case _Step.back:
-        setState(() => _step = _Step.front);
-      case _Step.spine:
-        setState(() => _step = _Step.back);
-      case _Step.info:
-        setState(() => _step = _Step.spine);
+    final flow = _flow;
+    final i = flow.indexOf(_step);
+    if (i <= 0) {
+      context.pop();
+    } else {
+      setState(() => _step = flow[i - 1]);
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    if (_loading) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+    }
+    final flow = _flow;
     final isCamera =
         (_step == _Step.front && _frontPath == null) ||
         (_step == _Step.back && _backPath == null);
@@ -117,7 +193,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
       _Step.info => l10n.stepInfo,
     };
     return PopScope(
-      canPop: _step == _Step.front,
+      canPop: _step == flow.first,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _back();
       },
@@ -127,23 +203,23 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
           backgroundColor: isCamera ? Colors.black : null,
           foregroundColor: isCamera ? Colors.white : null,
           leading: IconButton(
-            icon: Icon(_step == _Step.front ? Icons.close : Icons.arrow_back),
+            icon: Icon(_step == flow.first ? Icons.close : Icons.arrow_back),
             onPressed: _back,
           ),
           title: Text(title),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(4),
             child: LinearProgressIndicator(
-              value: (_step.index + 1) / _Step.values.length,
+              value: (flow.indexOf(_step) + 1) / flow.length,
             ),
           ),
           actions: [
             if (_step == _Step.front && _frontPath == null)
               TextButton(
-                onPressed: () => setState(() {
+                onPressed: () {
                   _suggestion = const CoverSuggestion();
-                  _step = _Step.back;
-                }),
+                  _next();
+                },
                 child: Text(
                   l10n.skip,
                   style: const TextStyle(color: Colors.white),
@@ -163,7 +239,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                     busy: _reading,
                     busyText: l10n.readingCover,
                     onRetake: () => setState(() => _frontPath = null),
-                    onContinue: () => setState(() => _step = _Step.back),
+                    onContinue: _next,
                   ),
           _Step.back =>
             _backPath == null
@@ -177,7 +253,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                         top: 8,
                         right: 8,
                         child: FilledButton.tonal(
-                          onPressed: () => setState(() => _step = _Step.spine),
+                          onPressed: _next,
                           child: Text(l10n.skip),
                         ),
                       ),
@@ -186,7 +262,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                 : _CoverReview(
                     path: _backPath!,
                     onRetake: () => setState(() => _backPath = null),
-                    onContinue: () => setState(() => _step = _Step.spine),
+                    onContinue: _next,
                   ),
           _Step.spine => _SpineStep(
             path: _spinePath,
@@ -194,12 +270,13 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
               final path = await captureSpine(context);
               if (path != null && mounted) setState(() => _spinePath = path);
             },
-            onContinue: () => setState(() => _step = _Step.info),
+            onContinue: _next,
           ),
           _Step.info => _InfoStep(
             frontPath: _frontPath,
             suggestion: _suggestion ?? const CoverSuggestion(),
             defaultLanguage: ref.read(settingsProvider).defaultBookLanguage,
+            existing: _existing,
             onSave: _save,
           ),
         },
@@ -353,12 +430,14 @@ class _InfoStep extends StatelessWidget {
     required this.frontPath,
     required this.suggestion,
     required this.defaultLanguage,
+    this.existing,
     required this.onSave,
   });
 
   final String? frontPath;
   final CoverSuggestion suggestion;
   final String defaultLanguage;
+  final Book? existing;
   final Future<void> Function(BookInfo) onSave;
 
   @override
@@ -390,12 +469,21 @@ class _InfoStep extends StatelessWidget {
               const SizedBox(height: 16),
             ],
             BookInfoForm(
-              initial: BookInfo(
-                title: suggestion.title,
-                author: suggestion.author,
-                language: defaultLanguage,
-              ),
-              submitLabel: l10n.addBookConfirm,
+              initial: existing == null
+                  ? BookInfo(
+                      title: suggestion.title,
+                      author: suggestion.author,
+                      language: defaultLanguage,
+                    )
+                  : BookInfo(
+                      title: existing!.title,
+                      author: existing!.author.isEmpty
+                          ? suggestion.author
+                          : existing!.author,
+                      language: existing!.language,
+                      totalPages: existing!.totalPages,
+                    ),
+              submitLabel: existing == null ? l10n.addBookConfirm : l10n.save,
               onSubmit: onSave,
             ),
           ],

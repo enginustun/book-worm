@@ -173,17 +173,44 @@ class _QuadPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2,
     );
+    // Tutamaç: içi yarı saydam halka, ortada köşenin tam yerini gösteren +.
     for (var i = 0; i < points.length; i++) {
+      final p = points[i];
+      final r = i == active ? 16.0 : 13.0;
       canvas.drawCircle(
-        points[i],
-        i == active ? 14 : 11,
-        Paint()..color = Colors.white,
+        p,
+        r,
+        Paint()..color = Colors.lightBlueAccent.withAlpha(40),
       );
       canvas.drawCircle(
-        points[i],
-        i == active ? 10 : 8,
-        Paint()..color = Colors.lightBlueAccent,
+        p,
+        r,
+        Paint()
+          ..color = Colors.white
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3.5,
       );
+      canvas.drawCircle(
+        p,
+        r,
+        Paint()
+          ..color = Colors.lightBlueAccent
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2,
+      );
+      final arm = r - 4;
+      // Önce koyu kenar, üstüne beyaz çizgi: her zeminde seçilsin.
+      for (final (color, width) in [
+        (Colors.black54, 3.0),
+        (Colors.white, 1.2),
+      ]) {
+        final paint = Paint()
+          ..color = color
+          ..strokeWidth = width
+          ..strokeCap = StrokeCap.round;
+        canvas.drawLine(p - Offset(arm, 0), p + Offset(arm, 0), paint);
+        canvas.drawLine(p - Offset(0, arm), p + Offset(0, arm), paint);
+      }
     }
   }
 

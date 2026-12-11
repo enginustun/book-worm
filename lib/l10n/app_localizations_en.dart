@@ -117,12 +117,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap a word while reading and save its meaning to study it here.';
 
   @override
-  String get showAsList => 'Show as list';
-
-  @override
-  String get showAsGrid => 'Show as grid';
-
-  @override
   String get scanStatusNone => 'Not scanned yet';
 
   @override
@@ -1229,4 +1223,70 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get view3d => '3D view';
+
+  @override
+  String get libraryViewMode => 'View';
+
+  @override
+  String get viewGrid => 'Grid';
+
+  @override
+  String get viewList => 'List';
+
+  @override
+  String get viewShelf => 'Shelf';
+
+  @override
+  String get addShelf => 'Add shelf';
+
+  @override
+  String get removeShelf => 'Remove shelf';
+
+  @override
+  String get shelfRemoved => 'Shelf removed';
+
+  @override
+  String get shelfScan => 'Add from shelf';
+
+  @override
+  String get shelfScanHint =>
+      'Photograph the shelf head-on so spine text is readable';
+
+  @override
+  String get findingSpines => 'Finding spines…';
+
+  @override
+  String get noSpinesFound =>
+      'No spines found. Photograph the shelf head-on, close enough to read the text.';
+
+  @override
+  String get shelfScanReviewHint =>
+      'Check the titles. Tap a spine to adjust its edges.';
+
+  @override
+  String alreadyInLibrary(String title) {
+    return 'Already in library: $title';
+  }
+
+  @override
+  String addToShelfCount(int count) {
+    return 'Add to shelf ($count)';
+  }
+
+  @override
+  String booksAddedToShelf(int count) {
+    return '$count books added to the shelf';
+  }
+
+  @override
+  String get adjustSpine => 'Adjust spine';
+
+  @override
+  String get completeBook => 'Complete missing parts';
+
+  @override
+  String get addBackCoverLabel => 'Add back cover';
+
+  @override
+  String get pickFromGallery => 'Choose from library';
 }

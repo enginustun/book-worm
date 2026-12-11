@@ -265,10 +265,24 @@ class AppDatabase extends _$AppDatabase {
   Stream<Book?> watchBook(int id) =>
       (select(books)..where((b) => b.id.equals(id))).watchSingleOrNull();
 
+  Future<List<Book>> getBooks() => select(books).get();
+
   Future<Book?> getBook(int id) =>
       (select(books)..where((b) => b.id.equals(id))).getSingleOrNull();
 
   Future<int> addBook(BooksCompanion book) => into(books).insert(book);
+
+  /// Raf görünümündeki yerleşimi yazar: her kitabın rafı ve sırası.
+  Future<void> saveShelfLayout(List<List<int>> layout) => transaction(() async {
+    for (var s = 0; s < layout.length; s++) {
+      for (var i = 0; i < layout[s].length; i++) {
+        await updateBook(
+          layout[s][i],
+          BooksCompanion(shelf: Value(s), shelfOrder: Value(i)),
+        );
+      }
+    }
+  });
 
   Future<void> updateBook(int id, BooksCompanion changes) =>
       (update(books)..where((b) => b.id.equals(id))).write(changes);

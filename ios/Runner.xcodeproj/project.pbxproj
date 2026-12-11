@@ -25,6 +25,7 @@
 		D4B928B63260C2CF905A38E0 /* PronunciationPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32060BE16F938F5BE52FB38F /* PronunciationPlugin.swift */; };
 		DD24A0C69A1E5E63864516B6 /* SpeechPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5673D6CECCABA720C5E57659 /* SpeechPlugin.swift */; };
 		F27C9C37469E27562E992EBE /* FilesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE38DCB2124059EEBB78A73F /* FilesPlugin.swift */; };
+		FDCAF8F310AF3575353459E0 /* ShelfSpineDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1653D33876EF2A7AC3A939E7 /* ShelfSpineDetector.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -53,6 +54,7 @@
 /* Begin PBXFileReference section */
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
+		1653D33876EF2A7AC3A939E7 /* ShelfSpineDetector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShelfSpineDetector.swift; sourceTree = "<group>"; };
 		1C788D594B0DE8455E8093EF /* LatinOCRResources.bundle */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = "wrapper.plug-in"; path = LatinOCRResources.bundle; sourceTree = "<group>"; };
 		32060BE16F938F5BE52FB38F /* PronunciationPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PronunciationPlugin.swift; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
@@ -149,6 +151,7 @@
 				A8F5D97323874EB483F78F9E /* ReminderPlugin.swift */,
 				CE38DCB2124059EEBB78A73F /* FilesPlugin.swift */,
 				32060BE16F938F5BE52FB38F /* PronunciationPlugin.swift */,
+				1653D33876EF2A7AC3A939E7 /* ShelfSpineDetector.swift */,
 			);
 			path = Runner;
 			sourceTree = "<group>";
@@ -328,6 +331,7 @@
 				4B6D1AD1C146F143B28A2CEB /* ReminderPlugin.swift in Sources */,
 				F27C9C37469E27562E992EBE /* FilesPlugin.swift in Sources */,
 				D4B928B63260C2CF905A38E0 /* PronunciationPlugin.swift in Sources */,
+				FDCAF8F310AF3575353459E0 /* ShelfSpineDetector.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

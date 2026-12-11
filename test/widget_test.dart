@@ -80,6 +80,120 @@ void main() {
     expect(find.text('Henüz sayfa yok'), findsOneWidget);
   });
 
+  testWidgets('raf görünümü: kitap sürüklenip başka rafa taşınır', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await db.addBook(BooksCompanion.insert(title: 'Bir'));
+      await db.addBook(BooksCompanion.insert(title: 'İki'));
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(
+      app(
+        settings: const AppSettings(
+          uiLanguage: 'tr',
+          libraryView: LibraryView.shelf,
+        ),
+      ),
+    );
+    await settle(tester);
+    expect(find.byKey(const ValueKey('bookshelf')), findsOneWidget);
+    // İki kitap da ilk rafta.
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('shelf_0')),
+        matching: find.text('BIR'),
+      ),
+      findsOneWidget,
+    );
+    final from = tester.getCenter(find.byKey(const ValueKey('shelf_book_1')));
+    final to = tester.getCenter(find.byKey(const ValueKey('shelf_1')));
+    final g = await tester.startGesture(from);
+    await tester.pump(const Duration(milliseconds: 600));
+    await g.moveTo(to);
+    await tester.pump();
+    await g.moveTo(to + const Offset(1, 0));
+    await tester.pump();
+    await g.up();
+    await settle(tester);
+    final moved = await tester.runAsync(() => db.getBook(1));
+    expect(moved?.shelf, 1);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('shelf_1')),
+        matching: find.byKey(const ValueKey('shelf_book_1')),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('raftaki kitaba dokununca 3B önizleme açılır', (tester) async {
+    await tester.runAsync(
+      () => db.addBook(BooksCompanion.insert(title: 'Bir')),
+    );
+    phoneSize(tester);
+    await tester.pumpWidget(
+      app(
+        settings: const AppSettings(
+          uiLanguage: 'tr',
+          libraryView: LibraryView.shelf,
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('shelf_book_1')));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('book3d')), findsOneWidget);
+    expect(find.text('Okumaya başla'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('preview_close')));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('book3d')), findsNothing);
+    expect(find.byKey(const ValueKey('bookshelf')), findsOneWidget);
+  });
+
+  testWidgets('görünüm menüsünde raf seçilir', (tester) async {
+    await tester.runAsync(
+      () => db.addBook(BooksCompanion.insert(title: 'Bir')),
+    );
+    phoneSize(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('library_view_menu')));
+    await settle(tester);
+    await tester.tap(find.text('Raf'));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('bookshelf')), findsOneWidget);
+    // Boş rafa basılı tut, kaldır: 3 raftan 2 kalır.
+    await tester.longPress(find.byKey(const ValueKey('shelf_1')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('remove_shelf')));
+    await settle(tester);
+    expect(find.text('Raf kaldırıldı'), findsOneWidget);
+    expect(find.byKey(const ValueKey('shelf_2')), findsNothing);
+    // Kaydırınca sil düğmesi belirir; dışarı dokununca kapanır, raf kalır.
+    await tester.drag(
+      find.byKey(const ValueKey('shelf_1')),
+      const Offset(-120, 0),
+    );
+    await settle(tester);
+    expect(find.byKey(const ValueKey('delete_shelf_1')), findsOneWidget);
+    await tester.tapAt(const Offset(10, 120));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('delete_shelf_1')), findsNothing);
+    expect(find.byKey(const ValueKey('shelf_1')), findsOneWidget);
+    // Yeniden kaydır, düğmeye bas: raf kaldırılır.
+    await tester.drag(
+      find.byKey(const ValueKey('shelf_1')),
+      const Offset(-120, 0),
+    );
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('delete_shelf_1')));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('shelf_1')), findsNothing);
+    // Kitaplı raf kaldırılamaz.
+    expect(find.byKey(const ValueKey('shelf_0')), findsOneWidget);
+  });
+
   testWidgets('uzun sayfa listesinde Sayfa tara düğmesi üstte kalır', (
     tester,
   ) async {

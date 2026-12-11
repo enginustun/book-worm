@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import 'page_actions.dart';
 import 'page_title.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/swipe_to_delete.dart';
 
 /// Kitap detayındaki Sayfalar sekmesi: sürükleyerek sıralama, kaydırarak
 /// silme, dokununca sayfa ve metin görünümü.
@@ -82,32 +83,28 @@ class _PageTile extends ConsumerWidget {
       OcrStatus.failed => l10n.ocrFailed,
       OcrStatus.done => firstLine.isEmpty ? l10n.noTextFound : firstLine,
     };
-    return Dismissible(
+    return SwipeToDelete(
       key: ValueKey('dismiss_${page.id}'),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        color: theme.colorScheme.error,
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 24),
-        child: Icon(Icons.delete, color: theme.colorScheme.onError),
-      ),
-      confirmDismiss: (_) => showDialog<bool>(
-        context: context,
-        builder: (c) => AlertDialog(
-          title: Text(l10n.deletePageTitle),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(c, false),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(c, true),
-              child: Text(l10n.delete),
-            ),
-          ],
-        ),
-      ),
-      onDismissed: (_) async {
+      buttonKey: ValueKey('delete_page_${page.id}'),
+      onDelete: () async {
+        // Taranan sayfa geri gelmez: yine de sorulur.
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            title: Text(l10n.deletePageTitle),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: Text(l10n.cancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: Text(l10n.delete),
+              ),
+            ],
+          ),
+        );
+        if (ok != true) return;
         await ref.read(databaseProvider).deletePage(page.id);
         await files.deleteIfExists(page.imagePath);
       },

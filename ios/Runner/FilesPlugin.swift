@@ -1,4 +1,5 @@
 import Flutter
+import PhotosUI
 import SafariServices
 import UIKit
 import UniformTypeIdentifiers
@@ -6,7 +7,9 @@ import UniformTypeIdentifiers
 /// Dosya paylaşma (paylaşım menüsü: Dosyalar'a kaydet, AirDrop...) ve
 /// Dosyalar'dan dosya seçme, uygulama içinde web sayfası açma.
 /// Kanal: bookworm/files
-class FilesPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate {
+class FilesPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate,
+  PHPickerViewControllerDelegate
+{
   private var pending: FlutterResult?
 
   static func register(with registrar: FlutterPluginRegistrar) {
@@ -49,6 +52,19 @@ class FilesPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate {
       picker.delegate = self
       pending = result
       top.present(picker, animated: true)
+    case "pickImage":
+      // Fotoğraflar'dan seçim; izin gerekmez (PHPicker yalnız seçileni verir).
+      guard let top = topController() else {
+        result(nil)
+        return
+      }
+      var config = PHPickerConfiguration()
+      config.filter = .images
+      config.selectionLimit = 1
+      let picker = PHPickerViewController(configuration: config)
+      picker.delegate = self
+      pending = result
+      top.present(picker, animated: true)
     case "openUrl":
       // Uygulamadan çıkmadan, içeride Safari görünümüyle.
       guard
@@ -68,6 +84,29 @@ class FilesPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate {
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
     pending?(urls.first?.path)
     pending = nil
+  }
+
+  func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+    picker.dismiss(animated: true)
+    let done = pending
+    pending = nil
+    guard let provider = results.first?.itemProvider,
+      provider.hasItemConformingToTypeIdentifier(UTType.image.identifier)
+    else {
+      done?(nil)
+      return
+    }
+    provider.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { url, _ in
+      // Geçici dosya bu blok bitince silinir: kopyası alınır.
+      var out: String?
+      if let url = url {
+        let ext = url.pathExtension.isEmpty ? "jpg" : url.pathExtension
+        let dest = URL(fileURLWithPath: NSTemporaryDirectory())
+          .appendingPathComponent("gallery_\(UUID().uuidString).\(ext)")
+        if (try? FileManager.default.copyItem(at: url, to: dest)) != nil { out = dest.path }
+      }
+      DispatchQueue.main.async { done?(out) }
+    }
   }
 
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {

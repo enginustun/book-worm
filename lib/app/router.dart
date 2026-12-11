@@ -13,6 +13,7 @@ import '../features/reader/reader_screen.dart';
 import '../features/scan/scan_pages_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/shell/home_shell.dart';
+import '../features/shelf_scan/shelf_scan_screen.dart';
 
 final _rootKey = GlobalKey<NavigatorState>();
 
@@ -60,9 +61,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       // Tam ekran akışlar alt menünün üstünde açılır.
       GoRoute(
+        path: '/shelf-scan',
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) => const ShelfScanScreen(),
+      ),
+      GoRoute(
         path: '/add-book',
         parentNavigatorKey: _rootKey,
-        builder: (context, state) => const AddBookScreen(),
+        builder: (context, state) => AddBookScreen(
+          bookId: int.tryParse(state.uri.queryParameters['book'] ?? ''),
+        ),
       ),
       GoRoute(
         path: '/scan/:bookId',

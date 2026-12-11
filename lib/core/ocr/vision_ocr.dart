@@ -100,6 +100,35 @@ class DocumentDetector {
     await _channel.invokeMethod<Object?>('detectSpine', {'path': path}),
   );
 
+  /// Raf fotoğrafındaki kitap sırtları, soldan sağa (bkz.
+  /// `ios/Runner/ShelfSpineDetector.swift`).
+  static Future<List<DetectedSpine>> detectShelfSpines(
+    String path, {
+    required List<String> languages,
+  }) async {
+    final raw = await _channel.invokeMethod<List<Object?>>(
+      'detectShelfSpines',
+      {'path': path, 'languages': languages},
+    );
+    return [
+      for (final item in raw ?? const [])
+        if (item case final Map<Object?, Object?> m)
+          DetectedSpine(
+            rect: Rect.fromLTWH(
+              (m['left']! as num).toDouble(),
+              (m['top']! as num).toDouble(),
+              (m['width']! as num).toDouble(),
+              (m['height']! as num).toDouble(),
+            ),
+            lines: [
+              for (final l in (m['lines'] as List<Object?>? ?? const []))
+                if (l case final Map<Object?, Object?> line)
+                  (line['text']! as String, (line['size']! as num).toDouble()),
+            ],
+          ),
+    ];
+  }
+
   /// [corners] ile perspektifi düzeltilmiş kopyanın yolu. [tall] açıkken
   /// yatık sonuç dik çevrilir.
   static Future<String> cropQuad(
@@ -129,4 +158,21 @@ class DocumentDetector {
       map['ms'] as int,
     );
   }
+}
+
+/// Raf fotoğrafında bulunan bir sırt: 0-1 arası dikdörtgen (sol üstten) ve
+/// üstündeki yazı satırları (metin, harf boyu).
+class DetectedSpine {
+  const DetectedSpine({required this.rect, required this.lines});
+
+  final Rect rect;
+  final List<(String, double)> lines;
+
+  /// Kırpma için köşeler: sol üst, sağ üst, sağ alt, sol alt.
+  List<Offset> get corners => [
+    rect.topLeft,
+    rect.topRight,
+    rect.bottomRight,
+    rect.bottomLeft,
+  ];
 }

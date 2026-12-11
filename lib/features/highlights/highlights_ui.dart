@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/empty_state.dart';
 import '../pages/page_title.dart';
 import '../reader/reader_sheets.dart';
+import '../../widgets/swipe_to_delete.dart';
 
 /// Vurgu rengi: yalnızca yeşil. (Veritabanındaki renk alanı eski
 /// vurgulardan kalıyor; hepsi yeşil çizilir.)
@@ -202,16 +203,9 @@ class _HighlightsListState extends ConsumerState<HighlightsList> {
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         for (final h in items)
-          Dismissible(
+          SwipeToDelete(
             key: ValueKey(h.id),
-            direction: DismissDirection.endToStart,
-            onDismissed: (_) => db.deleteHighlight(h.id),
-            background: Container(
-              color: theme.colorScheme.error,
-              alignment: Alignment.centerRight,
-              padding: const EdgeInsets.only(right: 24),
-              child: const Icon(Icons.delete, color: Colors.white),
-            ),
+            onDelete: () => db.deleteHighlight(h.id),
             child: InkWell(
               onTap: () => widget.onOpen(h.pageId),
               onLongPress: () => showHighlightActions(context, h.id),

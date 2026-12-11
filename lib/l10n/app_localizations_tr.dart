@@ -118,12 +118,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Okurken bir kelimeye dokunup anlamını kaydettiğinde burada çalışabileceksin.';
 
   @override
-  String get showAsList => 'Liste olarak göster';
-
-  @override
-  String get showAsGrid => 'Izgara olarak göster';
-
-  @override
   String get scanStatusNone => 'Henüz taranmadı';
 
   @override
@@ -1194,4 +1188,69 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get view3d => '3B görünüm';
+
+  @override
+  String get libraryViewMode => 'Görünüm';
+
+  @override
+  String get viewGrid => 'Izgara';
+
+  @override
+  String get viewList => 'Liste';
+
+  @override
+  String get viewShelf => 'Raf';
+
+  @override
+  String get addShelf => 'Raf ekle';
+
+  @override
+  String get removeShelf => 'Rafı kaldır';
+
+  @override
+  String get shelfRemoved => 'Raf kaldırıldı';
+
+  @override
+  String get shelfScan => 'Raftan ekle';
+
+  @override
+  String get shelfScanHint => 'Rafı karşıdan çek; sırt yazıları okunabilsin';
+
+  @override
+  String get findingSpines => 'Sırtlar aranıyor…';
+
+  @override
+  String get noSpinesFound =>
+      'Sırt bulunamadı. Rafı karşıdan, yazılar okunacak kadar yakından çek.';
+
+  @override
+  String get shelfScanReviewHint =>
+      'Adları kontrol et. Sırta dokunarak kenarlarını düzeltebilirsin.';
+
+  @override
+  String alreadyInLibrary(String title) {
+    return 'Kitaplıkta var: $title';
+  }
+
+  @override
+  String addToShelfCount(int count) {
+    return 'Rafa ekle ($count)';
+  }
+
+  @override
+  String booksAddedToShelf(int count) {
+    return '$count kitap rafa eklendi';
+  }
+
+  @override
+  String get adjustSpine => 'Sırtı düzelt';
+
+  @override
+  String get completeBook => 'Eksikleri tamamla';
+
+  @override
+  String get addBackCoverLabel => 'Arka kapağı ekle';
+
+  @override
+  String get pickFromGallery => 'Galeriden seç';
 }

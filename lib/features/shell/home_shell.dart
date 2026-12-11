@@ -26,6 +26,9 @@ class HomeShell extends ConsumerWidget {
       (Icons.settings_outlined, Icons.settings, l10n.navSettings, false),
     ];
     return Scaffold(
+      // İçerik menünün arkasına uzanır (raf menünün arkasından görünür);
+      // kaydırılan listeler alttan menü kadar boşluk bırakır.
+      extendBody: true,
       body: shell,
       // Yüzen, ince alt menü: ev çubuğunun hemen üstünde, simgeler normal
       // boyda, seçilinin adı simgenin yanında.

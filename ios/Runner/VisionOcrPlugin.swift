@@ -66,6 +66,27 @@ final class VisionOcrPlugin: NSObject {
           let response = detectSpine(path: path)
           DispatchQueue.main.async { result(response) }
         }
+      case "detectShelfSpines":
+        guard let args = call.arguments as? [String: Any],
+          let path = args["path"] as? String
+        else {
+          result(FlutterError(code: "bad_args", message: "path gerekli", details: nil))
+          return
+        }
+        let languages = args["languages"] as? [String] ?? ["en-US"]
+        DispatchQueue.global(qos: .userInitiated).async {
+          var response: Any = []
+          if let image = orientedImage(path) {
+            response = ShelfSpineDetector.detect(image: image, languages: languages).map { s in
+              [
+                "left": Double(s.rect.minX), "top": Double(s.rect.minY),
+                "width": Double(s.rect.width), "height": Double(s.rect.height),
+                "lines": s.lines.map { ["text": $0.text, "size": $0.size] },
+              ] as [String: Any]
+            }
+          }
+          DispatchQueue.main.async { result(response) }
+        }
       case "cropQuad":
         guard let args = call.arguments as? [String: Any],
           let path = args["path"] as? String,

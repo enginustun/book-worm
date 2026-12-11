@@ -5,7 +5,7 @@ import '../srs/card_type.dart';
 import '../dictionary/speech.dart';
 import '../providers.dart';
 
-enum LibraryView { grid, list }
+enum LibraryView { grid, list, shelf }
 
 /// Okuma modu: sayfa sayfa (yatay) ya da bütün kitap tek akışta (dikey).
 enum ReaderMode { paged, scroll }
@@ -42,6 +42,7 @@ class AppSettings {
     this.defaultBookLanguage = 'en',
     this.targetLanguage = 'tr',
     this.libraryView = LibraryView.grid,
+    this.shelfCount = 3,
     this.spreadScan = false,
     this.autoScan = true,
     this.readerMode = ReaderMode.scroll,
@@ -64,6 +65,9 @@ class AppSettings {
   final String defaultBookLanguage;
   final String targetLanguage;
   final LibraryView libraryView;
+
+  /// Raf görünümündeki raf sayısı.
+  final int shelfCount;
 
   /// Taramada açık kitabın iki sayfasını tek çekimde al.
   final bool spreadScan;
@@ -103,9 +107,11 @@ class AppSettings {
     uiLanguage: m['ui_language'] ?? 'system',
     defaultBookLanguage: m['default_book_language'] ?? 'en',
     targetLanguage: m['target_language'] ?? 'tr',
-    libraryView: m['library_view'] == 'list'
-        ? LibraryView.list
-        : LibraryView.grid,
+    libraryView: LibraryView.values.firstWhere(
+      (v) => v.name == m['library_view'],
+      orElse: () => LibraryView.grid,
+    ),
+    shelfCount: int.tryParse(m['shelf_count'] ?? '') ?? 3,
     spreadScan: m['spread_scan'] == 'true',
     autoScan: m['auto_scan'] != 'false',
     readerMode: _enum(ReaderMode.values, m['reader_mode'], ReaderMode.scroll),
@@ -148,6 +154,7 @@ class AppSettings {
     String? defaultBookLanguage,
     String? targetLanguage,
     LibraryView? libraryView,
+    int? shelfCount,
     bool? spreadScan,
     bool? autoScan,
     ReaderMode? readerMode,
@@ -168,6 +175,7 @@ class AppSettings {
     defaultBookLanguage: defaultBookLanguage ?? this.defaultBookLanguage,
     targetLanguage: targetLanguage ?? this.targetLanguage,
     libraryView: libraryView ?? this.libraryView,
+    shelfCount: shelfCount ?? this.shelfCount,
     spreadScan: spreadScan ?? this.spreadScan,
     autoScan: autoScan ?? this.autoScan,
     readerMode: readerMode ?? this.readerMode,
@@ -291,6 +299,12 @@ class SettingsController extends Notifier<AppSettings> {
     if (v.isEmpty) return;
     state = state.copyWith(studyCardTypes: v);
     await _save('study_card_types', v.map((t) => t.name).join(','));
+  }
+
+  Future<void> setShelfCount(int v) async {
+    final count = v < 1 ? 1 : v;
+    state = state.copyWith(shelfCount: count);
+    await _save('shelf_count', '$count');
   }
 
   Future<void> setLibraryView(LibraryView v) async {

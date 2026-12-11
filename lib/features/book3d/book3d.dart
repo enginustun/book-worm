@@ -67,7 +67,7 @@ class Book3D extends ConsumerWidget {
     final size = bookSizeOf(ref, book, height: height);
     final color =
         ref.watch(coverColorProvider(book.coverPath)).value ??
-        const Color(0xFF6D4C41);
+        fallbackBookColor(book.id);
     final board = Color.lerp(color, Colors.black, 0.3)!;
     return BookBox(
       size: size,
@@ -104,11 +104,16 @@ class SpinningBook extends StatefulWidget {
     required this.book,
     required this.height,
     this.controller,
+    this.from,
   });
 
   final Book book;
   final double height;
   final SpinController? controller;
+
+  /// Verilirse kitap bu yüzden başlayıp yavaşça varsayılan açıya döner
+  /// (raftan gelirken sırttan).
+  final BookFace? from;
 
   @override
   State<SpinningBook> createState() => _SpinningBookState();
@@ -128,8 +133,13 @@ class SpinController extends ChangeNotifier {
 class _SpinningBookState extends State<SpinningBook>
     with SingleTickerProviderStateMixin {
   /// Önden hafif çapraz başlar: sırt ve ön kapak birlikte görünür.
-  double _yaw = -0.45;
-  double _pitch = 0.12;
+  static const _restYaw = -0.45;
+  static const _restPitch = 0.12;
+  double _yaw = _restYaw;
+  double _pitch = _restPitch;
+
+  /// Hedefe yaklaşma hızı: saniyede kalan farkın bu kadarı kalır.
+  double _snapRate = 0.0005;
   double _yawVel = 0;
   double _pitchVel = 0;
   double? _snapYaw;
@@ -143,6 +153,15 @@ class _SpinningBookState extends State<SpinningBook>
   void initState() {
     super.initState();
     widget.controller?.addListener(_onTarget);
+    if (widget.from case final face?) {
+      final (yaw, pitch) = faceAngles(face);
+      _yaw = yaw;
+      _pitch = pitch;
+      _snapYaw = _restYaw;
+      _snapPitch = _restPitch;
+      _snapRate = 0.08;
+      _start();
+    }
   }
 
   @override
@@ -160,6 +179,7 @@ class _SpinningBookState extends State<SpinningBook>
     final turns = ((_yaw - yaw) / (2 * math.pi)).round();
     _snapYaw = yaw + turns * 2 * math.pi;
     _snapPitch = pitch;
+    _snapRate = 0.0005;
     _yawVel = _pitchVel = 0;
     _start();
   }
@@ -179,7 +199,7 @@ class _SpinningBookState extends State<SpinningBook>
     setState(() {
       if (_snapYaw != null) {
         // Hedefe yumuşakça yaklaş.
-        final k = 1 - math.pow(0.0005, dt).toDouble();
+        final k = 1 - math.pow(_snapRate, dt).toDouble();
         _yaw += (_snapYaw! - _yaw) * k;
         _pitch += (_snapPitch! - _pitch) * k;
         if ((_snapYaw! - _yaw).abs() < 0.002 &&

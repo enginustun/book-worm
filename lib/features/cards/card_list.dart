@@ -121,7 +121,9 @@ class _CardListState extends ConsumerState<CardList> {
 
     return ListView(
       shrinkWrap: widget.shrinkWrap,
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: EdgeInsets.only(
+        bottom: 24 + MediaQuery.paddingOf(context).bottom,
+      ),
       children: [
         ?widget.header,
         Padding(

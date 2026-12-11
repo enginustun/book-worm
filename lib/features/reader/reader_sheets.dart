@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../pages/page_title.dart';
+import '../../widgets/swipe_to_delete.dart';
 
 /// Yer imini ekler ya da kaldırır. Eklerken not eklemek için kısa bir
 /// bildirim gösterir.
@@ -136,16 +137,9 @@ Future<void> showBookmarksSheet(
                 shrinkWrap: true,
                 children: [
                   for (final m in sorted)
-                    Dismissible(
+                    SwipeToDelete(
                       key: ValueKey(m.id),
-                      direction: DismissDirection.endToStart,
-                      onDismissed: (_) => db.deleteBookmark(m.id),
-                      background: Container(
-                        color: Theme.of(context).colorScheme.error,
-                        alignment: Alignment.centerRight,
-                        padding: const EdgeInsets.only(right: 24),
-                        child: const Icon(Icons.delete, color: Colors.white),
-                      ),
+                      onDelete: () => db.deleteBookmark(m.id),
                       child: ListTile(
                         leading: const Icon(Icons.bookmark),
                         title: Text(

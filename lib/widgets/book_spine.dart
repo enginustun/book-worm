@@ -33,6 +33,20 @@ final coverColorProvider = FutureProvider.family<Color?, String?>((
 double spineWidthRatio(int? pages) =>
     (((pages ?? 250) * 0.06 + 2) / 200).clamp(0.06, 0.25).toDouble();
 
+/// Kapağı olmayan kitaplar için kitap ciltlerini andıran renkler.
+const _bookColors = [
+  Color(0xFF7B2D26), // bordo
+  Color(0xFF1F4E5F), // petrol
+  Color(0xFF2E5E3A), // orman yeşili
+  Color(0xFF283D6B), // lacivert
+  Color(0xFFB08D3C), // hardal
+  Color(0xFF5B3A6B), // mor
+  Color(0xFFC9B79C), // keten
+  Color(0xFF3A3A3A), // antrasit
+];
+
+Color fallbackBookColor(int id) => _bookColors[id % _bookColors.length];
+
 /// RGBA baytlarının ortalama rengi.
 Color averageColor(List<int> rgba) {
   var r = 0, g = 0, b = 0, n = 0;
@@ -61,7 +75,7 @@ class BookSpine extends ConsumerWidget {
       author: book.author,
       color:
           ref.watch(coverColorProvider(book.coverPath)).value ??
-          const Color(0xFF6D4C41),
+          fallbackBookColor(book.id),
     );
     final path = book.spinePath;
     if (path == null) return generated;

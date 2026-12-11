@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/ocr/vision_ocr.dart';
 import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/files/system_files.dart';
 
 /// Canlı kamera; sayfa ya da kapak kenarlarını bulup yeşil çerçeveyle
 /// gösterir. Kenarlar bir süre sabit kalınca kendiliğinden çeker (tuş da
@@ -254,15 +255,26 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
   Future<void> _capture() async {
     final controller = _controller;
     if (controller == null || _capturing) return;
-    setState(() => _capturing = true);
     HapticFeedback.mediumImpact();
+    await _process(() async => (await controller.takePicture()).path);
+  }
+
+  /// Galeriden seçilen fotoğraf da çekilmiş gibi işlenir.
+  Future<void> _pickFromGallery() async {
+    if (_capturing) return;
+    await _process(SystemFiles.pickImage);
+  }
+
+  Future<void> _process(Future<String?> Function() source) async {
+    setState(() => _capturing = true);
     try {
-      final file = await controller.takePicture();
-      var paths = [file.path];
+      final path = await source();
+      if (path == null) return;
+      var paths = [path];
       if (widget.correct) {
         try {
           final corrected = await DocumentDetector.correctFile(
-            file.path,
+            path,
             splitSpread: widget.splitSpread,
           );
           if (corrected.paths.isNotEmpty) paths = corrected.paths;
@@ -356,7 +368,25 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
-                _ShutterButton(busy: _capturing, onPressed: _capture),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: IconButton(
+                          key: const ValueKey('pick_from_gallery'),
+                          tooltip: l10n.pickFromGallery,
+                          color: Colors.white,
+                          iconSize: 30,
+                          onPressed: _capturing ? null : _pickFromGallery,
+                          icon: const Icon(Icons.photo_library_outlined),
+                        ),
+                      ),
+                    ),
+                    _ShutterButton(busy: _capturing, onPressed: _capture),
+                    const Expanded(child: SizedBox()),
+                  ],
+                ),
               ],
             ),
           ),

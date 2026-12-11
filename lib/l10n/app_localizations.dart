@@ -269,18 +269,6 @@ abstract class AppLocalizations {
   /// **'Okurken bir kelimeye dokunup anlamını kaydettiğinde burada çalışabileceksin.'**
   String get cardsEmptyMessage;
 
-  /// No description provided for @showAsList.
-  ///
-  /// In tr, this message translates to:
-  /// **'Liste olarak göster'**
-  String get showAsList;
-
-  /// No description provided for @showAsGrid.
-  ///
-  /// In tr, this message translates to:
-  /// **'Izgara olarak göster'**
-  String get showAsGrid;
-
   /// No description provided for @scanStatusNone.
   ///
   /// In tr, this message translates to:
@@ -2182,6 +2170,120 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'3B görünüm'**
   String get view3d;
+
+  /// No description provided for @libraryViewMode.
+  ///
+  /// In tr, this message translates to:
+  /// **'Görünüm'**
+  String get libraryViewMode;
+
+  /// No description provided for @viewGrid.
+  ///
+  /// In tr, this message translates to:
+  /// **'Izgara'**
+  String get viewGrid;
+
+  /// No description provided for @viewList.
+  ///
+  /// In tr, this message translates to:
+  /// **'Liste'**
+  String get viewList;
+
+  /// No description provided for @viewShelf.
+  ///
+  /// In tr, this message translates to:
+  /// **'Raf'**
+  String get viewShelf;
+
+  /// No description provided for @addShelf.
+  ///
+  /// In tr, this message translates to:
+  /// **'Raf ekle'**
+  String get addShelf;
+
+  /// No description provided for @removeShelf.
+  ///
+  /// In tr, this message translates to:
+  /// **'Rafı kaldır'**
+  String get removeShelf;
+
+  /// No description provided for @shelfRemoved.
+  ///
+  /// In tr, this message translates to:
+  /// **'Raf kaldırıldı'**
+  String get shelfRemoved;
+
+  /// No description provided for @shelfScan.
+  ///
+  /// In tr, this message translates to:
+  /// **'Raftan ekle'**
+  String get shelfScan;
+
+  /// No description provided for @shelfScanHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Rafı karşıdan çek; sırt yazıları okunabilsin'**
+  String get shelfScanHint;
+
+  /// No description provided for @findingSpines.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırtlar aranıyor…'**
+  String get findingSpines;
+
+  /// No description provided for @noSpinesFound.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırt bulunamadı. Rafı karşıdan, yazılar okunacak kadar yakından çek.'**
+  String get noSpinesFound;
+
+  /// No description provided for @shelfScanReviewHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Adları kontrol et. Sırta dokunarak kenarlarını düzeltebilirsin.'**
+  String get shelfScanReviewHint;
+
+  /// No description provided for @alreadyInLibrary.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitaplıkta var: {title}'**
+  String alreadyInLibrary(String title);
+
+  /// No description provided for @addToShelfCount.
+  ///
+  /// In tr, this message translates to:
+  /// **'Rafa ekle ({count})'**
+  String addToShelfCount(int count);
+
+  /// No description provided for @booksAddedToShelf.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} kitap rafa eklendi'**
+  String booksAddedToShelf(int count);
+
+  /// No description provided for @adjustSpine.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırtı düzelt'**
+  String get adjustSpine;
+
+  /// No description provided for @completeBook.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eksikleri tamamla'**
+  String get completeBook;
+
+  /// No description provided for @addBackCoverLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arka kapağı ekle'**
+  String get addBackCoverLabel;
+
+  /// No description provided for @pickFromGallery.
+  ///
+  /// In tr, this message translates to:
+  /// **'Galeriden seç'**
+  String get pickFromGallery;
 }
 
 class _AppLocalizationsDelegate

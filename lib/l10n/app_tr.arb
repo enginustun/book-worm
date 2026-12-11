@@ -98,8 +98,6 @@
   "libraryEmptyMessage": "İlk kitabını eklemek için + düğmesine dokun.",
   "cardsEmptyTitle": "Henüz kartın yok",
   "cardsEmptyMessage": "Okurken bir kelimeye dokunup anlamını kaydettiğinde burada çalışabileceksin.",
-  "showAsList": "Liste olarak göster",
-  "showAsGrid": "Izgara olarak göster",
   "scanStatusNone": "Henüz taranmadı",
   "scanStatusScanning": "Taranıyor",
   "scanStatusDone": "Tarama tamamlandı",
@@ -679,5 +677,45 @@
   "retakeSpine": "Sırt fotoğrafını yeniden çek",
   "faceFront": "Ön",
   "faceBack": "Arka",
-  "view3d": "3B görünüm"
+  "view3d": "3B görünüm",
+  "libraryViewMode": "Görünüm",
+  "viewGrid": "Izgara",
+  "viewList": "Liste",
+  "viewShelf": "Raf",
+  "addShelf": "Raf ekle",
+  "removeShelf": "Rafı kaldır",
+  "shelfRemoved": "Raf kaldırıldı",
+  "shelfScan": "Raftan ekle",
+  "shelfScanHint": "Rafı karşıdan çek; sırt yazıları okunabilsin",
+  "findingSpines": "Sırtlar aranıyor…",
+  "noSpinesFound": "Sırt bulunamadı. Rafı karşıdan, yazılar okunacak kadar yakından çek.",
+  "shelfScanReviewHint": "Adları kontrol et. Sırta dokunarak kenarlarını düzeltebilirsin.",
+  "alreadyInLibrary": "Kitaplıkta var: {title}",
+  "@alreadyInLibrary": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "addToShelfCount": "Rafa ekle ({count})",
+  "@addToShelfCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "booksAddedToShelf": "{count} kitap rafa eklendi",
+  "@booksAddedToShelf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adjustSpine": "Sırtı düzelt",
+  "completeBook": "Eksikleri tamamla",
+  "addBackCoverLabel": "Arka kapağı ekle",
+  "pickFromGallery": "Galeriden seç"
 }
