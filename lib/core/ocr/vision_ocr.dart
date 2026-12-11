@@ -21,11 +21,6 @@ class VisionOcrResult {
 class VisionOcr {
   static const _channel = MethodChannel('bookworm/vision_ocr');
 
-  static Future<List<String>> supportedLanguages() async {
-    final list = await _channel.invokeListMethod<String>('supportedLanguages');
-    return list ?? const [];
-  }
-
   static Future<VisionOcrResult> recognizeFile(
     String path, {
     List<String> languages = const ['en-US'],

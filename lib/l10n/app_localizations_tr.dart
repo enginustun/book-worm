@@ -157,9 +157,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get scanPages => 'Sayfa tara';
 
   @override
-  String get comingSoon => 'Bu özellik sonraki aşamada gelecek.';
-
-  @override
   String get deleteBookTitle => 'Kitap silinsin mi?';
 
   @override
@@ -302,15 +299,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get targetLanguageHelp => 'anlam ve çeviriler';
 
   @override
-  String get developerSection => 'Geliştirici';
-
-  @override
-  String get ocrDemo => 'OCR denemesi';
-
-  @override
-  String get ocrDemoHelp => 'Canlı metin tanıma ve sayfa bulma testi';
-
-  @override
   String get licenses => 'Lisanslar';
 
   @override
@@ -431,9 +419,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get notScanned => 'Taranmadı';
-
-  @override
-  String get pageActions => 'Sayfa işlemleri';
 
   @override
   String get read => 'Oku';
@@ -1000,9 +985,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get activeDays => 'etkin gün';
 
   @override
-  String get weeklySummary => 'Haftalık özet';
-
-  @override
   String get promptReverse => 'Bu anlamdaki kelime ne?';
 
   @override
@@ -1187,9 +1169,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get faceBack => 'Arka';
 
   @override
-  String get view3d => '3B görünüm';
-
-  @override
   String get libraryViewMode => 'Görünüm';
 
   @override
@@ -1280,4 +1259,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get shelvesSorted => 'Raflar sıralandı';
+
+  @override
+  String get aboutSection => 'Hakkında';
 }

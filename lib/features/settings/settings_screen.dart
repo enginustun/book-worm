@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -237,13 +236,7 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => _restore(context, ref),
           ),
           const Divider(),
-          _SectionTitle(l10n.developerSection),
-          ListTile(
-            leading: const Icon(Icons.science_outlined),
-            title: Text(l10n.ocrDemo),
-            subtitle: Text(l10n.ocrDemoHelp),
-            onTap: () => context.push('/ocr-demo'),
-          ),
+          _SectionTitle(l10n.aboutSection),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: Text(l10n.licenses),

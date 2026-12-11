@@ -162,9 +162,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scanPages => 'Scan pages';
 
   @override
-  String get comingSoon => 'This feature comes in a later phase.';
-
-  @override
   String get deleteBookTitle => 'Delete this book?';
 
   @override
@@ -307,15 +304,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get targetLanguageHelp => 'meanings and translations';
 
   @override
-  String get developerSection => 'Developer';
-
-  @override
-  String get ocrDemo => 'OCR test';
-
-  @override
-  String get ocrDemoHelp => 'Live text recognition and page detection test';
-
-  @override
   String get licenses => 'Licenses';
 
   @override
@@ -442,9 +430,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notScanned => 'Not scanned';
-
-  @override
-  String get pageActions => 'Page actions';
 
   @override
   String get read => 'Read';
@@ -1032,9 +1017,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activeDays => 'active days';
 
   @override
-  String get weeklySummary => 'Weekly summary';
-
-  @override
   String get promptReverse => 'Which word means this?';
 
   @override
@@ -1222,9 +1204,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get faceBack => 'Back';
 
   @override
-  String get view3d => '3D view';
-
-  @override
   String get libraryViewMode => 'View';
 
   @override
@@ -1316,4 +1295,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shelvesSorted => 'Shelves sorted';
+
+  @override
+  String get aboutSection => 'About';
 }

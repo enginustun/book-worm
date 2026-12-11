@@ -335,12 +335,6 @@ abstract class AppLocalizations {
   /// **'Sayfa tara'**
   String get scanPages;
 
-  /// No description provided for @comingSoon.
-  ///
-  /// In tr, this message translates to:
-  /// **'Bu özellik sonraki aşamada gelecek.'**
-  String get comingSoon;
-
   /// No description provided for @deleteBookTitle.
   ///
   /// In tr, this message translates to:
@@ -605,24 +599,6 @@ abstract class AppLocalizations {
   /// **'anlam ve çeviriler'**
   String get targetLanguageHelp;
 
-  /// No description provided for @developerSection.
-  ///
-  /// In tr, this message translates to:
-  /// **'Geliştirici'**
-  String get developerSection;
-
-  /// No description provided for @ocrDemo.
-  ///
-  /// In tr, this message translates to:
-  /// **'OCR denemesi'**
-  String get ocrDemo;
-
-  /// No description provided for @ocrDemoHelp.
-  ///
-  /// In tr, this message translates to:
-  /// **'Canlı metin tanıma ve sayfa bulma testi'**
-  String get ocrDemoHelp;
-
   /// No description provided for @licenses.
   ///
   /// In tr, this message translates to:
@@ -826,12 +802,6 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Taranmadı'**
   String get notScanned;
-
-  /// No description provided for @pageActions.
-  ///
-  /// In tr, this message translates to:
-  /// **'Sayfa işlemleri'**
-  String get pageActions;
 
   /// No description provided for @read.
   ///
@@ -1835,12 +1805,6 @@ abstract class AppLocalizations {
   /// **'etkin gün'**
   String get activeDays;
 
-  /// No description provided for @weeklySummary.
-  ///
-  /// In tr, this message translates to:
-  /// **'Haftalık özet'**
-  String get weeklySummary;
-
   /// No description provided for @promptReverse.
   ///
   /// In tr, this message translates to:
@@ -2165,12 +2129,6 @@ abstract class AppLocalizations {
   /// **'Arka'**
   String get faceBack;
 
-  /// No description provided for @view3d.
-  ///
-  /// In tr, this message translates to:
-  /// **'3B görünüm'**
-  String get view3d;
-
   /// No description provided for @libraryViewMode.
   ///
   /// In tr, this message translates to:
@@ -2338,6 +2296,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Raflar sıralandı'**
   String get shelvesSorted;
+
+  /// No description provided for @aboutSection.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hakkında'**
+  String get aboutSection;
 }
 
 class _AppLocalizationsDelegate

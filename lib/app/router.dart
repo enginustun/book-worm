@@ -7,7 +7,6 @@ import '../features/book_detail/book_detail_screen.dart';
 import '../features/cards/cards_screen.dart';
 import '../features/cards/study_screen.dart';
 import '../features/library/library_screen.dart';
-import '../features/ocr_demo/ocr_demo_screen.dart';
 import '../features/pages/page_viewer_screen.dart';
 import '../features/reader/reader_screen.dart';
 import '../features/scan/scan_pages_screen.dart';
@@ -98,11 +97,6 @@ final routerProvider = Provider<GoRouter>((ref) {
           bookId: int.parse(state.pathParameters['bookId']!),
           initialPageId: int.tryParse(state.uri.queryParameters['page'] ?? ''),
         ),
-      ),
-      GoRoute(
-        path: '/ocr-demo',
-        parentNavigatorKey: _rootKey,
-        builder: (context, state) => const OcrDemoScreen(),
       ),
     ],
   );

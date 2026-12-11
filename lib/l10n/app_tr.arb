@@ -109,7 +109,6 @@
   "editBook": "Düzenle",
   "deleteBook": "Kitabı sil",
   "scanPages": "Sayfa tara",
-  "comingSoon": "Bu özellik sonraki aşamada gelecek.",
   "deleteBookTitle": "Kitap silinsin mi?",
   "deleteBookMessage": "\"{title}\" ve kapak fotoğrafları silinecek. Bu işlem geri alınamaz.",
   "cancel": "Vazgeç",
@@ -154,9 +153,6 @@
   "defaultBookLanguage": "Varsayılan kitap dili",
   "targetLanguage": "Hedef dil",
   "targetLanguageHelp": "anlam ve çeviriler",
-  "developerSection": "Geliştirici",
-  "ocrDemo": "OCR denemesi",
-  "ocrDemoHelp": "Canlı metin tanıma ve sayfa bulma testi",
   "licenses": "Lisanslar",
   "@minutesAgo": {
     "placeholders": {
@@ -288,7 +284,6 @@
   "tocBadge": "İçindekiler",
   "pagesHint": "İpucu: sayfaya uzun basarak yeniden çekebilir, ilk sayfa ya da içindekiler olarak işaretleyebilirsin.",
   "notScanned": "Taranmadı",
-  "pageActions": "Sayfa işlemleri",
   "read": "Oku",
   "readerModePaged": "Sayfa sayfa",
   "readerModeScroll": "Kaydırmalı",
@@ -566,7 +561,6 @@
   "minutesRead": "dk okuma",
   "cardsStudied": "kart",
   "activeDays": "etkin gün",
-  "weeklySummary": "Haftalık özet",
   "@streakDays": {
     "placeholders": {
       "count": {
@@ -677,7 +671,6 @@
   "retakeSpine": "Sırt fotoğrafını yeniden çek",
   "faceFront": "Ön",
   "faceBack": "Arka",
-  "view3d": "3B görünüm",
   "libraryViewMode": "Görünüm",
   "viewGrid": "Izgara",
   "viewList": "Liste",
@@ -726,5 +719,6 @@
   "sortByTitle": "Ada göre",
   "sortByAuthor": "Yazara göre",
   "sortByAdded": "Eklenme sırasına göre",
-  "shelvesSorted": "Raflar sıralandı"
+  "shelvesSorted": "Raflar sıralandı",
+  "aboutSection": "Hakkında"
 }

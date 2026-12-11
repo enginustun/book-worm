@@ -245,6 +245,22 @@ class AppDatabase extends _$AppDatabase {
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      // SQLite yabancı anahtarlara kendiliğinden dizin koymaz: kitap
+      // açılırken sayfa / vurgu / kart sorguları ve kitap silerken zincirleme
+      // silme bunlarla hızlanır. Var olanlar yeniden kurulmaz.
+      for (final sql in const [
+        'CREATE INDEX IF NOT EXISTS idx_pages_book ON pages (book_id, sort_index)',
+        'CREATE INDEX IF NOT EXISTS idx_bookmarks_book ON bookmarks (book_id)',
+        'CREATE INDEX IF NOT EXISTS idx_bookmarks_page ON bookmarks (page_id)',
+        'CREATE INDEX IF NOT EXISTS idx_highlights_book ON highlights (book_id)',
+        'CREATE INDEX IF NOT EXISTS idx_highlights_page ON highlights (page_id)',
+        'CREATE INDEX IF NOT EXISTS idx_cards_book ON cards (book_id)',
+        'CREATE INDEX IF NOT EXISTS idx_cards_page ON cards (page_id)',
+        'CREATE INDEX IF NOT EXISTS idx_cards_due ON cards (due_at)',
+        'CREATE INDEX IF NOT EXISTS idx_cards_lemma ON cards (lemma)',
+      ]) {
+        await customStatement(sql);
+      }
     },
   );
 

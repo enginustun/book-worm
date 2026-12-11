@@ -64,12 +64,6 @@ Future<void> showBookActions(BuildContext context, Book book) {
   );
 }
 
-void showComingSoon(BuildContext context) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(content: Text(AppLocalizations.of(context).comingSoon)),
-  );
-}
-
 Future<void> showEditBookSheet(BuildContext context, Book book) {
   final l10n = AppLocalizations.of(context);
   return showModalBottomSheet<void>(

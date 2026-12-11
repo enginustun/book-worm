@@ -87,7 +87,7 @@ flutter build ios --debug --no-codesign  # imzasız derleme kontrolü
 
 ## Aşama durumu
 
-- [x] Aşama 0: proje kurulumu, canlı OCR demo ekranı (`features/ocr_demo`), kenar bulma denemesi
+- [x] Aşama 0: proje kurulumu, canlı OCR demo ekranı (sonradan kaldırıldı), kenar bulma denemesi
 - [x] Aşama 1: kitaplık ve kitap ekleme
 - [x] Aşama 2: toplu sayfa tarama (tek/çift sayfa; sayfa sabit kalınca otomatik çekim, anahtarla kapatılabilir)
 - [x] Aşama 3: okuma ekranı (kaydırmalı / sayfa sayfa, görünüm, yer imleri, kalınan yer)

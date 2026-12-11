@@ -11,10 +11,6 @@ final class VisionOcrPlugin: NSObject {
       name: "bookworm/vision_ocr", binaryMessenger: registrar.messenger())
     channel.setMethodCallHandler { call, result in
       switch call.method {
-      case "supportedLanguages":
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        result((try? request.supportedRecognitionLanguages()) ?? [])
       case "recognizeFile":
         guard let args = call.arguments as? [String: Any],
           let path = args["path"] as? String
