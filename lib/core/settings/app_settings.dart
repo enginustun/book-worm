@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../srs/card_type.dart';
 
+import '../dictionary/speech.dart';
 import '../providers.dart';
 
 enum LibraryView { grid, list }
@@ -54,6 +55,8 @@ class AppSettings {
     this.scanSteadiness = ScanSteadiness.normal,
     this.keepPageImages = true,
     this.studyCardTypes = defaultStudyCardTypes,
+    this.voiceId,
+    this.readingRate = 0.9,
   });
 
   /// 'system' (cihaz dili), 'tr' ya da 'en'.
@@ -90,6 +93,12 @@ class AppSettings {
   /// Çalışırken kullanılacak kart türleri (en az biri).
   final Set<StudyCardType> studyCardTypes;
 
+  /// Telaffuz ve sesli okuma sesi; null ise yüklü en kaliteli ses.
+  final String? voiceId;
+
+  /// Sesli okuma hızı (iOS varsayılanına göre çarpan).
+  final double readingRate;
+
   factory AppSettings.fromMap(Map<String, String> m) => AppSettings(
     uiLanguage: m['ui_language'] ?? 'system',
     defaultBookLanguage: m['default_book_language'] ?? 'en',
@@ -118,6 +127,8 @@ class AppSettings {
     ),
     keepPageImages: m['keep_page_images'] != 'false',
     studyCardTypes: _cardTypes(m['study_card_types']),
+    voiceId: (m['voice_id'] ?? '').isEmpty ? null : m['voice_id'],
+    readingRate: double.tryParse(m['reading_rate'] ?? '') ?? 0.9,
   );
 
   static Set<StudyCardType> _cardTypes(String? raw) {
@@ -150,6 +161,8 @@ class AppSettings {
     ScanSteadiness? scanSteadiness,
     bool? keepPageImages,
     Set<StudyCardType>? studyCardTypes,
+    String? Function()? voiceId,
+    double? readingRate,
   }) => AppSettings(
     uiLanguage: uiLanguage ?? this.uiLanguage,
     defaultBookLanguage: defaultBookLanguage ?? this.defaultBookLanguage,
@@ -168,6 +181,8 @@ class AppSettings {
     scanSteadiness: scanSteadiness ?? this.scanSteadiness,
     keepPageImages: keepPageImages ?? this.keepPageImages,
     studyCardTypes: studyCardTypes ?? this.studyCardTypes,
+    voiceId: voiceId == null ? this.voiceId : voiceId(),
+    readingRate: readingRate ?? this.readingRate,
   );
 }
 
@@ -178,7 +193,25 @@ final initialSettingsProvider = Provider<AppSettings>(
 
 class SettingsController extends Notifier<AppSettings> {
   @override
-  AppSettings build() => ref.read(initialSettingsProvider);
+  AppSettings build() {
+    final s = ref.read(initialSettingsProvider);
+    Speech.voiceId = s.voiceId;
+    Speech.readingRate = s.readingRate;
+    return s;
+  }
+
+  /// null: otomatik (yüklü en kaliteli ses).
+  Future<void> setVoice(String? id) async {
+    state = state.copyWith(voiceId: () => id);
+    Speech.voiceId = id;
+    await _save('voice_id', id ?? '');
+  }
+
+  Future<void> setReadingRate(double v) async {
+    state = state.copyWith(readingRate: v);
+    Speech.readingRate = v;
+    await _save('reading_rate', '$v');
+  }
 
   Future<void> _save(String key, String value) =>
       ref.read(databaseProvider).writeSetting(key, value);

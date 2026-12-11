@@ -15,38 +15,121 @@ class HomeShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final due = ref.watch(dueCountProvider).value ?? 0;
+    final scheme = Theme.of(context).colorScheme;
+    void go(int i) =>
+        shell.goBranch(i, initialLocation: i == shell.currentIndex);
+    Widget badge(Widget icon) =>
+        Badge(isLabelVisible: due > 0, label: Text('$due'), child: icon);
+    final items = [
+      (Icons.menu_book_outlined, Icons.menu_book, l10n.navLibrary, false),
+      (Icons.style_outlined, Icons.style, l10n.navCards, true),
+      (Icons.settings_outlined, Icons.settings, l10n.navSettings, false),
+    ];
     return Scaffold(
       body: shell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: shell.currentIndex,
-        onDestinationSelected: (i) =>
-            shell.goBranch(i, initialLocation: i == shell.currentIndex),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.menu_book_outlined),
-            selectedIcon: const Icon(Icons.menu_book),
-            label: l10n.navLibrary,
-          ),
-          NavigationDestination(
-            // Bugün tekrarı gelen kart sayısı.
-            icon: Badge(
-              isLabelVisible: due > 0,
-              label: Text('$due'),
-              child: const Icon(Icons.style_outlined),
+      // Yüzen, ince alt menü: ev çubuğunun hemen üstünde, simgeler normal
+      // boyda, seçilinin adı simgenin yanında.
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.only(bottom: 8),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+          child: Material(
+            elevation: 3,
+            shadowColor: Colors.black45,
+            color: scheme.surfaceContainer,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(
+              height: 60,
+              child: Row(
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(
+                      child: _NavItem(
+                        key: ValueKey('nav_$i'),
+                        icon: items[i].$4
+                            ? badge(Icon(items[i].$1))
+                            : Icon(items[i].$1),
+                        selectedIcon: items[i].$4
+                            ? badge(Icon(items[i].$2))
+                            : Icon(items[i].$2),
+                        label: items[i].$3,
+                        selected: shell.currentIndex == i,
+                        onTap: () => go(i),
+                      ),
+                    ),
+                ],
+              ),
             ),
-            selectedIcon: Badge(
-              isLabelVisible: due > 0,
-              label: Text('$due'),
-              child: const Icon(Icons.style),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    super.key,
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Widget icon;
+  final Widget selectedIcon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = selected
+        ? scheme.onSecondaryContainer
+        : scheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: Center(
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            decoration: ShapeDecoration(
+              shape: const StadiumBorder(),
+              color: selected ? scheme.secondaryContainer : Colors.transparent,
             ),
-            label: l10n.navCards,
+            child: IconTheme(
+              data: IconThemeData(color: color, size: 24),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  selected ? selectedIcon : icon,
+                  if (selected) ...[
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: color,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings),
-            label: l10n.navSettings,
-          ),
-        ],
+        ),
       ),
     );
   }

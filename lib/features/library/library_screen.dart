@@ -115,40 +115,73 @@ class _BookMeta extends ConsumerWidget {
         : total != null
         ? l10n.scannedOfTotal(scanned, total)
         : l10n.scannedCount(scanned);
+    final green = theme.brightness == Brightness.dark
+        ? Colors.green.shade300
+        : Colors.green.shade700;
+    final percent = ((read ?? 0) * 100).round();
+    Widget bar(double value, Color color) => ClipRRect(
+      borderRadius: BorderRadius.circular(2),
+      child: LinearProgressIndicator(
+        value: value,
+        minHeight: 4,
+        color: color,
+        backgroundColor: color.withAlpha(40),
+      ),
+    );
+    // Simgeli bilgi satırı (çubuğun altında).
+    Widget line(IconData icon, Color? iconColor, List<InlineSpan> spans) =>
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Row(
+            children: [
+              Icon(icon, size: 14, color: iconColor ?? small?.color),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(children: spans),
+                  style: small,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
+        );
+    final scanColor = theme.colorScheme.outline;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Okuma ilerlemesi: kalınan sayfanın kitaptaki yeri.
-        LinearProgressIndicator(value: read ?? 0, minHeight: 3),
-        const SizedBox(height: 4),
-        Text(
-          status,
-          style: small,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        if (words > 0 || marks > 0)
-          Text(
-            [
-              if (words > 0) l10n.wordCount(words),
-              if (marks > 0) l10n.highlightCount(marks),
-            ].join(' · '),
-            style: small,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+        // Okuma ilerlemesi (yeşil, tam genişlik); altında yüzde ve zaman.
+        bar(read ?? 0, green),
+        line(Icons.menu_book_outlined, green, [
+          TextSpan(
+            text: l10n.percentShort(percent),
+            style: TextStyle(color: green, fontWeight: FontWeight.w700),
           ),
-        Text(
-          book.lastReadAt == null
-              ? l10n.neverRead
-              : [
-                  if (read != null) l10n.percentRead((read * 100).round()),
-                  relativeTime(l10n, book.lastReadAt!),
-                ].join(' · '),
-          style: small,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+          TextSpan(
+            text:
+                ' · ${book.lastReadAt == null ? l10n.neverRead : relativeTime(l10n, book.lastReadAt!)}',
+          ),
+        ]),
+        const SizedBox(height: 8),
+        // Tarama ayrı: basılı sayfa sayısı biliniyorsa çubukla.
+        if (total != null && total > 0)
+          bar((scanned / total).clamp(0, 1).toDouble(), scanColor),
+        line(Icons.document_scanner_outlined, null, [TextSpan(text: status)]),
+        if (words > 0 || marks > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              [
+                if (words > 0) l10n.wordCount(words),
+                if (marks > 0) l10n.highlightCount(marks),
+              ].join(' · '),
+              style: small,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
       ],
     );
   }
@@ -225,8 +258,8 @@ class _BookListTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              width: 64,
-              height: 96,
+              width: 84,
+              height: 126,
               child: BookCover(
                 path: book.coverPath,
                 title: book.title,

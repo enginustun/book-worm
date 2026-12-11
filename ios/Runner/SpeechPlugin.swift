@@ -7,13 +7,82 @@ import UIKit
 /// Telaffuz (AVSpeechSynthesizer, cihazda, internetsiz), iOS'un kendi
 /// sözlüğü ve Apple Çeviri (cihazda, dil indirildiyse internetsiz).
 /// Kanal: bookworm/speech
-class SpeechPlugin: NSObject, FlutterPlugin {
+class SpeechPlugin: NSObject, FlutterPlugin, AVSpeechSynthesizerDelegate {
   private let synthesizer = AVSpeechSynthesizer()
+
+  /// Sesli okuma için ayrı sentezleyici: okunan kelime Dart'a bildirilir.
+  private let reader = AVSpeechSynthesizer()
+  private var channel: FlutterMethodChannel?
+  /// Her okuma metninin kimliği: durdurulan eski metnin geç gelen
+  /// bildirimleri yeni okumaya karışmasın.
+  private var readingIds: [ObjectIdentifier: Int] = [:]
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(
       name: "bookworm/speech", binaryMessenger: registrar.messenger())
-    registrar.addMethodCallDelegate(SpeechPlugin(), channel: channel)
+    let plugin = SpeechPlugin()
+    plugin.channel = channel
+    plugin.reader.delegate = plugin
+    registrar.addMethodCallDelegate(plugin, channel: channel)
+  }
+
+  /// Dil için kullanılabilir sesler (yenilik sesleri hariç).
+  private func voices(for language: String) -> [AVSpeechSynthesisVoice] {
+    let prefix = String(language.prefix(2))
+    return AVSpeechSynthesisVoice.speechVoices().filter { v in
+      guard v.language.hasPrefix(prefix) else { return false }
+      if #available(iOS 17.0, *), v.voiceTraits.contains(.isNoveltyVoice) {
+        return false
+      }
+      return true
+    }
+  }
+
+  /// Seçilen ses; yoksa yüklü en kaliteli ses (Premium > Gelişmiş >
+  /// standart), eşitse tam dil eşleşmesi (en-US) öne.
+  private func voice(id: String?, language: String) -> AVSpeechSynthesisVoice? {
+    if let id = id, let v = AVSpeechSynthesisVoice(identifier: id) { return v }
+    return voices(for: language).max { a, b in
+      if a.quality.rawValue != b.quality.rawValue {
+        return a.quality.rawValue < b.quality.rawValue
+      }
+      return (a.language == language ? 1 : 0) < (b.language == language ? 1 : 0)
+    } ?? AVSpeechSynthesisVoice(language: language)
+  }
+
+  private func setUpAudio() {
+    try? AVAudioSession.sharedInstance().setCategory(
+      .playback, mode: .spokenAudio, options: [.duckOthers])
+  }
+
+  // MARK: AVSpeechSynthesizerDelegate (yalnız sesli okuma)
+
+  func speechSynthesizer(
+    _ synthesizer: AVSpeechSynthesizer,
+    willSpeakRangeOfSpeechString characterRange: NSRange,
+    utterance: AVSpeechUtterance
+  ) {
+    guard let id = readingIds[ObjectIdentifier(utterance)] else { return }
+    channel?.invokeMethod(
+      "onReadRange",
+      arguments: [
+        "id": id, "start": characterRange.location,
+        "end": characterRange.location + characterRange.length,
+      ])
+  }
+
+  func speechSynthesizer(
+    _ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance
+  ) {
+    guard let id = readingIds.removeValue(forKey: ObjectIdentifier(utterance))
+    else { return }
+    channel?.invokeMethod("onReadDone", arguments: ["id": id])
+  }
+
+  func speechSynthesizer(
+    _ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance
+  ) {
+    readingIds.removeValue(forKey: ObjectIdentifier(utterance))
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -25,15 +94,51 @@ class SpeechPlugin: NSObject, FlutterPlugin {
         return
       }
       let language = args["language"] as? String ?? "en-US"
-      try? AVAudioSession.sharedInstance().setCategory(
-        .playback, mode: .spokenAudio, options: [.duckOthers])
+      setUpAudio()
       if synthesizer.isSpeaking { synthesizer.stopSpeaking(at: .immediate) }
       let utterance = AVSpeechUtterance(string: text)
-      utterance.voice = AVSpeechSynthesisVoice(language: language)
+      utterance.voice = voice(id: args["voice"] as? String, language: language)
       utterance.rate = (args["slow"] as? Bool ?? false)
         ? AVSpeechUtteranceDefaultSpeechRate * 0.6
         : AVSpeechUtteranceDefaultSpeechRate * 0.9
       synthesizer.speak(utterance)
+      result(nil)
+    case "voices":
+      let language = args["language"] as? String ?? "en-US"
+      result(voices(for: language).map { v in
+        [
+          "id": v.identifier, "name": v.name, "language": v.language,
+          // 1 standart, 2 gelişmiş, 3 premium
+          "quality": v.quality.rawValue,
+        ] as [String: Any]
+      })
+    case "bestVoice":
+      let language = args["language"] as? String ?? "en-US"
+      result(voice(id: nil, language: language)?.identifier)
+    case "readAloud":
+      // Bir sayfa metni; okunan aralık onReadRange ile, bitiş onReadDone ile
+      // bildirilir. Yeni okuma öncekini durdurur.
+      let text = args["text"] as? String ?? ""
+      let language = args["language"] as? String ?? "en-US"
+      setUpAudio()
+      readingIds.removeAll()
+      if reader.isSpeaking { reader.stopSpeaking(at: .immediate) }
+      let utterance = AVSpeechUtterance(string: text)
+      readingIds[ObjectIdentifier(utterance)] = args["id"] as? Int ?? 0
+      utterance.voice = voice(id: args["voice"] as? String, language: language)
+      utterance.rate = AVSpeechUtteranceDefaultSpeechRate
+        * Float(args["rate"] as? Double ?? 0.9)
+      reader.speak(utterance)
+      result(nil)
+    case "pauseReading":
+      reader.pauseSpeaking(at: .word)
+      result(nil)
+    case "continueReading":
+      reader.continueSpeaking()
+      result(nil)
+    case "stopReading":
+      readingIds.removeAll()
+      reader.stopSpeaking(at: .immediate)
       result(nil)
     case "hasSystemDefinition":
       let word = args["word"] as? String ?? ""

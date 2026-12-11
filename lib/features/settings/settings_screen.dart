@@ -17,6 +17,7 @@ import '../../core/settings/app_settings.dart';
 import '../../core/srs/card_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../reader/reader_sheets.dart';
+import 'voice_picker.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -87,6 +88,25 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(l10n.appearance),
             subtitle: Text(l10n.readingDefaultsHelp),
             onTap: () => showAppearanceSheet(context),
+          ),
+          ListTile(
+            key: const ValueKey('voice_setting'),
+            leading: const Icon(Icons.record_voice_over_outlined),
+            title: Text(l10n.voice),
+            subtitle: Text(l10n.voiceHelp),
+            onTap: () => showVoicePicker(context),
+          ),
+          ListTile(
+            leading: const Icon(Icons.speed),
+            title: Text(l10n.readingRate),
+            subtitle: Slider(
+              value: settings.readingRate,
+              min: 0.5,
+              max: 1.3,
+              divisions: 8,
+              label: '×${settings.readingRate.toStringAsFixed(1)}',
+              onChanged: controller.setReadingRate,
+            ),
           ),
           const Divider(),
           _SectionTitle(l10n.scanSection),

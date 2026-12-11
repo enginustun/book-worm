@@ -568,7 +568,6 @@
   "minutesRead": "dk okuma",
   "cardsStudied": "kart",
   "activeDays": "etkin gün",
-  "percentRead": "%{percent} okundu",
   "weeklySummary": "Haftalık özet",
   "@streakDays": {
     "placeholders": {
@@ -580,13 +579,6 @@
   "@bestStreak": {
     "placeholders": {
       "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@percentRead": {
-    "placeholders": {
-      "percent": {
         "type": "int"
       }
     }
@@ -625,6 +617,27 @@
   "@wordsAddedToCards": {
     "placeholders": {
       "count": {
+        "type": "int"
+      }
+    }
+  },
+  "voice": "Ses",
+  "voiceHelp": "Telaffuz ve sesli okuma için",
+  "voiceAuto": "Otomatik (yüklü en iyi ses)",
+  "voiceQualityPremium": "Premium",
+  "voiceQualityEnhanced": "Gelişmiş",
+  "voiceQualityDefault": "Standart",
+  "voiceDownloadHint": "Daha doğal sesler için iPhone'da Ayarlar › Erişilebilirlik › Seslendirilen İçerik › Sesler › English bölümünden Premium ya da Gelişmiş bir ses indir (ör. Ava, Zoe, Evan). İndirdikten sonra burada görünür.",
+  "voicePreviewText": "The quick brown fox jumps over the lazy dog.",
+  "listen": "Dinle",
+  "readingRate": "Okuma hızı",
+  "noVoices": "Bu dil için ses bulunamadı.",
+  "readAloud": "Sesli oku",
+  "stopReading": "Okumayı durdur",
+  "percentShort": "%{percent}",
+  "@percentShort": {
+    "placeholders": {
+      "percent": {
         "type": "int"
       }
     }

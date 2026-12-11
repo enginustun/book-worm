@@ -292,7 +292,6 @@
   "minutesRead": "min read",
   "cardsStudied": "cards",
   "activeDays": "active days",
-  "percentRead": "{percent}% read",
   "weeklySummary": "Weekly summary",
   "promptReverse": "Which word means this?",
   "promptCloze": "Which word fills the blank?",
@@ -310,5 +309,19 @@
   "selectAll": "Select all",
   "selectNone": "Clear selection",
   "addSelectedToCards": "Add to cards ({count})",
-  "wordsAddedToCards": "{count, plural, =1{1 word added to cards} other{{count} words added to cards}}"
+  "wordsAddedToCards": "{count, plural, =1{1 word added to cards} other{{count} words added to cards}}",
+  "voice": "Voice",
+  "voiceHelp": "For pronunciation and reading aloud",
+  "voiceAuto": "Automatic (best installed voice)",
+  "voiceQualityPremium": "Premium",
+  "voiceQualityEnhanced": "Enhanced",
+  "voiceQualityDefault": "Standard",
+  "voiceDownloadHint": "For more natural voices, download a Premium or Enhanced voice in iPhone Settings › Accessibility › Spoken Content › Voices › English (e.g. Ava, Zoe, Evan). It will show up here afterwards.",
+  "voicePreviewText": "The quick brown fox jumps over the lazy dog.",
+  "listen": "Listen",
+  "readingRate": "Reading speed",
+  "noVoices": "No voices found for this language.",
+  "readAloud": "Read aloud",
+  "stopReading": "Stop reading",
+  "percentShort": "{percent}%"
 }

@@ -57,8 +57,8 @@ void main() {
     await tester.pumpWidget(app());
     await settle(tester);
     expect(find.text('Kitaplığın boş'), findsOneWidget);
-    expect(find.text('Kartlar'), findsOneWidget);
-    expect(find.text('Ayarlar'), findsWidgets);
+    expect(find.bySemanticsLabel('Kartlar'), findsOneWidget);
+    expect(find.bySemanticsLabel('Ayarlar'), findsOneWidget);
   });
 
   testWidgets('eklenen kitap listede görünür ve detayı açılır', (tester) async {
@@ -170,7 +170,7 @@ void main() {
     await settle(tester);
     // Alt menüde bugünkü kart sayısı.
     expect(find.text('2'), findsOneWidget);
-    await tester.tap(find.text('Kartlar'));
+    await tester.tap(find.byKey(const ValueKey('nav_1')));
     await settle(tester);
     expect(find.text('Bugün 2 kart'), findsOneWidget);
     await tester.tap(find.text('Çalış'));
@@ -226,7 +226,7 @@ void main() {
     phoneSize(tester);
     await tester.pumpWidget(app());
     await settle(tester);
-    await tester.tap(find.text('Kartlar'));
+    await tester.tap(find.byKey(const ValueKey('nav_1')));
     await settle(tester);
     await tester.tap(find.text('Çalış'));
     await settle(tester);
@@ -292,7 +292,7 @@ void main() {
       ),
     );
     await settle(tester);
-    await tester.tap(find.text('Kartlar'));
+    await tester.tap(find.byKey(const ValueKey('nav_1')));
     await settle(tester);
     await tester.tap(find.text('Çalış'));
     await settle(tester);
@@ -327,9 +327,9 @@ void main() {
     phoneSize(tester);
     await tester.pumpWidget(app());
     await settle(tester);
-    await tester.tap(find.text('Ayarlar'));
+    await tester.tap(find.byKey(const ValueKey('nav_2')));
     await settle(tester);
-    expect(find.text('Çekim hassasiyeti'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Çekim hassasiyeti'), 200);
     await tester.scrollUntilVisible(
       find.text('Sayfa fotoğraflarını sakla'),
       200,

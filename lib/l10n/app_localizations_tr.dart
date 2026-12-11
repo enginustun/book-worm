@@ -1006,11 +1006,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get activeDays => 'etkin gün';
 
   @override
-  String percentRead(int percent) {
-    return '%$percent okundu';
-  }
-
-  @override
   String get weeklySummary => 'Haftalık özet';
 
   @override
@@ -1070,5 +1065,50 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String wordsAddedToCards(int count) {
     return '$count kelime kartlara eklendi';
+  }
+
+  @override
+  String get voice => 'Ses';
+
+  @override
+  String get voiceHelp => 'Telaffuz ve sesli okuma için';
+
+  @override
+  String get voiceAuto => 'Otomatik (yüklü en iyi ses)';
+
+  @override
+  String get voiceQualityPremium => 'Premium';
+
+  @override
+  String get voiceQualityEnhanced => 'Gelişmiş';
+
+  @override
+  String get voiceQualityDefault => 'Standart';
+
+  @override
+  String get voiceDownloadHint =>
+      'Daha doğal sesler için iPhone\'da Ayarlar › Erişilebilirlik › Seslendirilen İçerik › Sesler › English bölümünden Premium ya da Gelişmiş bir ses indir (ör. Ava, Zoe, Evan). İndirdikten sonra burada görünür.';
+
+  @override
+  String get voicePreviewText => 'The quick brown fox jumps over the lazy dog.';
+
+  @override
+  String get listen => 'Dinle';
+
+  @override
+  String get readingRate => 'Okuma hızı';
+
+  @override
+  String get noVoices => 'Bu dil için ses bulunamadı.';
+
+  @override
+  String get readAloud => 'Sesli oku';
+
+  @override
+  String get stopReading => 'Okumayı durdur';
+
+  @override
+  String percentShort(int percent) {
+    return '%$percent';
   }
 }

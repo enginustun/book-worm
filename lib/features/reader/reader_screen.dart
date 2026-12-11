@@ -18,7 +18,10 @@ import '../../core/dictionary/lemmatizer.dart';
 import '../dictionary/meaning_sheet.dart';
 import '../cards/card_list.dart';
 import '../cards/cards_screen.dart';
+import '../../core/dictionary/speech.dart';
+import '../../core/languages/languages.dart';
 import '../../core/stats/reading_timer.dart';
+import '../settings/voice_picker.dart';
 import '../chapter_words/chapter_words_screen.dart';
 import 'book_search.dart';
 import 'chapter_drawer.dart';
@@ -78,6 +81,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       onFlush: (s) => _db.addActivity(DateTime.now(), seconds: s),
     );
     _current.addListener(_readingTimer.touch);
+    _current.addListener(_followPage);
+    Speech.onRange = (id, start, end) {
+      if (id == _readId) {
+        _spoken.value = (_readPage, start + _readOffset, end + _readOffset);
+      }
+    };
+    Speech.onDone = (id) {
+      if (id == _readId && mounted) _readFrom(_readPage + 1);
+    };
     _lifecycle = AppLifecycleListener(
       onResume: () => _readingTimer.setActive(true),
       onPause: () => _readingTimer.setActive(false),
@@ -87,6 +99,84 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   late final ReadingTimer _readingTimer;
   late final AppLifecycleListener _lifecycle;
 
+  // --- Sesli okuma ---
+  /// Okunan kelime: (sayfa, başlangıç, bitiş).
+  final _spoken = ValueNotifier<(int, int, int)?>(null);
+  bool _reading = false;
+  bool _readPaused = false;
+  int _readId = 0;
+  int _readPage = -1;
+  List<ReaderPage> _readerPages = const [];
+  String _readLanguage = 'en-US';
+  bool _paged = false;
+  DateTime _autoTurnAt = DateTime(2000);
+
+  /// [from] sayfasından başlayarak metni olan ilk sayfayı okur; sayfa
+  /// bitince sonrakine geçer.
+  /// Okunan metnin sayfadaki başlangıcı (ses değişince kalınan
+  /// kelimeden sürdürmek için).
+  int _readOffset = 0;
+
+  void _readFrom(int from, {int offset = 0}) {
+    var i = from;
+    while (i < _readerPages.length && _readerPages[i].paragraphs.isEmpty) {
+      i++;
+    }
+    if (i >= _readerPages.length) return _stopReading();
+    _readPage = i;
+    _readOffset = i == from ? offset : 0;
+    _readId++;
+    _spoken.value = null;
+    if (!_reading || _readPaused) {
+      setState(() {
+        _reading = true;
+        _readPaused = false;
+      });
+    }
+    if (_current.value != i) {
+      _autoTurnAt = DateTime.now();
+      goTo(i);
+    }
+    final text = pageString(_readerPages[i].paragraphs);
+    Speech.readAloud(
+      text.substring(_readOffset.clamp(0, text.length)),
+      id: _readId,
+      language: _readLanguage,
+    ).catchError((_) => _stopReading());
+  }
+
+  void _stopReading() {
+    _readId++;
+    _spoken.value = null;
+    Speech.stopReading().catchError((_) {});
+    if (mounted && _reading) {
+      setState(() {
+        _reading = false;
+        _readPaused = false;
+      });
+    }
+  }
+
+  void _togglePause() {
+    setState(() => _readPaused = !_readPaused);
+    (_readPaused ? Speech.pauseReading() : Speech.continueReading()).catchError(
+      (_) {},
+    );
+  }
+
+  /// Okurken elle başka sayfaya geçilirse okuma oradan sürer.
+  /// Yalnız sayfa sayfa modunda: kaydırmalı modda kaydırmak okumayı
+  /// bölmesin. Okumanın kendi sayfa çevirmesi de sayılmaz.
+  void _followPage() {
+    if (!_paged ||
+        DateTime.now().difference(_autoTurnAt).inMilliseconds < 1500) {
+      return;
+    }
+    if (_reading && !_readPaused && _current.value != _readPage) {
+      _readFrom(_current.value);
+    }
+  }
+
   @override
   void dispose() {
     _saveTimer?.cancel();
@@ -94,6 +184,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _savePosition();
     _lifecycle.dispose();
     _readingTimer.dispose();
+    if (_reading) Speech.stopReading().catchError((_) {});
+    Speech.onRange = null;
+    Speech.onDone = null;
+    _spoken.dispose();
     _current.dispose();
     _pageController?.dispose();
     _scroll.dispose();
@@ -257,6 +351,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         else
           built[i],
     ];
+    _readerPages = readerPages;
+    _paged = paged;
+    _readLanguage = languageByCode(book.language).visionCode;
     if (paged && _pageController == null) {
       _pageController = PageController(initialPage: _current.value);
     } else if (!paged && _pageController != null) {
@@ -289,7 +386,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       );
     }
 
-    Widget pageBody(int i) => _PageBody(
+    Widget pageBodyFor(int i, (int, int, int)? spoken) => _PageBody(
+      spokenRange: spoken != null && spoken.$1 == i
+          ? (spoken.$2, spoken.$3)
+          : null,
       page: readerPages[i],
       title: pageTitle(l10n, numbers[pages[i].id], i),
       style: style,
@@ -342,6 +442,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         final target = pages.indexWhere((p) => numbers[p.id]?.number == number);
         if (target >= 0) goTo(target);
       },
+    );
+    Widget pageBody(int i) => ValueListenableBuilder(
+      valueListenable: _spoken,
+      builder: (context, spoken, _) => pageBodyFor(i, spoken),
     );
 
     // Sağdaki bölüm şeridi metne binmesin.
@@ -462,6 +566,87 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     ),
                   ),
                 ),
+              // Sesli okuma: menüyle birlikte görünür (oynat); okurken
+              // menü kapalı da olsa duraklat/durdur kalır. Yanında ses seçimi.
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom:
+                    MediaQuery.paddingOf(context).bottom +
+                    (_controls ? 150 : 20),
+                child: _Fade(
+                  visible: _controls || _reading,
+                  child: Center(
+                    child: Material(
+                      color: colors.background,
+                      elevation: 4,
+                      shape: const StadiumBorder(),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (!_reading)
+                              IconButton(
+                                key: const ValueKey('read_aloud'),
+                                tooltip: l10n.readAloud,
+                                color: colors.text,
+                                icon: const Icon(Icons.play_arrow),
+                                onPressed: () {
+                                  setState(() => _controls = false);
+                                  _readFrom(_current.value);
+                                },
+                              )
+                            else ...[
+                              IconButton(
+                                key: const ValueKey('read_pause'),
+                                tooltip: _readPaused
+                                    ? l10n.continueLabel
+                                    : l10n.pause,
+                                color: colors.text,
+                                icon: Icon(
+                                  _readPaused ? Icons.play_arrow : Icons.pause,
+                                ),
+                                onPressed: _togglePause,
+                              ),
+                              IconButton(
+                                key: const ValueKey('read_stop'),
+                                tooltip: l10n.stopReading,
+                                color: colors.text,
+                                icon: const Icon(Icons.stop),
+                                onPressed: _stopReading,
+                              ),
+                            ],
+                            IconButton(
+                              key: const ValueKey('read_voice'),
+                              tooltip: l10n.voice,
+                              color: colors.text,
+                              icon: const Icon(
+                                Icons.record_voice_over_outlined,
+                              ),
+                              onPressed: () async {
+                                final before = Speech.voiceId;
+                                await showVoicePicker(
+                                  context,
+                                  language: book.language,
+                                );
+                                // Okurken ses değiştiyse okunan kelimeden
+                                // yeni sesle sürer.
+                                if (_reading && Speech.voiceId != before) {
+                                  _readFrom(
+                                    _readPage,
+                                    offset: _spoken.value?.$2 ?? _readOffset,
+                                  );
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
               _TopBar(
                 visible: _controls,
                 colors: colors,
@@ -581,6 +766,7 @@ class _PageBody extends StatelessWidget {
     this.headingParagraphs = 0,
     this.searchTerm,
     this.clearSelection,
+    this.spokenRange,
   });
 
   final ReaderPage page;
@@ -600,6 +786,7 @@ class _PageBody extends StatelessWidget {
   final int headingParagraphs;
   final String? searchTerm;
   final Listenable? clearSelection;
+  final (int, int)? spokenRange;
 
   /// İçindekiler satırına dokununca o sayfa numarasına gider.
   final ValueChanged<int> onEntry;
@@ -679,6 +866,7 @@ class _PageBody extends StatelessWidget {
               onSelectionActive: onSelectionActive,
               clearSelection: clearSelection,
               searchTerm: searchTerm,
+              spokenRange: spokenRange,
               headingLength: headingParagraphs == 0
                   ? 0
                   : pageString(page.paragraphs.take(headingParagraphs).toList())

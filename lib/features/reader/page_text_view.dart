@@ -45,6 +45,7 @@ class PageTextView extends StatefulWidget {
     this.onLookUpSelection,
     this.headingLength = 0,
     this.searchTerm,
+    this.spokenRange,
   });
 
   final List<String> paragraphs;
@@ -80,6 +81,9 @@ class PageTextView extends StatefulWidget {
 
   /// Kitapta aranan söz: geçtiği yerler işaretlenir.
   final String? searchTerm;
+
+  /// Sesli okumada şu an okunan kelimenin aralığı.
+  final (int, int)? spokenRange;
 
   @override
   State<PageTextView> createState() => _PageTextViewState();
@@ -299,6 +303,12 @@ class _PageTextViewState extends State<PageTextView> {
           ..add(at + term.length);
       }
     }
+    final spoken = widget.spokenRange;
+    if (spoken != null && spoken.$2 <= text.length && spoken.$1 < spoken.$2) {
+      points
+        ..add(spoken.$1)
+        ..add(spoken.$2);
+    }
     final headingEnd = widget.headingLength.clamp(0, text.length);
     points.add(headingEnd);
     for (final (a, b, _) in saved) {
@@ -325,10 +335,13 @@ class _PageTextViewState extends State<PageTextView> {
       final isSaved = underline != null;
       final heading = b <= headingEnd;
       final isFound = found.any((f) => f.$1 <= a && b <= f.$2);
+      final isSpoken = spoken != null && spoken.$1 <= a && b <= spoken.$2;
       final style = TextStyle(
         fontSize: heading ? (widget.style.fontSize ?? 18) * 1.35 : null,
         fontWeight: heading ? FontWeight.w700 : null,
-        backgroundColor: isFound
+        backgroundColor: isSpoken
+            ? spokenWordColor.withAlpha(widget.dark ? 150 : 110)
+            : isFound
             ? searchMatchColor.withAlpha(widget.dark ? 140 : 170)
             : hl == null
             ? null
@@ -439,6 +452,9 @@ class _PageTextViewState extends State<PageTextView> {
 /// Seçim tutamacı metnin soluna (ya da sağına) taşınınca Flutter seçimi
 /// paragrafın en başına (sonuna) atlatır. Noktayı metin kutusunun içine
 /// çekerek seçimin o satırın başında (sonunda) kalmasını sağlar.
+/// Sesli okumada okunan kelimenin rengi.
+const spokenWordColor = Color(0xFF42A5F5);
+
 class _ClampingSelectionDelegate extends StaticSelectionContainerDelegate {
   _ClampingSelectionDelegate(this.bounds);
 

@@ -1847,12 +1847,6 @@ abstract class AppLocalizations {
   /// **'etkin gün'**
   String get activeDays;
 
-  /// No description provided for @percentRead.
-  ///
-  /// In tr, this message translates to:
-  /// **'%{percent} okundu'**
-  String percentRead(int percent);
-
   /// No description provided for @weeklySummary.
   ///
   /// In tr, this message translates to:
@@ -1960,6 +1954,90 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'{count} kelime kartlara eklendi'**
   String wordsAddedToCards(int count);
+
+  /// No description provided for @voice.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ses'**
+  String get voice;
+
+  /// No description provided for @voiceHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Telaffuz ve sesli okuma için'**
+  String get voiceHelp;
+
+  /// No description provided for @voiceAuto.
+  ///
+  /// In tr, this message translates to:
+  /// **'Otomatik (yüklü en iyi ses)'**
+  String get voiceAuto;
+
+  /// No description provided for @voiceQualityPremium.
+  ///
+  /// In tr, this message translates to:
+  /// **'Premium'**
+  String get voiceQualityPremium;
+
+  /// No description provided for @voiceQualityEnhanced.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gelişmiş'**
+  String get voiceQualityEnhanced;
+
+  /// No description provided for @voiceQualityDefault.
+  ///
+  /// In tr, this message translates to:
+  /// **'Standart'**
+  String get voiceQualityDefault;
+
+  /// No description provided for @voiceDownloadHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Daha doğal sesler için iPhone\'da Ayarlar › Erişilebilirlik › Seslendirilen İçerik › Sesler › English bölümünden Premium ya da Gelişmiş bir ses indir (ör. Ava, Zoe, Evan). İndirdikten sonra burada görünür.'**
+  String get voiceDownloadHint;
+
+  /// No description provided for @voicePreviewText.
+  ///
+  /// In tr, this message translates to:
+  /// **'The quick brown fox jumps over the lazy dog.'**
+  String get voicePreviewText;
+
+  /// No description provided for @listen.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dinle'**
+  String get listen;
+
+  /// No description provided for @readingRate.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okuma hızı'**
+  String get readingRate;
+
+  /// No description provided for @noVoices.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu dil için ses bulunamadı.'**
+  String get noVoices;
+
+  /// No description provided for @readAloud.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sesli oku'**
+  String get readAloud;
+
+  /// No description provided for @stopReading.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okumayı durdur'**
+  String get stopReading;
+
+  /// No description provided for @percentShort.
+  ///
+  /// In tr, this message translates to:
+  /// **'%{percent}'**
+  String percentShort(int percent);
 }
 
 class _AppLocalizationsDelegate

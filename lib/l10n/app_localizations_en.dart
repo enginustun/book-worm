@@ -1038,11 +1038,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get activeDays => 'active days';
 
   @override
-  String percentRead(int percent) {
-    return '$percent% read';
-  }
-
-  @override
   String get weeklySummary => 'Weekly summary';
 
   @override
@@ -1107,5 +1102,50 @@ class AppLocalizationsEn extends AppLocalizations {
       one: '1 word added to cards',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get voice => 'Voice';
+
+  @override
+  String get voiceHelp => 'For pronunciation and reading aloud';
+
+  @override
+  String get voiceAuto => 'Automatic (best installed voice)';
+
+  @override
+  String get voiceQualityPremium => 'Premium';
+
+  @override
+  String get voiceQualityEnhanced => 'Enhanced';
+
+  @override
+  String get voiceQualityDefault => 'Standard';
+
+  @override
+  String get voiceDownloadHint =>
+      'For more natural voices, download a Premium or Enhanced voice in iPhone Settings › Accessibility › Spoken Content › Voices › English (e.g. Ava, Zoe, Evan). It will show up here afterwards.';
+
+  @override
+  String get voicePreviewText => 'The quick brown fox jumps over the lazy dog.';
+
+  @override
+  String get listen => 'Listen';
+
+  @override
+  String get readingRate => 'Reading speed';
+
+  @override
+  String get noVoices => 'No voices found for this language.';
+
+  @override
+  String get readAloud => 'Read aloud';
+
+  @override
+  String get stopReading => 'Stop reading';
+
+  @override
+  String percentShort(int percent) {
+    return '$percent%';
   }
 }

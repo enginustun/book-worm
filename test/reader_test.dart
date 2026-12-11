@@ -10,6 +10,7 @@ import 'package:bookworm/features/reader/reader_content.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -334,6 +335,70 @@ void main() {
       expect(marked.join(), 'of page 3');
       await tester.pump(const Duration(seconds: 2));
     });
+
+    testWidgets(
+      'sesli okuma: okunan kelime işaretlenir, sayfa bitince sonrakine geçer',
+      (tester) async {
+        const channel = MethodChannel('bookworm/speech');
+        final calls = <MethodCall>[];
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          channel,
+          (call) async {
+            calls.add(call);
+            return null;
+          },
+        );
+        addTearDown(
+          () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            channel,
+            null,
+          ),
+        );
+        Future<void> native(String method, Map<String, Object> args) =>
+            tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+              'bookworm/speech',
+              const StandardMethodCodec().encodeMethodCall(
+                MethodCall(method, args),
+              ),
+              (_) {},
+            );
+
+        await open(tester, ReaderMode.paged);
+        await tester.tapAt(const Offset(200, 400));
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('read_aloud')));
+        await settle(tester);
+        final first = calls.lastWhere((c) => c.method == 'readAloud');
+        expect(first.arguments['text'], 'Paragraph of page 1.');
+        final id = first.arguments['id'] as int;
+        await native('onReadRange', {'id': id, 'start': 0, 'end': 9});
+        await tester.pump();
+        final rich = tester.widget<RichText>(
+          find.byWidgetPredicate(
+            (w) =>
+                w is RichText && w.text.toPlainText() == 'Paragraph of page 1.',
+          ),
+        );
+        final marked = <String>[];
+        rich.text.visitChildren((s) {
+          if (s is TextSpan && s.style?.backgroundColor != null) {
+            marked.add(s.text ?? '');
+          }
+          return true;
+        });
+        expect(marked.join(), 'Paragraph');
+        await native('onReadDone', {'id': id});
+        await settle(tester);
+        final second = calls.lastWhere((c) => c.method == 'readAloud');
+        expect(second.arguments['text'], 'Paragraph of page 2.');
+        expect(find.text('Paragraph of page 2.'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('read_stop')));
+        await settle(tester);
+        expect(calls.last.method, 'stopReading');
+        expect(find.byKey(const ValueKey('read_stop')), findsNothing);
+        await tester.pump(const Duration(seconds: 2));
+      },
+    );
 
     testWidgets('Sözlük açılıp kapanınca seçim ve menü yerinde kalır', (
       tester,
