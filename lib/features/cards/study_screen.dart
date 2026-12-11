@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,11 +15,14 @@ import '../../core/settings/app_settings.dart';
 import '../../core/srs/card_type.dart';
 import 'card_list.dart';
 import 'card_meaning_editor.dart';
+import 'swipe_deck.dart';
 
-/// Kart çalışma: ön yüzde kelime ve kitaptaki cümle, "Cevabı göster" ile
-/// arka yüzde anlam ve örnek. Bilemedim / Zorlandım / Bildim ile SM-2 bir
-/// sonraki tekrarı belirler; bilinemeyen kart oturumun sonunda yeniden
-/// sorulur.
+/// Kart çalışma: üst üste duran bir deste. Ön yüzde kelime ve kitaptaki
+/// cümle; dokununca (ya da "Cevabı göster") kart döner, arka yüzde anlam ve
+/// örnek. Kart sağa atılınca bildim, sola bilemedim, yukarı zorlandım (cevap
+/// görülmeden de atılabilir; düğmeler de var). SM-2 bir sonraki tekrarı
+/// belirler; bilinemeyen kart oturumun sonunda yeniden sorulur. Son cevap
+/// geri alınabilir.
 class StudyScreen extends ConsumerStatefulWidget {
   const StudyScreen({super.key, this.bookId});
 
@@ -46,10 +51,75 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
     if (mounted) setState(() => _queue = cards);
   }
 
+  /// Her kart yeni bir atılabilir kart: anahtar karttan karta yenilenir.
+  var _swipeKey = GlobalKey<SwipeCardState>();
+  final _flipKey = GlobalKey<FlipCardState>();
+
+  /// Geri almak için verilen cevaplar: kartın önceki hali ve cevap.
+  final _history = <(VocabCard, ReviewGrade)>[];
+
+  void _reveal() {
+    if (_revealed) return;
+    final flip = _flipKey.currentState;
+    if (flip == null) {
+      setState(() => _revealed = true);
+    } else {
+      flip.flip(() => setState(() => _revealed = true));
+    }
+  }
+
+  /// Düğmeyle cevap: kart o yöne uçar, sonra [_answer].
+  void _grade(ReviewGrade grade) {
+    final swipe = _swipeKey.currentState;
+    if (swipe == null) {
+      _answer(grade);
+    } else {
+      swipe.swipe(SwipeDirection.of(grade));
+    }
+  }
+
+  /// Son cevabı geri alır: kartın SM-2 durumu, günün sayacı ve sıra eski
+  /// haline döner.
+  Future<void> _undo() async {
+    if (_history.isEmpty) return;
+    final (card, grade) = _history.removeLast();
+    final db = ref.read(databaseProvider);
+    await db.updateCard(
+      card.id,
+      CardsCompanion(
+        ease: Value(card.ease),
+        interval: Value(card.interval),
+        repetitions: Value(card.repetitions),
+        lapses: Value(card.lapses),
+        dueAt: Value(card.dueAt),
+        lastReviewedAt: Value(card.lastReviewedAt),
+        status: Value(card.status),
+      ),
+    );
+    await db.addActivity(DateTime.now(), cards: -1);
+    if (!mounted) return;
+    setState(() {
+      final queue = _queue!;
+      if (grade == ReviewGrade.again) {
+        final i = queue.lastIndexWhere((c) => c.id == card.id);
+        if (i >= 0) queue.removeAt(i);
+        _again--;
+      } else {
+        _done--;
+      }
+      queue.insert(0, card);
+      _revealed = false;
+      _shown++;
+      _swipeKey = GlobalKey<SwipeCardState>();
+    });
+  }
+
   Future<void> _answer(ReviewGrade grade) async {
     final queue = _queue!;
     final card = queue.first;
+    _history.add((card, grade));
     await ref.read(databaseProvider).reviewCard(card, grade);
+    if (!mounted) return;
     setState(() {
       queue.removeAt(0);
       if (grade == ReviewGrade.again) {
@@ -78,6 +148,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
       }
       _revealed = false;
       _shown++;
+      _swipeKey = GlobalKey<SwipeCardState>();
     });
   }
 
@@ -311,6 +382,14 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.study),
+        actions: [
+          IconButton(
+            key: const ValueKey('study_undo'),
+            tooltip: l10n.undo,
+            onPressed: _history.isEmpty ? null : _undo,
+            icon: const Icon(Icons.undo),
+          ),
+        ],
         bottom: queue == null || queue.isEmpty
             ? null
             : PreferredSize(
@@ -338,20 +417,63 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              '${l10n.cardsLeft(_queue!.length)} · ${l10n.swipeHint}',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.outline,
+              ),
+            ),
+          ),
           Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+              child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Text(
-                    l10n.cardsLeft(_queue!.length),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.outline,
+                  // Destenin arkadaki kartları.
+                  for (var k = math.min(2, _queue!.length - 1); k >= 1; k--)
+                    Transform.translate(
+                      offset: Offset(0, 10.0 * k),
+                      child: Transform.scale(
+                        scale: 1 - 0.04 * k,
+                        child: _surface(theme, const SizedBox.expand()),
+                      ),
+                    ),
+                  SwipeCard(
+                    key: _swipeKey,
+                    onTap: _reveal,
+                    labelFor: (d) => switch (d) {
+                      SwipeDirection.right => l10n.gradeGood,
+                      SwipeDirection.left => l10n.gradeAgain,
+                      SwipeDirection.up => l10n.gradeHard,
+                    },
+                    onSwiped: (d) => _answer(d.grade),
+                    child: FlipCard(
+                      key: _flipKey,
+                      child: _surface(
+                        theme,
+                        NotificationListener<ScrollNotification>(
+                          // İçerik kayıyorsa kenara dayanınca sürükleme
+                          // karta geçer (bkz. SwipeCardState.scrollBridge).
+                          onNotification: (n) =>
+                              _swipeKey.currentState?.onScroll(n) ?? false,
+                          child: SingleChildScrollView(
+                            key: ValueKey('study_card_${card.id}_$_shown'),
+                            // İçerik sığıyorsa kaydırma sürüklemeyi almasın.
+                            physics: const ClampingScrollPhysics(),
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: _cardBody(l10n, theme, card),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
-                  ..._cardBody(l10n, theme, card),
                 ],
               ),
             ),
@@ -363,7 +485,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                     ),
-                    onPressed: () => setState(() => _revealed = true),
+                    onPressed: _reveal,
                     child: Text(l10n.showAnswer),
                   )
                 : Row(
@@ -379,10 +501,13 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                           child: FilledButton.tonal(
                             style: FilledButton.styleFrom(
                               minimumSize: const Size.fromHeight(60),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                              ),
                               backgroundColor: color.withAlpha(40),
                               foregroundColor: color.shade800,
                             ),
-                            onPressed: () => _answer(grade),
+                            onPressed: () => _grade(grade),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -404,6 +529,15 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
     );
   }
 }
+
+Widget _surface(ThemeData theme, Widget child) => Material(
+  color: theme.colorScheme.surfaceContainerLow,
+  elevation: 3,
+  shadowColor: Colors.black45,
+  borderRadius: BorderRadius.circular(24),
+  clipBehavior: Clip.antiAlias,
+  child: child,
+);
 
 class _Finished extends StatelessWidget {
   const _Finished({required this.done, required this.again});

@@ -105,7 +105,12 @@ class SpinningBook extends StatefulWidget {
     required this.height,
     this.controller,
     this.from,
+    this.autoSpin = false,
   });
+
+  /// Kendiliğinden yavaşça döner; tutulunca durur, 2,5 saniye dokunulmazsa
+  /// yumuşakça yeniden başlar (kitap detayında).
+  final bool autoSpin;
 
   final Book book;
   final double height;
@@ -149,6 +154,20 @@ class _SpinningBookState extends State<SpinningBook>
 
   static const _maxPitch = 1.2;
 
+  /// Kendiliğinden dönme hızı (radyan/saniye) ve şu anki payı (0-1, yumuşak
+  /// başlangıç için).
+  static const _autoSpeed = 0.55;
+  static const _autoResume = 2.5;
+  double _autoRamp = 0;
+  bool _touching = false;
+
+  /// Son dokunuştan beri geçen süre (saniye; kare süreleriyle sayılır).
+  double _idle = _autoResume;
+
+  bool get _autoOn =>
+      widget.autoSpin &&
+      !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+
   @override
   void initState() {
     super.initState();
@@ -161,6 +180,11 @@ class _SpinningBookState extends State<SpinningBook>
       _snapPitch = _restPitch;
       _snapRate = 0.08;
       _start();
+    }
+    if (widget.autoSpin) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _autoOn) _start();
+      });
     }
   }
 
@@ -217,7 +241,20 @@ class _SpinningBookState extends State<SpinningBook>
       final decay = math.pow(0.04, dt).toDouble();
       _yawVel *= decay;
       _pitchVel *= decay;
-      if (_yawVel.abs() < 0.05 && _pitchVel.abs() < 0.05) _ticker.stop();
+      final settled = _yawVel.abs() < 0.05 && _pitchVel.abs() < 0.05;
+      if (_autoOn && !_touching) {
+        // Dokunulmayalı yeterince olduysa dönme yumuşakça hızlanır; eğim
+        // dinlenme açısına iner.
+        _idle += dt;
+        final idle = _idle >= _autoResume;
+        _autoRamp = (idle && settled) ? math.min(1, _autoRamp + dt / 1.2) : 0;
+        _yaw -= _autoSpeed * _autoRamp * dt;
+        if (_autoRamp > 0) {
+          _pitch += (_restPitch - _pitch) * (1 - math.pow(0.3, dt));
+        }
+        return;
+      }
+      if (settled) _ticker.stop();
     });
   }
 
@@ -229,12 +266,21 @@ class _SpinningBookState extends State<SpinningBook>
       onPanDown: (_) {
         _ticker.stop();
         _snapYaw = _snapPitch = null;
+        _touching = true;
+        _autoRamp = 0;
+      },
+      onPanCancel: () {
+        _touching = false;
+        _idle = 0;
+        _start();
       },
       onPanUpdate: (d) => setState(() {
         _yaw -= d.delta.dx * perPixel;
         _pitch = (_pitch + d.delta.dy * perPixel).clamp(-_maxPitch, _maxPitch);
       }),
       onPanEnd: (d) {
+        _touching = false;
+        _idle = 0;
         _yawVel = -d.velocity.pixelsPerSecond.dx * perPixel;
         _pitchVel = d.velocity.pixelsPerSecond.dy * perPixel;
         _start();

@@ -720,5 +720,6 @@
   "sortByAuthor": "Yazara göre",
   "sortByAdded": "Eklenme sırasına göre",
   "shelvesSorted": "Raflar sıralandı",
-  "aboutSection": "Hakkında"
+  "aboutSection": "Hakkında",
+  "swipeHint": "Sağa: bildim · Sola: bilemedim · Yukarı: zorlandım"
 }

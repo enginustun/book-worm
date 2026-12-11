@@ -2,6 +2,7 @@ import 'package:bookworm/app/app.dart';
 import 'package:bookworm/core/db/database.dart';
 import 'package:bookworm/core/srs/card_type.dart';
 import 'package:bookworm/features/cards/study_screen.dart';
+import 'package:bookworm/features/cards/swipe_deck.dart';
 import 'package:flutter/services.dart';
 import 'package:bookworm/core/files/app_files.dart';
 import 'package:bookworm/core/providers.dart';
@@ -330,18 +331,18 @@ void main() {
     await settle(tester);
     expect(find.text('run'), findsWidgets);
     await tester.tap(find.text('Cevabı göster'));
-    await tester.pump();
+    await settle(tester);
     expect(find.text('koşmak'), findsOneWidget);
     await tester.tap(find.text('Bildim'));
     await settle(tester);
     // İkinci kartı bilemedin: oturum sonunda yeniden sorulur.
     await tester.tap(find.text('Cevabı göster'));
-    await tester.pump();
+    await settle(tester);
     await tester.tap(find.text('Bilemedim'));
     await settle(tester);
     expect(find.text('robot'), findsWidgets);
     await tester.tap(find.text('Cevabı göster'));
-    await tester.pump();
+    await settle(tester);
     await tester.tap(find.text('Bildim'));
     await settle(tester);
     expect(find.text('Bugünlük bitti!'), findsOneWidget);
@@ -352,6 +353,83 @@ void main() {
     final robot = cards.firstWhere((c) => c.lemma == 'robot');
     expect(robot.lapses, 1);
     expect(robot.interval, 1);
+  });
+
+  testWidgets('kart kaydırılarak cevaplanır, son cevap geri alınır', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      for (final w in ['run', 'robot', 'tree']) {
+        await db.addCard(
+          CardsCompanion.insert(surfaceForm: w, lemma: w, meaning: 'm_$w'),
+        );
+      }
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('nav_1')));
+    await settle(tester);
+    await tester.tap(find.text('Çalış'));
+    await settle(tester);
+    expect(find.text('3 kart kaldı', findRichText: true), findsNothing);
+    final card = find.byType(SwipeCard);
+    // Kısa sürükleme sayılmaz: kart yerine döner.
+    await tester.drag(card, const Offset(40, 0));
+    await settle(tester);
+    expect(find.textContaining('3 kart kaldı'), findsOneWidget);
+    // Cevap görülmeden sağa: bildim.
+    await tester.drag(card, const Offset(300, 0));
+    await settle(tester);
+    expect(find.textContaining('2 kart kaldı'), findsOneWidget);
+    // Yukarı: zorlandım.
+    await tester.drag(find.byType(SwipeCard), const Offset(0, -400));
+    await settle(tester);
+    expect(find.textContaining('1 kart kaldı'), findsOneWidget);
+    var cards = await tester.runAsync(() => db.watchCards().first);
+    final hardOne = cards!.firstWhere(
+      (c) => c.lastReviewedAt != null && c.repetitions == 1 && c.ease < 2.5,
+    );
+    // Geri al: zorlandım cevabı silinir, kart yeniden sorulur.
+    await tester.tap(find.byKey(const ValueKey('study_undo')));
+    await settle(tester);
+    expect(find.textContaining('2 kart kaldı'), findsOneWidget);
+    cards = await tester.runAsync(() => db.watchCards().first);
+    final restored = cards!.firstWhere((c) => c.id == hardOne.id);
+    expect(restored.lastReviewedAt, isNull);
+    expect(restored.repetitions, 0);
+    final reviewedToday = await tester.runAsync(() => db.watchActivity().first);
+    expect(reviewedToday!.values.single.cardsReviewed, 1);
+  });
+
+  testWidgets('uzun, kayan kart da yukarı atılır', (tester) async {
+    await tester.runAsync(() async {
+      for (final w in ['run', 'tree']) {
+        await db.addCard(
+          CardsCompanion.insert(
+            surfaceForm: w,
+            lemma: w,
+            meaning: List.filled(40, 'uzun bir anlam satırı').join('\n'),
+          ),
+        );
+      }
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('nav_1')));
+    await settle(tester);
+    await tester.tap(find.text('Çalış'));
+    await settle(tester);
+    await tester.tap(find.text('Cevabı göster'));
+    await settle(tester);
+    // Önce içerik sonuna kadar kayar, sonra kart kalkar ve atılır.
+    await tester.drag(
+      find.byType(SingleChildScrollView).last,
+      const Offset(0, -3000),
+    );
+    await settle(tester);
+    expect(find.textContaining('1 kart kaldı'), findsOneWidget);
   });
 
   testWidgets('çalışırken karta cihazda çeviri eklenir ve sözlüğe kaydedilir', (
@@ -384,7 +462,7 @@ void main() {
     await tester.tap(find.text('Çalış'));
     await settle(tester);
     await tester.tap(find.text('Cevabı göster'));
-    await tester.pump();
+    await settle(tester);
     await tester.tap(find.byKey(const ValueKey('study_translate')));
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('card_translate_device')));
@@ -462,7 +540,7 @@ void main() {
       findsNothing,
     );
     await tester.tap(find.text('Cevabı göster'));
-    await tester.pump();
+    await settle(tester);
     expect(
       find.text('He was running home.', findRichText: true),
       findsOneWidget,

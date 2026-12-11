@@ -1298,4 +1298,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutSection => 'About';
+
+  @override
+  String get swipeHint => 'Right: knew it · Left: didn\'t · Up: hard';
 }

@@ -367,5 +367,6 @@
   "sortByAuthor": "By author",
   "sortByAdded": "By date added",
   "shelvesSorted": "Shelves sorted",
-  "aboutSection": "About"
+  "aboutSection": "About",
+  "swipeHint": "Right: knew it · Left: didn't · Up: hard"
 }

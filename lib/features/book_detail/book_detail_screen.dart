@@ -7,10 +7,8 @@ import '../../core/db/database.dart';
 import '../../core/languages/languages.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
-import '../../widgets/book_spine.dart';
 import '../book3d/book3d.dart';
 import '../spine/spine_capture.dart';
-import '../../widgets/book_cover.dart';
 import 'toc_list.dart';
 import '../cards/card_list.dart';
 import '../cards/cards_screen.dart';
@@ -164,78 +162,25 @@ class _Header extends StatefulWidget {
 }
 
 class _HeaderState extends State<_Header> {
-  int _coverIndex = 0;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final book = widget.book;
-    Widget cover(String? path) => Center(
-      child: AspectRatio(
-        aspectRatio: 2 / 3,
-        child: Material(
-          elevation: 3,
-          borderRadius: BorderRadius.circular(8),
-          child: BookCover(path: path, title: book.title),
-        ),
-      ),
-    );
-    // Ön kapak, arka kapak ve sırt (yoksa kapak renginden üretilen).
-    final covers = <Widget>[
-      cover(book.coverPath),
-      if (book.backCoverPath != null) cover(book.backCoverPath),
-      Center(
-        child: SizedBox(
-          key: const ValueKey('detail_spine'),
-          height: 260,
-          width: 260 * spineWidthRatio(book.totalPages),
-          child: Material(
-            elevation: 3,
-            borderRadius: BorderRadius.circular(3),
-            clipBehavior: Clip.antiAlias,
-            child: BookSpine(book: book),
-          ),
-        ),
-      ),
-    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
       child: Column(
         children: [
-          SizedBox(
-            height: 260,
-            child: PageView.builder(
-              itemCount: covers.length,
-              onPageChanged: (i) => setState(() => _coverIndex = i),
-              // Kapağa dokununca kitap 3B açılır.
-              itemBuilder: (_, i) => GestureDetector(
-                key: ValueKey('cover_$i'),
-                onTap: () => showBook3D(context, book),
-                child: covers[i],
-              ),
+          // Kendiliğinden dönen 3B kitap: tutup çevrilir, bırakınca biraz
+          // sonra yine döner; dokununca tam ekran açılır.
+          GestureDetector(
+            key: const ValueKey('detail_book3d'),
+            onTap: () => showBook3D(context, book),
+            child: SizedBox(
+              height: 270,
+              child: SpinningBook(book: book, height: 220, autoSpin: true),
             ),
           ),
-          if (covers.length > 1) ...[
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < covers.length; i++)
-                  Container(
-                    width: 8,
-                    height: 8,
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: i == _coverIndex
-                          ? theme.colorScheme.primary
-                          : theme.colorScheme.outlineVariant,
-                    ),
-                  ),
-              ],
-            ),
-          ],
           const SizedBox(height: 16),
           Text(
             book.title,

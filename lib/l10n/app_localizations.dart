@@ -2302,6 +2302,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Hakkında'**
   String get aboutSection;
+
+  /// No description provided for @swipeHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sağa: bildim · Sola: bilemedim · Yukarı: zorlandım'**
+  String get swipeHint;
 }
 
 class _AppLocalizationsDelegate

@@ -1262,4 +1262,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get aboutSection => 'Hakkında';
+
+  @override
+  String get swipeHint => 'Sağa: bildim · Sola: bilemedim · Yukarı: zorlandım';
 }
