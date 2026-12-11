@@ -676,5 +676,8 @@
   "spineStepInfo": "Sırt fotoğrafı, kitaplığın raf görünümünde kitabın raftaki görüntüsü olur. Çekmezsen sırt kapağın renginden üretilir.",
   "takeSpinePhoto": "Sırtı çek",
   "addSpine": "Sırt fotoğrafı ekle",
-  "retakeSpine": "Sırt fotoğrafını yeniden çek"
+  "retakeSpine": "Sırt fotoğrafını yeniden çek",
+  "faceFront": "Ön",
+  "faceBack": "Arka",
+  "view3d": "3B görünüm"
 }

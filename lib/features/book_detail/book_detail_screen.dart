@@ -8,6 +8,7 @@ import '../../core/languages/languages.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/book_spine.dart';
+import '../book3d/book3d.dart';
 import '../spine/spine_capture.dart';
 import '../../widgets/book_cover.dart';
 import 'toc_list.dart';
@@ -207,7 +208,12 @@ class _HeaderState extends State<_Header> {
             child: PageView.builder(
               itemCount: covers.length,
               onPageChanged: (i) => setState(() => _coverIndex = i),
-              itemBuilder: (_, i) => covers[i],
+              // Kapağa dokununca kitap 3B açılır.
+              itemBuilder: (_, i) => GestureDetector(
+                key: ValueKey('cover_$i'),
+                onTap: () => showBook3D(context, book),
+                child: covers[i],
+              ),
             ),
           ),
           if (covers.length > 1) ...[

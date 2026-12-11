@@ -1220,4 +1220,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get retakeSpine => 'Retake spine photo';
+
+  @override
+  String get faceFront => 'Front';
+
+  @override
+  String get faceBack => 'Back';
+
+  @override
+  String get view3d => '3D view';
 }

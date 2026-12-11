@@ -2164,6 +2164,24 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Sırt fotoğrafını yeniden çek'**
   String get retakeSpine;
+
+  /// No description provided for @faceFront.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ön'**
+  String get faceFront;
+
+  /// No description provided for @faceBack.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arka'**
+  String get faceBack;
+
+  /// No description provided for @view3d.
+  ///
+  /// In tr, this message translates to:
+  /// **'3B görünüm'**
+  String get view3d;
 }
 
 class _AppLocalizationsDelegate

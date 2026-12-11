@@ -344,5 +344,8 @@
   "spineStepInfo": "The spine photo is how the book looks on the shelf view. If you skip it, a spine is made from the cover's color.",
   "takeSpinePhoto": "Take spine photo",
   "addSpine": "Add spine photo",
-  "retakeSpine": "Retake spine photo"
+  "retakeSpine": "Retake spine photo",
+  "faceFront": "Front",
+  "faceBack": "Back",
+  "view3d": "3D view"
 }

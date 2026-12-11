@@ -1185,4 +1185,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get retakeSpine => 'Sırt fotoğrafını yeniden çek';
+
+  @override
+  String get faceFront => 'Ön';
+
+  @override
+  String get faceBack => 'Arka';
+
+  @override
+  String get view3d => '3B görünüm';
 }
