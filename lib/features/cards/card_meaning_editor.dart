@@ -159,7 +159,7 @@ class _CardMeaningEditorState extends State<_CardMeaningEditor> {
                 OutlinedButton.icon(
                   key: const ValueKey('card_translate_online'),
                   icon: const Icon(Icons.public),
-                  label: Text(l10n.onlineTranslate),
+                  label: Text(l10n.translateOnline),
                   onPressed: _busy ? null : _online,
                 ),
                 TextButton.icon(

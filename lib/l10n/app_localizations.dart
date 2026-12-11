@@ -449,12 +449,6 @@ abstract class AppLocalizations {
   /// **'Atla'**
   String get skip;
 
-  /// No description provided for @retake.
-  ///
-  /// In tr, this message translates to:
-  /// **'Tekrar çek'**
-  String get retake;
-
   /// No description provided for @continueLabel.
   ///
   /// In tr, this message translates to:
@@ -572,7 +566,7 @@ abstract class AppLocalizations {
   /// No description provided for @highlightsEmptyMessage.
   ///
   /// In tr, this message translates to:
-  /// **'Okurken vurguladığın yerler burada toplanacak. Bir kelimeye uzun basıp renk seçerek vurgulayabilirsin.'**
+  /// **'Okurken vurguladığın yerler burada toplanacak. Bir kelimeye uzun basıp Vurgula\'ya dokunarak vurgulayabilirsin.'**
   String get highlightsEmptyMessage;
 
   /// No description provided for @startReading.
@@ -1214,7 +1208,7 @@ abstract class AppLocalizations {
   /// No description provided for @saveWord.
   ///
   /// In tr, this message translates to:
-  /// **'Kelimeye kaydet'**
+  /// **'Kartlara ekle'**
   String get saveWord;
 
   /// No description provided for @updateSaved.
@@ -1361,12 +1355,6 @@ abstract class AppLocalizations {
   /// **'Eklediğin anlamı düzenle'**
   String get editOwnMeaning;
 
-  /// No description provided for @appleTranslate.
-  ///
-  /// In tr, this message translates to:
-  /// **'Apple Çeviri ile bul'**
-  String get appleTranslate;
-
   /// No description provided for @meaningLabel.
   ///
   /// In tr, this message translates to:
@@ -1394,7 +1382,7 @@ abstract class AppLocalizations {
   /// No description provided for @translationUnavailable.
   ///
   /// In tr, this message translates to:
-  /// **'Apple Çeviri bu cihazda kullanılamıyor (iOS 26 gerekli).'**
+  /// **'Bu cihazda çeviri yapılamadı.'**
   String get translationUnavailable;
 
   /// No description provided for @systemDictionaryHint.
@@ -1601,12 +1589,6 @@ abstract class AppLocalizations {
   /// **'Bu sayfanın görüntüsü yok.'**
   String get imageMissing;
 
-  /// No description provided for @onlineTranslate.
-  ///
-  /// In tr, this message translates to:
-  /// **'İnternetten bul'**
-  String get onlineTranslate;
-
   /// No description provided for @searchingOnline.
   ///
   /// In tr, this message translates to:
@@ -1646,7 +1628,7 @@ abstract class AppLocalizations {
   /// No description provided for @translatedOnDevice.
   ///
   /// In tr, this message translates to:
-  /// **'Apple Çeviri ile cihazda çevrildi'**
+  /// **'Cihazda çevrildi'**
   String get translatedOnDevice;
 
   /// No description provided for @translationNeedsDownloadShort.
@@ -1736,7 +1718,7 @@ abstract class AppLocalizations {
   /// No description provided for @spreadScanSetting.
   ///
   /// In tr, this message translates to:
-  /// **'Açık kitabı iki sayfa birden çek'**
+  /// **'Çift sayfa'**
   String get spreadScanSetting;
 
   /// No description provided for @keepPageImages.
@@ -1748,7 +1730,7 @@ abstract class AppLocalizations {
   /// No description provided for @keepPageImagesHelp.
   ///
   /// In tr, this message translates to:
-  /// **'Kapalıysa metin okununca fotoğraf silinir; yer açar ama görüntüyle karşılaştırma yapılamaz'**
+  /// **'Kapalıysa metin okununca fotoğraf silinir; yer açar ama sayfanın görüntüsüne bakılamaz'**
   String get keepPageImagesHelp;
 
   /// No description provided for @wordCount.
@@ -1808,7 +1790,7 @@ abstract class AppLocalizations {
   /// No description provided for @alsoAddToDictionary.
   ///
   /// In tr, this message translates to:
-  /// **'Seçtiğim çevirileri sözlüğüme de ekle'**
+  /// **'Seçtiğin çevirileri sözlüğe de ekle'**
   String get alsoAddToDictionary;
 
   /// No description provided for @translateCard.
@@ -1816,6 +1798,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Çeviri ekle'**
   String get translateCard;
+
+  /// No description provided for @spreadScanHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Açık kitabın iki sayfası tek çekimde'**
+  String get spreadScanHelp;
 }
 
 class _AppLocalizationsDelegate

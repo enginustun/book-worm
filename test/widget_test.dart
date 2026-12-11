@@ -237,7 +237,7 @@ void main() {
     await settle(tester);
     await tester.tap(find.widgetWithText(ActionChip, 'koşmak'));
     await tester.pump();
-    expect(find.text('Seçtiğim çevirileri sözlüğüme de ekle'), findsOneWidget);
+    expect(find.text('Seçtiğin çevirileri sözlüğe de ekle'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('card_meaning_save')));
     await settle(tester);
     expect(find.text('koşmak; to move quickly on foot'), findsOneWidget);

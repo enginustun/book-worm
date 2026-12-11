@@ -115,6 +115,7 @@ class SettingsScreen extends ConsumerWidget {
           SwitchListTile(
             secondary: const Icon(Icons.auto_stories_outlined),
             title: Text(l10n.spreadScanSetting),
+            subtitle: Text(l10n.spreadScanHelp),
             value: settings.spreadScan,
             onChanged: controller.setSpreadScan,
           ),

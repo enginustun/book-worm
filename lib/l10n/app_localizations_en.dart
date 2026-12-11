@@ -224,9 +224,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get skip => 'Skip';
 
   @override
-  String get retake => 'Retake';
-
-  @override
   String get continueLabel => 'Continue';
 
   @override
@@ -289,7 +286,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get highlightsEmptyMessage =>
-      'Your highlights will gather here. Long-press a word and pick a color to highlight.';
+      'Your highlights will gather here. Long-press a word and tap Highlight.';
 
   @override
   String get startReading => 'Start reading';
@@ -647,7 +644,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get removeSaved => 'Remove';
 
   @override
-  String get saveWord => 'Save to word';
+  String get saveWord => 'Add to cards';
 
   @override
   String get updateSaved => 'Update';
@@ -738,9 +735,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get editOwnMeaning => 'Edit your meaning';
 
   @override
-  String get appleTranslate => 'Find with Apple Translate';
-
-  @override
   String get meaningLabel => 'Meaning';
 
   @override
@@ -756,7 +750,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get translationUnavailable =>
-      'Apple Translate is not available on this device (needs iOS 26).';
+      'Translation isn\'t available on this device.';
 
   @override
   String get systemDictionaryHint =>
@@ -879,9 +873,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imageMissing => 'This page has no image.';
 
   @override
-  String get onlineTranslate => 'Find online';
-
-  @override
   String get searchingOnline => 'Searching online…';
 
   @override
@@ -901,7 +892,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get translatedOnline => 'Translated online';
 
   @override
-  String get translatedOnDevice => 'Translated on device with Apple Translate';
+  String get translatedOnDevice => 'Translated on device';
 
   @override
   String get translationNeedsDownloadShort =>
@@ -950,14 +941,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get steadinessCareful => 'Careful (waits until the page is still)';
 
   @override
-  String get spreadScanSetting => 'Capture two pages of an open book';
+  String get spreadScanSetting => 'Two pages';
 
   @override
   String get keepPageImages => 'Keep page photos';
 
   @override
   String get keepPageImagesHelp =>
-      'When off, photos are deleted once the text is read; saves space but you can\'t compare with the image';
+      'When off, photos are deleted once the text is read; saves space but you can\'t view the page image';
 
   @override
   String wordCount(int count) {
@@ -1006,8 +997,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alsoAddToDictionary =>
-      'Also add the chosen translations to my dictionary';
+      'Also add the chosen translations to the dictionary';
 
   @override
   String get translateCard => 'Add translation';
+
+  @override
+  String get spreadScanHelp => 'Both pages of an open book in one capture';
 }

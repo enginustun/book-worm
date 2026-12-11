@@ -305,7 +305,7 @@ class _Finished extends StatelessWidget {
             const SizedBox(height: 24),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.done),
+              child: Text(l10n.ok),
             ),
           ],
         ),

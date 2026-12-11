@@ -74,7 +74,7 @@ void main() {
     expect(find.text('deneme'), findsOneWidget);
     await tester.tap(find.text('uydurma'));
     await tester.pump();
-    await tester.tap(find.text('Kelimeye kaydet'));
+    await tester.tap(find.text('Kartlara ekle'));
     await settle(tester);
     final cards = await tester.runAsync(() => db.watchCards().first);
     expect(cards!.single.lemma, 'zorblat');

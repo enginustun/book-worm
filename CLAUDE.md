@@ -32,7 +32,7 @@ Plan: https://claude.ai/artifact/KecBeF3JeB1ehTLk16PGq8 (ekranlar, veri modeli, 
 - Vurgu tek renk (yeşil). Kaydedilen kelimenin altı öğrenme durumuna göre renkli: yeni kırmızı, öğreniyor sarı, öğrendim mavi (`statusColor`).
 - Okuma ekranında seçim: `page_text_view.dart` içindeki `_ClampingSelectionDelegate`, tutamaç metnin dışına çıkınca seçimin paragraf başına atlamasını önler.
 - Kart tekrarı: SM-2 (`lib/core/srs/sm2.dart`), kartta ease / interval / repetitions / lapses / dueAt. Çalışma ekranı `/study` (`features/cards/study_screen.dart`).
-- Kelimeye kaydetme = öğrenme kartı (`cards` tablosu, satır sınıfı `VocabCard`). Kaydedilen kelimenin aynı kökten bütün biçimleri okuma ekranında altı noktalı çizgiyle gösterilir.
+- "Kartlara ekle" = öğrenme kartı (`cards` tablosu, satır sınıfı `VocabCard`). Kaydedilen kelimenin aynı kökten bütün biçimleri okuma ekranında altı noktalı çizgiyle gösterilir.
 - Hatırlatma: `ios/Runner/ReminderPlugin.swift` (kanal `bookworm/reminder`, UNUserNotificationCenter). `lib/core/reminder/reminder.dart` önümüzdeki 7 günün bildirimlerini o günün kart sayısıyla kurar; uygulama arka plana geçince ve ayar değişince yenilenir.
 - Yedek ve dışa aktarma: `lib/core/backup` (zip: `bookworm.sqlite` VACUUM INTO kopyası + `books/` + `lingoworm_backup.json`). Geri yükleme `restore_pending/` klasörüne açılır, `main()` veritabanını açmadan önce uygular. Paylaşım menüsü ve dosya seçici `ios/Runner/FilesPlugin.swift` (kanal `bookworm/files`).
 - Kitapta arama: `features/reader/book_search.dart` (sayfa metninde doğrudan arama; FTS5 gerekmedi). Bulunan yer okuma ekranında turuncu işaretlenir.

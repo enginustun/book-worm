@@ -219,9 +219,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get skip => 'Atla';
 
   @override
-  String get retake => 'Tekrar çek';
-
-  @override
   String get continueLabel => 'Devam';
 
   @override
@@ -284,7 +281,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get highlightsEmptyMessage =>
-      'Okurken vurguladığın yerler burada toplanacak. Bir kelimeye uzun basıp renk seçerek vurgulayabilirsin.';
+      'Okurken vurguladığın yerler burada toplanacak. Bir kelimeye uzun basıp Vurgula\'ya dokunarak vurgulayabilirsin.';
 
   @override
   String get startReading => 'Okumaya başla';
@@ -636,7 +633,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get removeSaved => 'Kaydı kaldır';
 
   @override
-  String get saveWord => 'Kelimeye kaydet';
+  String get saveWord => 'Kartlara ekle';
 
   @override
   String get updateSaved => 'Kaydı güncelle';
@@ -727,9 +724,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get editOwnMeaning => 'Eklediğin anlamı düzenle';
 
   @override
-  String get appleTranslate => 'Apple Çeviri ile bul';
-
-  @override
   String get meaningLabel => 'Anlam';
 
   @override
@@ -744,8 +738,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Çeviri için dil paketi indirilmeli (Ayarlar › Uygulamalar › Çeviri › İndirilen Diller).';
 
   @override
-  String get translationUnavailable =>
-      'Apple Çeviri bu cihazda kullanılamıyor (iOS 26 gerekli).';
+  String get translationUnavailable => 'Bu cihazda çeviri yapılamadı.';
 
   @override
   String get systemDictionaryHint =>
@@ -868,9 +861,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get imageMissing => 'Bu sayfanın görüntüsü yok.';
 
   @override
-  String get onlineTranslate => 'İnternetten bul';
-
-  @override
   String get searchingOnline => 'İnternette aranıyor…';
 
   @override
@@ -890,7 +880,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get translatedOnline => 'İnternetten çevrildi';
 
   @override
-  String get translatedOnDevice => 'Apple Çeviri ile cihazda çevrildi';
+  String get translatedOnDevice => 'Cihazda çevrildi';
 
   @override
   String get translationNeedsDownloadShort =>
@@ -939,14 +929,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get steadinessCareful => 'Dikkatli (sayfa tam durunca)';
 
   @override
-  String get spreadScanSetting => 'Açık kitabı iki sayfa birden çek';
+  String get spreadScanSetting => 'Çift sayfa';
 
   @override
   String get keepPageImages => 'Sayfa fotoğraflarını sakla';
 
   @override
   String get keepPageImagesHelp =>
-      'Kapalıysa metin okununca fotoğraf silinir; yer açar ama görüntüyle karşılaştırma yapılamaz';
+      'Kapalıysa metin okununca fotoğraf silinir; yer açar ama sayfanın görüntüsüne bakılamaz';
 
   @override
   String wordCount(int count) {
@@ -981,8 +971,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get translateOnDevice => 'Cihazda çevir';
 
   @override
-  String get alsoAddToDictionary => 'Seçtiğim çevirileri sözlüğüme de ekle';
+  String get alsoAddToDictionary => 'Seçtiğin çevirileri sözlüğe de ekle';
 
   @override
   String get translateCard => 'Çeviri ekle';
+
+  @override
+  String get spreadScanHelp => 'Açık kitabın iki sayfası tek çekimde';
 }

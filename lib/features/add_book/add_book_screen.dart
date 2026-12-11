@@ -243,7 +243,7 @@ class _CoverReview extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: onRetake,
                     icon: const Icon(Icons.refresh),
-                    label: Text(l10n.retake),
+                    label: Text(l10n.retakePage),
                   ),
                 ),
                 const SizedBox(width: 12),

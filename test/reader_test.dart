@@ -353,10 +353,10 @@ void main() {
       await settle(tester);
       await tester.tap(find.text('Sözlük'));
       await settle(tester);
-      expect(find.text('Kelimeye kaydet'), findsOneWidget);
+      expect(find.text('Kartlara ekle'), findsOneWidget);
       // Pencere açıkken menü pencerenin üstünde görünmez.
       expect(find.byKey(const ValueKey('hl_add')), findsNothing);
-      Navigator.of(tester.element(find.text('Kelimeye kaydet'))).pop();
+      Navigator.of(tester.element(find.text('Kartlara ekle'))).pop();
       await settle(tester);
       // Seçim duruyor: Vurgula hâlâ çalışır.
       await tester.tap(find.byKey(const ValueKey('hl_add')));
@@ -383,11 +383,11 @@ void main() {
         );
         await tester.tapAt(tester.getTopLeft(first) + const Offset(30, 10));
         await settle(tester);
-        expect(find.text('Kelimeye kaydet'), findsOneWidget);
+        expect(find.text('Kartlara ekle'), findsOneWidget);
         expect(find.text('paragraf, bölüntü, bölümce'), findsOneWidget);
         await tester.tap(find.text('paragraf, bölüntü, bölümce'));
         await tester.pump();
-        await tester.tap(find.text('Kelimeye kaydet'));
+        await tester.tap(find.text('Kartlara ekle'));
         await settle(tester);
         final cards = await tester.runAsync(() => db.watchCards().first);
         expect(cards!.single.lemma, 'paragraph');

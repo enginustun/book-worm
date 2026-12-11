@@ -328,13 +328,13 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
             if (userWord == null && _supported)
               TextButton.icon(
                 icon: const Icon(Icons.translate),
-                label: Text(l10n.appleTranslate),
+                label: Text(l10n.translateOnDevice),
                 onPressed: () => _translateAndAdd(result.lemma),
               ),
             if (userWord == null)
               TextButton.icon(
                 icon: const Icon(Icons.public),
-                label: Text(l10n.onlineTranslate),
+                label: Text(l10n.translateOnline),
                 onPressed: () => _onlineAndAdd(result.lemma),
               ),
           ],
@@ -464,7 +464,7 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
                         alignment: Alignment.centerRight,
                         child: card == null
                             ? FilledButton.icon(
-                                icon: const Icon(Icons.bookmark_add_outlined),
+                                icon: const Icon(Icons.library_add_outlined),
                                 label: Text(
                                   l10n.saveWord,
                                   overflow: TextOverflow.ellipsis,
@@ -673,13 +673,13 @@ class _NotFound extends StatelessWidget {
         if (!unsupported) ...[
           FilledButton.tonalIcon(
             icon: const Icon(Icons.translate),
-            label: Text(l10n.appleTranslate),
+            label: Text(l10n.translateOnDevice),
             onPressed: onTranslate,
           ),
           const SizedBox(height: 8),
           FilledButton.tonalIcon(
             icon: const Icon(Icons.public),
-            label: Text(l10n.onlineTranslate),
+            label: Text(l10n.translateOnline),
             onPressed: onOnline,
           ),
           const SizedBox(height: 8),
