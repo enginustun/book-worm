@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/stats/streak.dart';
+import '../../core/theme/app_mood.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/goal_ring.dart';
 
@@ -112,10 +113,10 @@ class _WeeklySummary extends ConsumerWidget {
                     children: [
                       // Hedefin tuttuğu gün işaretli.
                       if (goal > 0 && v(d) >= goal)
-                        const Icon(
+                        Icon(
                           Icons.check_circle,
                           size: 14,
-                          color: Color(0xFF2E7D32),
+                          color: successColor(context),
                         ),
                       if (v(d) > 0)
                         Text('${v(d)}', style: theme.textTheme.labelSmall),

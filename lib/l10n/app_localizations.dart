@@ -2398,6 +2398,24 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Günlük hedefe ulaştın!'**
   String get goalReached;
+
+  /// Okuma sayfası rengi raf temasına uyar
+  ///
+  /// In tr, this message translates to:
+  /// **'Rafa uy'**
+  String get themeAuto;
+
+  /// Ayarlar: raf teması uygulamanın genel temasını belirler
+  ///
+  /// In tr, this message translates to:
+  /// **'Tema'**
+  String get appTheme;
+
+  /// No description provided for @appThemeHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Raf teması bütün uygulamanın renklerini belirler'**
+  String get appThemeHint;
 }
 
 class _AppLocalizationsDelegate

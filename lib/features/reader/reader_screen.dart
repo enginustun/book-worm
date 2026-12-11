@@ -356,7 +356,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(settingsProvider);
-    final colors = ReaderColors.of(settings.readerTheme);
+    final colors = ReaderColors.of(settings.readerTheme, settings.shelfTheme);
     final book = ref.watch(bookProvider(widget.bookId)).value;
     final pagesAsync = ref.watch(pagesProvider(widget.bookId));
     final pages = pagesAsync.value;

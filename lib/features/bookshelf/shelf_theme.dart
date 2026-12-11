@@ -59,55 +59,29 @@ ShelfStyle shelfStyle(ShelfTheme t) => switch (t) {
 /// ve alt menü ahşap rengindedir ([ShelfWood]), seçili öğe ve düğmeler
 /// tahtanın açık ya da koyu tonunda.
 ThemeData shelfUiTheme(ThemeData base, ShelfTheme t) {
+  // [base] zaten rafın ruh hali teması (bkz. moodTheme); burada yalnız alt
+  // menü ve düğmeler ahşaba boyanır. Üst çubuk diğer görünümlerdeki gibi
+  // zemin renginde kalır.
   final style = shelfStyle(t);
   final wood = style.plank[1];
   final darkWood = wood.computeLuminance() < 0.35;
-  final darkWall = style.wall.first.computeLuminance() < 0.35;
   final fg = darkWood ? const Color(0xFFF7EEE6) : const Color(0xFF2B1D12);
   // Seçili öğe ve düğme zemini: koyu ahşapta açık ton, açıkta koyu ton.
   final pill = darkWood ? style.plank[0] : style.plank[2];
   final pillFg = pill.computeLuminance() < 0.4
       ? const Color(0xFFFFF8F2)
       : const Color(0xFF2B1D12);
-  final scheme =
-      ColorScheme.fromSeed(
-        seedColor: wood,
-        brightness: darkWall ? Brightness.dark : Brightness.light,
-      ).copyWith(
-        surfaceContainer: wood,
-        onSurfaceVariant: fg.withValues(alpha: 0.85),
-        secondaryContainer: pill,
-        onSecondaryContainer: pillFg,
-        primaryContainer: pill,
-        onPrimaryContainer: pillFg,
-      );
-  // Tema baştan kurulur: yalnız renk şeması değişirse yazılar ve diğer
-  // türetilen renkler eski (açık) temada kalır, koyu zeminde okunmaz.
-  final theme = ThemeData(
-    colorScheme: scheme,
-    typography: base.typography,
-    platform: base.platform,
-    visualDensity: base.visualDensity,
-    appBarTheme: AppBarTheme(
-      backgroundColor: wood,
-      foregroundColor: fg,
-      surfaceTintColor: Colors.transparent,
-      scrolledUnderElevation: 0,
-      iconTheme: IconThemeData(color: fg),
-      actionsIconTheme: IconThemeData(color: fg),
-      titleTextStyle: base.textTheme.titleLarge?.copyWith(color: fg),
+  return base.copyWith(
+    colorScheme: base.colorScheme.copyWith(
+      surfaceContainer: wood,
+      onSurfaceVariant: fg.withValues(alpha: 0.85),
+      secondaryContainer: pill,
+      onSecondaryContainer: pillFg,
     ),
-    floatingActionButtonTheme: FloatingActionButtonThemeData(
+    floatingActionButtonTheme: base.floatingActionButtonTheme.copyWith(
       backgroundColor: pill,
       foregroundColor: pillFg,
     ),
-    popupMenuTheme: PopupMenuThemeData(color: scheme.surfaceContainerHigh),
-  );
-  // Uygulamanın teması gibi yerelleştirilir (yazı boyları birleştirilir);
-  // yoksa iki tema arasındaki geçiş yazı stillerini karıştıramaz.
-  return ThemeData.localize(
-    theme,
-    base.typography.geometryThemeFor(ScriptCategory.englishLike),
   );
 }
 

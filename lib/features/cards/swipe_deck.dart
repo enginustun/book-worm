@@ -243,7 +243,8 @@ class SwipeCardState extends State<SwipeCard>
             decoration: BoxDecoration(
               border: Border.all(color: color, width: 4),
               borderRadius: BorderRadius.circular(10),
-              color: Colors.white.withValues(alpha: 0.85),
+              color: Theme.of(context).colorScheme.surface
+                  .withValues(alpha: 0.85),
             ),
             child: Text(
               widget.labelFor(dir).toUpperCase(),

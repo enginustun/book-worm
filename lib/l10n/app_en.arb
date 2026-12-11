@@ -383,5 +383,8 @@
   "goalDoneToday": "Today's goal done",
   "goalCardsLeft": "{count} cards to today's goal",
   "goalDays": "Goal days",
-  "goalReached": "Daily goal reached!"
+  "goalReached": "Daily goal reached!",
+  "themeAuto": "Match shelf",
+  "appTheme": "Theme",
+  "appThemeHint": "The shelf theme sets the colours of the whole app"
 }

@@ -15,6 +15,7 @@ import '../../core/reminder/reminder.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/srs/card_type.dart';
 import '../../l10n/app_localizations.dart';
+import '../bookshelf/shelf_theme.dart';
 import '../reader/reader_sheets.dart';
 import 'voice_picker.dart';
 
@@ -79,6 +80,21 @@ class SettingsScreen extends ConsumerWidget {
               selected: settings.targetLanguage,
               onSelected: controller.setTargetLanguage,
             ),
+          ),
+          const Divider(),
+          // Raf teması bütün uygulamanın ruh halini belirler.
+          ListTile(
+            key: const ValueKey('app_theme_setting'),
+            leading: const Icon(Icons.palette_outlined),
+            title: Text(l10n.appTheme),
+            subtitle: Text(
+              '${shelfThemeLabel(l10n, settings.shelfTheme)} · '
+              '${l10n.appThemeHint}',
+            ),
+            onTap: () async {
+              final t = await pickShelfTheme(context, settings.shelfTheme);
+              if (t != null) await controller.setShelfTheme(t);
+            },
           ),
           const Divider(),
           _SectionTitle(l10n.readingSection),

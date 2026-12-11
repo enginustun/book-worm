@@ -36,12 +36,7 @@ class LibraryScreen extends ConsumerWidget {
         builder: (context) => Scaffold(
           appBar: AppBar(
             title: Text(l10n.navLibrary),
-            flexibleSpace: onShelf
-                ? ShelfWood(
-                    key: const ValueKey('shelf_app_bar'),
-                    style: shelfStyle(shelfTheme),
-                  )
-                : null,
+
             actions: [
               const StreakButton(),
               if (hasBooks)

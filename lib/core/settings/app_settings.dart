@@ -1,3 +1,5 @@
+import 'dart:ui' show Brightness, PlatformDispatcher;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../srs/card_type.dart';
@@ -13,7 +15,8 @@ enum ShelfTheme { walnut, oak, white, dark }
 /// Okuma modu: sayfa sayfa (yatay) ya da bütün kitap tek akışta (dikey).
 enum ReaderMode { paged, scroll }
 
-enum ReaderTheme { light, sepia, dark }
+/// Okuma sayfasının rengi; [auto] raf temasına uyar.
+enum ReaderTheme { auto, light, sepia, dark }
 
 /// Otomatik çekimin ne kadar beklediği: hızlı daha çabuk çeker, dikkatli
 /// sayfanın tam durmasını bekler (bulanık çekimleri azaltır).
@@ -51,7 +54,7 @@ class AppSettings {
     this.spreadScan = false,
     this.autoScan = true,
     this.readerMode = ReaderMode.scroll,
-    this.readerTheme = ReaderTheme.light,
+    this.readerTheme = ReaderTheme.auto,
     this.readerFont = ReaderFont.serif,
     this.readerFontSize = 19,
     this.readerLineHeight = 1.5,
@@ -126,16 +129,17 @@ class AppSettings {
     readerLevel: int.tryParse(m['reader_level'] ?? '') ?? 0,
     shelfTheme: ShelfTheme.values.firstWhere(
       (t) => t.name == m['shelf_theme'],
-      orElse: () => ShelfTheme.walnut,
+      // İlk açılışta telefon karanlık moddaysa koyu raf (ceviz), değilse
+      // açık raf (açık meşe); sonra kullanıcının seçimi geçerli.
+      orElse: () =>
+          PlatformDispatcher.instance.platformBrightness == Brightness.dark
+          ? ShelfTheme.walnut
+          : ShelfTheme.oak,
     ),
     spreadScan: m['spread_scan'] == 'true',
     autoScan: m['auto_scan'] != 'false',
     readerMode: _enum(ReaderMode.values, m['reader_mode'], ReaderMode.scroll),
-    readerTheme: _enum(
-      ReaderTheme.values,
-      m['reader_theme'],
-      ReaderTheme.light,
-    ),
+    readerTheme: _enum(ReaderTheme.values, m['reader_theme'], ReaderTheme.auto),
     readerFont: _enum(ReaderFont.values, m['reader_font'], ReaderFont.serif),
     readerFontSize: double.tryParse(m['reader_font_size'] ?? '') ?? 19,
     readerLineHeight: double.tryParse(m['reader_line_height'] ?? '') ?? 1.5,

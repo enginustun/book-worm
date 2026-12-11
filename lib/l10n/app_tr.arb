@@ -747,5 +747,14 @@
         "type": "int"
       }
     }
-  }
+  },
+  "themeAuto": "Rafa uy",
+  "@themeAuto": {
+    "description": "Okuma sayfası rengi raf temasına uyar"
+  },
+  "appTheme": "Tema",
+  "@appTheme": {
+    "description": "Ayarlar: raf teması uygulamanın genel temasını belirler"
+  },
+  "appThemeHint": "Raf teması bütün uygulamanın renklerini belirler"
 }

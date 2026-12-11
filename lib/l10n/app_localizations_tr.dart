@@ -1315,4 +1315,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get goalReached => 'Günlük hedefe ulaştın!';
+
+  @override
+  String get themeAuto => 'Rafa uy';
+
+  @override
+  String get appTheme => 'Tema';
+
+  @override
+  String get appThemeHint => 'Raf teması bütün uygulamanın renklerini belirler';
 }

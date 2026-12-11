@@ -1351,4 +1351,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get goalReached => 'Daily goal reached!';
+
+  @override
+  String get themeAuto => 'Match shelf';
+
+  @override
+  String get appTheme => 'Theme';
+
+  @override
+  String get appThemeHint =>
+      'The shelf theme sets the colours of the whole app';
 }

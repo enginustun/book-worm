@@ -11,6 +11,7 @@ import '../../core/languages/languages.dart';
 import '../../core/providers.dart';
 import '../../core/srs/sm2.dart';
 import '../pronunciation/pronunciation_sheet.dart';
+import '../../core/theme/app_mood.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/srs/card_type.dart';
@@ -656,7 +657,7 @@ class ComboBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final big = isComboMilestone(combo);
-    const color = Color(0xFFF57C00);
+    final color = accentOrange(context);
     return TweenAnimationBuilder<double>(
       key: ValueKey(combo),
       tween: Tween(begin: big ? 1.6 : 1.25, end: 1),
@@ -674,10 +675,10 @@ class ComboBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.local_fire_department, size: 16, color: color),
+            Icon(Icons.local_fire_department, size: 16, color: color),
             Text(
               '×$combo',
-              style: const TextStyle(color: color, fontWeight: FontWeight.w700),
+              style: TextStyle(color: color, fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -792,9 +793,9 @@ class _Finished extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.local_fire_department,
-                          color: Color(0xFFF57C00),
+                          color: accentOrange(context),
                         ),
                         const SizedBox(width: 4),
                         Text(l10n.bestCombo(s.bestCombo)),
@@ -823,10 +824,10 @@ class _Finished extends StatelessWidget {
                         size: 40,
                         stroke: 4,
                         child: today >= goal
-                            ? const Icon(
+                            ? Icon(
                                 Icons.check,
                                 size: 20,
-                                color: Color(0xFF2E7D32),
+                                color: successColor(context),
                               )
                             : Text(
                                 '$today',

@@ -203,7 +203,10 @@ class _StatusDot extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final color = statusColor(status);
+    final color = statusColor(
+      status,
+      dark: Theme.of(context).brightness == Brightness.dark,
+    );
     return Tooltip(
       message: statusLabel(l10n, status),
       child: Icon(Icons.circle, size: 12, color: color),

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../core/theme/app_mood.dart';
+
 /// Günlük hedef halkası: [progress] 0..1 doldukça halka dolar (1'den büyük
 /// değer tam halka). Dolunca [doneColor] olur. Ortasında [child].
 class GoalRing extends StatelessWidget {
@@ -11,7 +13,7 @@ class GoalRing extends StatelessWidget {
     this.size = 28,
     this.stroke = 3,
     this.color,
-    this.doneColor = const Color(0xFF2E7D32),
+    this.doneColor,
     this.child,
   });
 
@@ -19,7 +21,9 @@ class GoalRing extends StatelessWidget {
   final double size;
   final double stroke;
   final Color? color;
-  final Color doneColor;
+
+  /// Yoksa temaya uygun yeşil.
+  final Color? doneColor;
   final Widget? child;
 
   @override
@@ -36,7 +40,9 @@ class GoalRing extends StatelessWidget {
           value: value,
           stroke: stroke,
           track: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
-          color: done ? doneColor : (color ?? theme.colorScheme.primary),
+          color: done
+              ? (doneColor ?? successColor(context))
+              : (color ?? theme.colorScheme.primary),
         ),
         child: child,
       ),

@@ -142,7 +142,11 @@ void main() {
           ),
           appFilesProvider.overrideWithValue(AppFiles.at('/tmp')),
           initialSettingsProvider.overrideWithValue(
-            AppSettings(uiLanguage: 'tr', readerMode: mode),
+            AppSettings(
+              uiLanguage: 'tr',
+              readerMode: mode,
+              readerTheme: ReaderTheme.light,
+            ),
           ),
         ],
       );

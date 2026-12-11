@@ -195,7 +195,12 @@ Future<void> showAppearanceSheet(BuildContext context) =>
                 children: [
                   label(l10n.appearance),
                   SegmentedButton<ReaderTheme>(
+                    showSelectedIcon: false,
                     segments: [
+                      ButtonSegment(
+                        value: ReaderTheme.auto,
+                        label: Text(l10n.themeAuto),
+                      ),
                       ButtonSegment(
                         value: ReaderTheme.light,
                         label: Text(l10n.themeLight),
