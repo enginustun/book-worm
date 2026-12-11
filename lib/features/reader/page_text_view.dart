@@ -43,6 +43,7 @@ class PageTextView extends StatefulWidget {
     this.onSelectionActive,
     this.clearSelection,
     this.onLookUpSelection,
+    this.onReadFrom,
     this.headingLength = 0,
     this.searchTerm,
     this.spokenRange,
@@ -72,6 +73,9 @@ class PageTextView extends StatefulWidget {
 
   /// Seçimi sözlükte arar; pencere kapanınca seçim ve menü geri gelir.
   final Future<void> Function(String text, int offset)? onLookUpSelection;
+
+  /// Seçimin başından sesli okumaya başlar.
+  final ValueChanged<int>? onReadFrom;
 
   /// Değişince seçim kaldırılır (sayfanın boş yerine dokunulunca).
   final Listenable? clearSelection;
@@ -108,6 +112,10 @@ class _PageTextViewState extends State<PageTextView> {
   @override
   void didUpdateWidget(PageTextView old) {
     super.didUpdateWidget(old);
+    final spoken = widget.spokenRange;
+    if (spoken != null && spoken != old.spokenRange) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _revealSpoken());
+    }
     if (old.clearSelection != widget.clearSelection) {
       old.clearSelection?.removeListener(_clearSelection);
       widget.clearSelection?.addListener(_clearSelection);
@@ -137,6 +145,56 @@ class _PageTextViewState extends State<PageTextView> {
   }
 
   String get _text => pageString(widget.paragraphs);
+
+  /// Okunan kelime ekranın altından taşınca (ya da üstte kalınca) ekranın
+  /// üst kısmına kaydırılır.
+  void _revealSpoken() {
+    final spoken = widget.spokenRange;
+    final paragraph = _paragraph();
+    if (!mounted || spoken == null || paragraph == null) return;
+    final scrollable = Scrollable.maybeOf(context, axis: Axis.vertical);
+    final viewport = scrollable?.context.findRenderObject() as RenderBox?;
+    if (scrollable == null || viewport == null || !viewport.hasSize) return;
+    final boxes = paragraph.getBoxesForSelection(
+      TextSelection(baseOffset: spoken.$1, extentOffset: spoken.$2),
+    );
+    if (boxes.isEmpty) return;
+    final word = MatrixUtils.transformRect(
+      paragraph.getTransformTo(viewport),
+      boxes.first.toRect(),
+    );
+    final height = viewport.size.height;
+    final padding = MediaQuery.paddingOf(context);
+    // Altta sesli okuma düğmeleri var; o bölgeye giren kelime de taşmış
+    // sayılır.
+    final bottomLimit = height - padding.bottom - 110;
+    final topLimit = padding.top + 8;
+    if (word.top >= topLimit && word.bottom <= bottomLimit) return;
+    final position = scrollable.position;
+    final target = (position.pixels + word.top - padding.top - 48).clamp(
+      position.minScrollExtent,
+      position.maxScrollExtent,
+    );
+    position.animateTo(
+      target,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
+    );
+  }
+
+  void _readFromSelection(SelectableRegionState region) {
+    final selected = _selected;
+    region.hideToolbar();
+    region.clearSelection();
+    final text = _text;
+    final at = text.indexOf(selected.trim());
+    var start = at < 0 ? 0 : at;
+    // Kelimenin ortasından başlamasın.
+    while (start > 0 && wordPattern.hasMatch(text[start - 1])) {
+      start--;
+    }
+    widget.onReadFrom?.call(start);
+  }
 
   void _request(SelectableRegionState region) {
     final content = _selected.trim();
@@ -409,6 +467,14 @@ class _PageTextViewState extends State<PageTextView> {
                       onPressed: () => _lookUp(region),
                       child: Text(l10n.lookUp),
                     ),
+                    if (widget.onReadFrom != null)
+                      IconButton(
+                        key: const ValueKey('read_from_here'),
+                        tooltip: l10n.readFromHere,
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.play_arrow),
+                        onPressed: () => _readFromSelection(region),
+                      ),
                     TextButton(
                       onPressed: () {
                         Clipboard.setData(ClipboardData(text: _selected));
@@ -449,12 +515,12 @@ class _PageTextViewState extends State<PageTextView> {
   }
 }
 
-/// Seçim tutamacı metnin soluna (ya da sağına) taşınınca Flutter seçimi
-/// paragrafın en başına (sonuna) atlatır. Noktayı metin kutusunun içine
-/// çekerek seçimin o satırın başında (sonunda) kalmasını sağlar.
 /// Sesli okumada okunan kelimenin rengi.
 const spokenWordColor = Color(0xFF42A5F5);
 
+/// Seçim tutamacı metnin soluna (ya da sağına) taşınınca Flutter seçimi
+/// paragrafın en başına (sonuna) atlatır. Noktayı metin kutusunun içine
+/// çekerek seçimin o satırın başında (sonunda) kalmasını sağlar.
 class _ClampingSelectionDelegate extends StaticSelectionContainerDelegate {
   _ClampingSelectionDelegate(this.bounds);
 

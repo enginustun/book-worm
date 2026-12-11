@@ -2038,6 +2038,12 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'%{percent}'**
   String percentShort(int percent);
+
+  /// No description provided for @readFromHere.
+  ///
+  /// In tr, this message translates to:
+  /// **'Buradan oku'**
+  String get readFromHere;
 }
 
 class _AppLocalizationsDelegate

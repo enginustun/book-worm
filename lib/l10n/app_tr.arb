@@ -641,5 +641,6 @@
         "type": "int"
       }
     }
-  }
+  },
+  "readFromHere": "Buradan oku"
 }

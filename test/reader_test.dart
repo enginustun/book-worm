@@ -396,6 +396,31 @@ void main() {
         await settle(tester);
         expect(calls.last.method, 'stopReading');
         expect(find.byKey(const ValueKey('read_stop')), findsNothing);
+        // Kalınan yer tutulur: aynı sayfada oynatınca o kelimeden sürer.
+        await tester.tapAt(const Offset(200, 400));
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('read_aloud')));
+        await settle(tester);
+        final third = calls.lastWhere((c) => c.method == 'readAloud');
+        expect(third.arguments['text'], 'Paragraph of page 2.');
+        await native('onReadRange', {
+          'id': third.arguments['id'] as int,
+          'start': 13,
+          'end': 17,
+        });
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('read_stop')));
+        await settle(tester);
+        await tester.tapAt(const Offset(200, 400));
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('read_aloud')));
+        await settle(tester);
+        expect(
+          calls.lastWhere((c) => c.method == 'readAloud').arguments['text'],
+          'page 2.',
+        );
+        await tester.tap(find.byKey(const ValueKey('read_stop')));
+        await settle(tester);
         await tester.pump(const Duration(seconds: 2));
       },
     );

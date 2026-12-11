@@ -323,5 +323,6 @@
   "noVoices": "No voices found for this language.",
   "readAloud": "Read aloud",
   "stopReading": "Stop reading",
-  "percentShort": "{percent}%"
+  "percentShort": "{percent}%",
+  "readFromHere": "Read from here"
 }

@@ -1148,4 +1148,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String percentShort(int percent) {
     return '$percent%';
   }
+
+  @override
+  String get readFromHere => 'Read from here';
 }

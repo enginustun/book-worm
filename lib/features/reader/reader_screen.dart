@@ -133,10 +133,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         _readPaused = false;
       });
     }
-    if (_current.value != i) {
+    // Kaydırmalı modda sayfa başına atlanmaz; okunan kelime görünür
+    // tutulur.
+    if (_paged && _current.value != i) {
       _autoTurnAt = DateTime.now();
       goTo(i);
     }
+    _saveReadPosition();
     final text = pageString(_readerPages[i].paragraphs);
     Speech.readAloud(
       text.substring(_readOffset.clamp(0, text.length)),
@@ -145,7 +148,35 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     ).catchError((_) => _stopReading());
   }
 
+  String get _readPosKey => 'read_aloud_pos_${widget.bookId}';
+
+  /// Sesli okumanın kaldığı yer: sayfa kimliği ve sayfadaki kelime.
+  void _saveReadPosition() {
+    if (_readPage < 0 || _readPage >= _readerPages.length) return;
+    final offset = _spoken.value?.$1 == _readPage
+        ? _spoken.value!.$2
+        : _readOffset;
+    _db
+        .writeSetting(_readPosKey, '${_readerPages[_readPage].page.id}:$offset')
+        .catchError((_) {});
+  }
+
+  /// Oynat: bu sayfada kalınan yer varsa oradan, yoksa sayfa başından.
+  Future<void> _play() async {
+    final page = _current.value;
+    var offset = 0;
+    final saved = (await _db.readSettings())[_readPosKey]?.split(':');
+    if (saved != null &&
+        saved.length == 2 &&
+        page < _readerPages.length &&
+        int.tryParse(saved[0]) == _readerPages[page].page.id) {
+      offset = int.tryParse(saved[1]) ?? 0;
+    }
+    if (mounted) _readFrom(page, offset: offset);
+  }
+
   void _stopReading() {
+    if (_reading) _saveReadPosition();
     _readId++;
     _spoken.value = null;
     Speech.stopReading().catchError((_) {});
@@ -159,8 +190,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   void _togglePause() {
     setState(() => _readPaused = !_readPaused);
+    if (_readPaused) _saveReadPosition();
     (_readPaused ? Speech.pauseReading() : Speech.continueReading()).catchError(
       (_) {},
+    );
+  }
+
+  /// Ses ya da hız değişince okunan kelimeden yeniden başlar.
+  void _resumeHere() {
+    final spoken = _spoken.value;
+    _readFrom(
+      _readPage,
+      offset: spoken != null && spoken.$1 == _readPage
+          ? spoken.$2
+          : _readOffset,
     );
   }
 
@@ -184,7 +227,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _savePosition();
     _lifecycle.dispose();
     _readingTimer.dispose();
-    if (_reading) Speech.stopReading().catchError((_) {});
+    if (_reading) {
+      _saveReadPosition();
+      Speech.stopReading().catchError((_) {});
+    }
     Speech.onRange = null;
     Speech.onDone = null;
     _spoken.dispose();
@@ -374,6 +420,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         e.key: statusColor(cardStatus(e.value), dark: colors.isDark),
     };
     Future<void> openMeaning(int i, String word, int offset) {
+      // Okurken bir kelimeye bakılınca okuma duraklar.
+      if (_reading && !_readPaused) _togglePause();
       final text = pageString(readerPages[i].paragraphs);
       return showMeaningSheet(
         context,
@@ -387,6 +435,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     }
 
     Widget pageBodyFor(int i, (int, int, int)? spoken) => _PageBody(
+      onReadFrom: (offset) => _readFrom(i, offset: offset),
       spokenRange: spoken != null && spoken.$1 == i
           ? (spoken.$2, spoken.$3)
           : null,
@@ -580,65 +629,117 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                     child: Material(
                       color: colors.background,
                       elevation: 4,
-                      shape: const StadiumBorder(),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: Row(
+                        padding: const EdgeInsets.fromLTRB(12, 2, 12, 6),
+                        child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (!_reading)
-                              IconButton(
-                                key: const ValueKey('read_aloud'),
-                                tooltip: l10n.readAloud,
-                                color: colors.text,
-                                icon: const Icon(Icons.play_arrow),
-                                onPressed: () {
-                                  setState(() => _controls = false);
-                                  _readFrom(_current.value);
-                                },
-                              )
-                            else ...[
-                              IconButton(
-                                key: const ValueKey('read_pause'),
-                                tooltip: _readPaused
-                                    ? l10n.continueLabel
-                                    : l10n.pause,
-                                color: colors.text,
-                                icon: Icon(
-                                  _readPaused ? Icons.play_arrow : Icons.pause,
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (!_reading)
+                                  IconButton(
+                                    key: const ValueKey('read_aloud'),
+                                    tooltip: l10n.readAloud,
+                                    color: colors.text,
+                                    icon: const Icon(Icons.play_arrow),
+                                    onPressed: () {
+                                      setState(() => _controls = false);
+                                      _play();
+                                    },
+                                  )
+                                else ...[
+                                  IconButton(
+                                    key: const ValueKey('read_pause'),
+                                    tooltip: _readPaused
+                                        ? l10n.continueLabel
+                                        : l10n.pause,
+                                    color: colors.text,
+                                    icon: Icon(
+                                      _readPaused
+                                          ? Icons.play_arrow
+                                          : Icons.pause,
+                                    ),
+                                    onPressed: _togglePause,
+                                  ),
+                                  IconButton(
+                                    key: const ValueKey('read_stop'),
+                                    tooltip: l10n.stopReading,
+                                    color: colors.text,
+                                    icon: const Icon(Icons.stop),
+                                    onPressed: _stopReading,
+                                  ),
+                                ],
+                                IconButton(
+                                  key: const ValueKey('read_voice'),
+                                  tooltip: l10n.voice,
+                                  color: colors.text,
+                                  icon: const Icon(
+                                    Icons.record_voice_over_outlined,
+                                  ),
+                                  onPressed: () async {
+                                    final before = Speech.voiceId;
+                                    await showVoicePicker(
+                                      context,
+                                      language: book.language,
+                                    );
+                                    // Okurken ses değiştiyse okunan kelimeden
+                                    // yeni sesle sürer.
+                                    if (_reading && Speech.voiceId != before) {
+                                      _resumeHere();
+                                    }
+                                  },
                                 ),
-                                onPressed: _togglePause,
+                              ],
+                            ),
+                            // Okuma hızı: bırakınca okunan kelimeden yeni
+                            // hızla sürer.
+                            SizedBox(
+                              width: 250,
+                              height: 32,
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.speed,
+                                    size: 18,
+                                    color: colors.muted,
+                                  ),
+                                  Expanded(
+                                    child: Slider(
+                                      key: const ValueKey('read_rate'),
+                                      value: settings.readingRate,
+                                      min: 0.5,
+                                      max: 1.3,
+                                      divisions: 8,
+                                      label:
+                                          '×${settings.readingRate.toStringAsFixed(1)}',
+                                      onChanged: ref
+                                          .read(settingsProvider.notifier)
+                                          .setReadingRate,
+                                      onChangeEnd: (_) {
+                                        if (_reading) _resumeHere();
+                                      },
+                                    ),
+                                  ),
+                                  SizedBox(
+                                    width: 36,
+                                    child: Text(
+                                      '×${settings.readingRate.toStringAsFixed(1).replaceAll('.', Localizations.localeOf(context).languageCode == 'tr' ? ',' : '.')}',
+                                      key: const ValueKey('read_rate_value'),
+                                      style: TextStyle(
+                                        color: colors.text,
+                                        fontSize: 13,
+                                        fontFeatures: const [
+                                          FontFeature.tabularFigures(),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                              IconButton(
-                                key: const ValueKey('read_stop'),
-                                tooltip: l10n.stopReading,
-                                color: colors.text,
-                                icon: const Icon(Icons.stop),
-                                onPressed: _stopReading,
-                              ),
-                            ],
-                            IconButton(
-                              key: const ValueKey('read_voice'),
-                              tooltip: l10n.voice,
-                              color: colors.text,
-                              icon: const Icon(
-                                Icons.record_voice_over_outlined,
-                              ),
-                              onPressed: () async {
-                                final before = Speech.voiceId;
-                                await showVoicePicker(
-                                  context,
-                                  language: book.language,
-                                );
-                                // Okurken ses değiştiyse okunan kelimeden
-                                // yeni sesle sürer.
-                                if (_reading && Speech.voiceId != before) {
-                                  _readFrom(
-                                    _readPage,
-                                    offset: _spoken.value?.$2 ?? _readOffset,
-                                  );
-                                }
-                              },
                             ),
                           ],
                         ),
@@ -767,6 +868,7 @@ class _PageBody extends StatelessWidget {
     this.searchTerm,
     this.clearSelection,
     this.spokenRange,
+    this.onReadFrom,
   });
 
   final ReaderPage page;
@@ -787,6 +889,7 @@ class _PageBody extends StatelessWidget {
   final String? searchTerm;
   final Listenable? clearSelection;
   final (int, int)? spokenRange;
+  final ValueChanged<int>? onReadFrom;
 
   /// İçindekiler satırına dokununca o sayfa numarasına gider.
   final ValueChanged<int> onEntry;
@@ -867,6 +970,7 @@ class _PageBody extends StatelessWidget {
               clearSelection: clearSelection,
               searchTerm: searchTerm,
               spokenRange: spokenRange,
+              onReadFrom: onReadFrom,
               headingLength: headingParagraphs == 0
                   ? 0
                   : pageString(page.paragraphs.take(headingParagraphs).toList())
