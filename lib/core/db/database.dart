@@ -29,6 +29,14 @@ class Books extends Table {
   /// en altında). Yığın rafta en alttaki kitabın yerindedir.
   IntColumn get stackedOn => integer().nullable()();
 
+  /// Raftaki yatay yeri (rafın iç sol kenarından, mantıksal piksel; yığında
+  /// en alttaki kitapta). null: soldakinin yanına dizilir.
+  RealColumn get shelfX => real().nullable()();
+
+  /// Raftaki yatma yönü (-1 sol, 0 dik, 1 sağ; null: henüz bilinmiyor).
+  /// Dayanağı alınan kitap bu yana devrilmeyi sürdürür.
+  IntColumn get shelfLean => integer().nullable()();
+
   /// Kitap dili, ISO 639-1 (en, tr, ...).
   TextColumn get language => text().withDefault(const Constant('en'))();
   IntColumn get totalPages => integer().nullable()();
@@ -206,7 +214,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'bookworm'));
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -247,6 +255,8 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(books, books.shelfOrder);
       }
       if (from < 13) await m.addColumn(books, books.stackedOn);
+      if (from < 14) await m.addColumn(books, books.shelfX);
+      if (from < 15) await m.addColumn(books, books.shelfLean);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -296,9 +306,19 @@ class AppDatabase extends _$AppDatabase {
   /// Raf görünümündeki yerleşimi yazar: her kitabın rafı ve sırası.
   /// Raf yerleşimini yazar. [piles]: yığının en altındaki kitap → üstündekiler
   /// (alttan üste); yığındakiler alttakinin rafını ve sırasını alır.
+  /// Raftaki kitapların yatma yönlerini yazar (kitap → -1 / 0 / 1 / null).
+  Future<void> saveShelfLeans(Map<int, int?> leans) => transaction(() async {
+    for (final e in leans.entries) {
+      await updateBook(e.key, BooksCompanion(shelfLean: Value(e.value)));
+    }
+  });
+
+  /// [positions]: rafta en alttaki kitabın yatay yeri; verilmeyenlerin yeri
+  /// silinir (soldakinin yanına dizilir).
   Future<void> saveShelfLayout(
     List<List<int>> layout, [
     Map<int, List<int>> piles = const {},
+    Map<int, double> positions = const {},
   ]) => transaction(() async {
     for (var s = 0; s < layout.length; s++) {
       for (var i = 0; i < layout[s].length; i++) {
@@ -309,6 +329,7 @@ class AppDatabase extends _$AppDatabase {
             shelf: Value(s),
             shelfOrder: Value(i),
             stackedOn: const Value(null),
+            shelfX: Value(positions[base]),
           ),
         );
         var below = base;
@@ -319,6 +340,7 @@ class AppDatabase extends _$AppDatabase {
               shelf: Value(s),
               shelfOrder: Value(i),
               stackedOn: Value(below),
+              shelfX: const Value(null),
             ),
           );
           below = id;

@@ -104,6 +104,26 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _shelfXMeta = const VerificationMeta('shelfX');
+  @override
+  late final GeneratedColumn<double> shelfX = GeneratedColumn<double>(
+    'shelf_x',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _shelfLeanMeta = const VerificationMeta(
+    'shelfLean',
+  );
+  @override
+  late final GeneratedColumn<int> shelfLean = GeneratedColumn<int>(
+    'shelf_lean',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _languageMeta = const VerificationMeta(
     'language',
   );
@@ -193,6 +213,8 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     shelf,
     shelfOrder,
     stackedOn,
+    shelfX,
+    shelfLean,
     language,
     totalPages,
     scanStatus,
@@ -267,6 +289,18 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
       context.handle(
         _stackedOnMeta,
         stackedOn.isAcceptableOrUnknown(data['stacked_on']!, _stackedOnMeta),
+      );
+    }
+    if (data.containsKey('shelf_x')) {
+      context.handle(
+        _shelfXMeta,
+        shelfX.isAcceptableOrUnknown(data['shelf_x']!, _shelfXMeta),
+      );
+    }
+    if (data.containsKey('shelf_lean')) {
+      context.handle(
+        _shelfLeanMeta,
+        shelfLean.isAcceptableOrUnknown(data['shelf_lean']!, _shelfLeanMeta),
       );
     }
     if (data.containsKey('language')) {
@@ -359,6 +393,14 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         DriftSqlType.int,
         data['${effectivePrefix}stacked_on'],
       ),
+      shelfX: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}shelf_x'],
+      ),
+      shelfLean: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}shelf_lean'],
+      ),
       language: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}language'],
@@ -420,6 +462,14 @@ class Book extends DataClass implements Insertable<Book> {
   /// en altında). Yığın rafta en alttaki kitabın yerindedir.
   final int? stackedOn;
 
+  /// Raftaki yatay yeri (rafın iç sol kenarından, mantıksal piksel; yığında
+  /// en alttaki kitapta). null: soldakinin yanına dizilir.
+  final double? shelfX;
+
+  /// Raftaki yatma yönü (-1 sol, 0 dik, 1 sağ; null: henüz bilinmiyor).
+  /// Dayanağı alınan kitap bu yana devrilmeyi sürdürür.
+  final int? shelfLean;
+
   /// Kitap dili, ISO 639-1 (en, tr, ...).
   final String language;
   final int? totalPages;
@@ -438,6 +488,8 @@ class Book extends DataClass implements Insertable<Book> {
     this.shelf,
     this.shelfOrder,
     this.stackedOn,
+    this.shelfX,
+    this.shelfLean,
     required this.language,
     this.totalPages,
     required this.scanStatus,
@@ -469,6 +521,12 @@ class Book extends DataClass implements Insertable<Book> {
     }
     if (!nullToAbsent || stackedOn != null) {
       map['stacked_on'] = Variable<int>(stackedOn);
+    }
+    if (!nullToAbsent || shelfX != null) {
+      map['shelf_x'] = Variable<double>(shelfX);
+    }
+    if (!nullToAbsent || shelfLean != null) {
+      map['shelf_lean'] = Variable<int>(shelfLean);
     }
     map['language'] = Variable<String>(language);
     if (!nullToAbsent || totalPages != null) {
@@ -515,6 +573,12 @@ class Book extends DataClass implements Insertable<Book> {
       stackedOn: stackedOn == null && nullToAbsent
           ? const Value.absent()
           : Value(stackedOn),
+      shelfX: shelfX == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shelfX),
+      shelfLean: shelfLean == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shelfLean),
       language: Value(language),
       totalPages: totalPages == null && nullToAbsent
           ? const Value.absent()
@@ -548,6 +612,8 @@ class Book extends DataClass implements Insertable<Book> {
       shelf: serializer.fromJson<int?>(json['shelf']),
       shelfOrder: serializer.fromJson<int?>(json['shelfOrder']),
       stackedOn: serializer.fromJson<int?>(json['stackedOn']),
+      shelfX: serializer.fromJson<double?>(json['shelfX']),
+      shelfLean: serializer.fromJson<int?>(json['shelfLean']),
       language: serializer.fromJson<String>(json['language']),
       totalPages: serializer.fromJson<int?>(json['totalPages']),
       scanStatus: $BooksTable.$converterscanStatus.fromJson(
@@ -572,6 +638,8 @@ class Book extends DataClass implements Insertable<Book> {
       'shelf': serializer.toJson<int?>(shelf),
       'shelfOrder': serializer.toJson<int?>(shelfOrder),
       'stackedOn': serializer.toJson<int?>(stackedOn),
+      'shelfX': serializer.toJson<double?>(shelfX),
+      'shelfLean': serializer.toJson<int?>(shelfLean),
       'language': serializer.toJson<String>(language),
       'totalPages': serializer.toJson<int?>(totalPages),
       'scanStatus': serializer.toJson<String>(
@@ -594,6 +662,8 @@ class Book extends DataClass implements Insertable<Book> {
     Value<int?> shelf = const Value.absent(),
     Value<int?> shelfOrder = const Value.absent(),
     Value<int?> stackedOn = const Value.absent(),
+    Value<double?> shelfX = const Value.absent(),
+    Value<int?> shelfLean = const Value.absent(),
     String? language,
     Value<int?> totalPages = const Value.absent(),
     ScanStatus? scanStatus,
@@ -613,6 +683,8 @@ class Book extends DataClass implements Insertable<Book> {
     shelf: shelf.present ? shelf.value : this.shelf,
     shelfOrder: shelfOrder.present ? shelfOrder.value : this.shelfOrder,
     stackedOn: stackedOn.present ? stackedOn.value : this.stackedOn,
+    shelfX: shelfX.present ? shelfX.value : this.shelfX,
+    shelfLean: shelfLean.present ? shelfLean.value : this.shelfLean,
     language: language ?? this.language,
     totalPages: totalPages.present ? totalPages.value : this.totalPages,
     scanStatus: scanStatus ?? this.scanStatus,
@@ -640,6 +712,8 @@ class Book extends DataClass implements Insertable<Book> {
           ? data.shelfOrder.value
           : this.shelfOrder,
       stackedOn: data.stackedOn.present ? data.stackedOn.value : this.stackedOn,
+      shelfX: data.shelfX.present ? data.shelfX.value : this.shelfX,
+      shelfLean: data.shelfLean.present ? data.shelfLean.value : this.shelfLean,
       language: data.language.present ? data.language.value : this.language,
       totalPages: data.totalPages.present
           ? data.totalPages.value
@@ -672,6 +746,8 @@ class Book extends DataClass implements Insertable<Book> {
           ..write('shelf: $shelf, ')
           ..write('shelfOrder: $shelfOrder, ')
           ..write('stackedOn: $stackedOn, ')
+          ..write('shelfX: $shelfX, ')
+          ..write('shelfLean: $shelfLean, ')
           ..write('language: $language, ')
           ..write('totalPages: $totalPages, ')
           ..write('scanStatus: $scanStatus, ')
@@ -694,6 +770,8 @@ class Book extends DataClass implements Insertable<Book> {
     shelf,
     shelfOrder,
     stackedOn,
+    shelfX,
+    shelfLean,
     language,
     totalPages,
     scanStatus,
@@ -715,6 +793,8 @@ class Book extends DataClass implements Insertable<Book> {
           other.shelf == this.shelf &&
           other.shelfOrder == this.shelfOrder &&
           other.stackedOn == this.stackedOn &&
+          other.shelfX == this.shelfX &&
+          other.shelfLean == this.shelfLean &&
           other.language == this.language &&
           other.totalPages == this.totalPages &&
           other.scanStatus == this.scanStatus &&
@@ -734,6 +814,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
   final Value<int?> shelf;
   final Value<int?> shelfOrder;
   final Value<int?> stackedOn;
+  final Value<double?> shelfX;
+  final Value<int?> shelfLean;
   final Value<String> language;
   final Value<int?> totalPages;
   final Value<ScanStatus> scanStatus;
@@ -751,6 +833,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.shelf = const Value.absent(),
     this.shelfOrder = const Value.absent(),
     this.stackedOn = const Value.absent(),
+    this.shelfX = const Value.absent(),
+    this.shelfLean = const Value.absent(),
     this.language = const Value.absent(),
     this.totalPages = const Value.absent(),
     this.scanStatus = const Value.absent(),
@@ -769,6 +853,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.shelf = const Value.absent(),
     this.shelfOrder = const Value.absent(),
     this.stackedOn = const Value.absent(),
+    this.shelfX = const Value.absent(),
+    this.shelfLean = const Value.absent(),
     this.language = const Value.absent(),
     this.totalPages = const Value.absent(),
     this.scanStatus = const Value.absent(),
@@ -787,6 +873,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Expression<int>? shelf,
     Expression<int>? shelfOrder,
     Expression<int>? stackedOn,
+    Expression<double>? shelfX,
+    Expression<int>? shelfLean,
     Expression<String>? language,
     Expression<int>? totalPages,
     Expression<String>? scanStatus,
@@ -805,6 +893,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
       if (shelf != null) 'shelf': shelf,
       if (shelfOrder != null) 'shelf_order': shelfOrder,
       if (stackedOn != null) 'stacked_on': stackedOn,
+      if (shelfX != null) 'shelf_x': shelfX,
+      if (shelfLean != null) 'shelf_lean': shelfLean,
       if (language != null) 'language': language,
       if (totalPages != null) 'total_pages': totalPages,
       if (scanStatus != null) 'scan_status': scanStatus,
@@ -825,6 +915,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Value<int?>? shelf,
     Value<int?>? shelfOrder,
     Value<int?>? stackedOn,
+    Value<double?>? shelfX,
+    Value<int?>? shelfLean,
     Value<String>? language,
     Value<int?>? totalPages,
     Value<ScanStatus>? scanStatus,
@@ -843,6 +935,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
       shelf: shelf ?? this.shelf,
       shelfOrder: shelfOrder ?? this.shelfOrder,
       stackedOn: stackedOn ?? this.stackedOn,
+      shelfX: shelfX ?? this.shelfX,
+      shelfLean: shelfLean ?? this.shelfLean,
       language: language ?? this.language,
       totalPages: totalPages ?? this.totalPages,
       scanStatus: scanStatus ?? this.scanStatus,
@@ -883,6 +977,12 @@ class BooksCompanion extends UpdateCompanion<Book> {
     if (stackedOn.present) {
       map['stacked_on'] = Variable<int>(stackedOn.value);
     }
+    if (shelfX.present) {
+      map['shelf_x'] = Variable<double>(shelfX.value);
+    }
+    if (shelfLean.present) {
+      map['shelf_lean'] = Variable<int>(shelfLean.value);
+    }
     if (language.present) {
       map['language'] = Variable<String>(language.value);
     }
@@ -921,6 +1021,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
           ..write('shelf: $shelf, ')
           ..write('shelfOrder: $shelfOrder, ')
           ..write('stackedOn: $stackedOn, ')
+          ..write('shelfX: $shelfX, ')
+          ..write('shelfLean: $shelfLean, ')
           ..write('language: $language, ')
           ..write('totalPages: $totalPages, ')
           ..write('scanStatus: $scanStatus, ')
@@ -4528,6 +4630,8 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   Value<int?> shelf,
   Value<int?> shelfOrder,
   Value<int?> stackedOn,
+  Value<double?> shelfX,
+  Value<int?> shelfLean,
   Value<String> language,
   Value<int?> totalPages,
   Value<ScanStatus> scanStatus,
@@ -4546,6 +4650,8 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<int?> shelf,
   Value<int?> shelfOrder,
   Value<int?> stackedOn,
+  Value<double?> shelfX,
+  Value<int?> shelfLean,
   Value<String> language,
   Value<int?> totalPages,
   Value<ScanStatus> scanStatus,
@@ -4684,6 +4790,16 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
 
   ColumnFilters<int> get stackedOn => $composableBuilder(
     column: $table.stackedOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get shelfX => $composableBuilder(
+    column: $table.shelfX,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get shelfLean => $composableBuilder(
+    column: $table.shelfLean,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4878,6 +4994,16 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get shelfX => $composableBuilder(
+    column: $table.shelfX,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get shelfLean => $composableBuilder(
+    column: $table.shelfLean,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get language => $composableBuilder(
     column: $table.language,
     builder: (column) => ColumnOrderings(column),
@@ -4953,6 +5079,12 @@ class $$BooksTableAnnotationComposer
 
   GeneratedColumn<int> get stackedOn =>
       $composableBuilder(column: $table.stackedOn, builder: (column) => column);
+
+  GeneratedColumn<double> get shelfX =>
+      $composableBuilder(column: $table.shelfX, builder: (column) => column);
+
+  GeneratedColumn<int> get shelfLean =>
+      $composableBuilder(column: $table.shelfLean, builder: (column) => column);
 
   GeneratedColumn<String> get language =>
       $composableBuilder(column: $table.language, builder: (column) => column);
@@ -5129,6 +5261,8 @@ class $$BooksTableTableManager
                 Value<int?> shelf = const Value.absent(),
                 Value<int?> shelfOrder = const Value.absent(),
                 Value<int?> stackedOn = const Value.absent(),
+                Value<double?> shelfX = const Value.absent(),
+                Value<int?> shelfLean = const Value.absent(),
                 Value<String> language = const Value.absent(),
                 Value<int?> totalPages = const Value.absent(),
                 Value<ScanStatus> scanStatus = const Value.absent(),
@@ -5146,6 +5280,8 @@ class $$BooksTableTableManager
                 shelf: shelf,
                 shelfOrder: shelfOrder,
                 stackedOn: stackedOn,
+                shelfX: shelfX,
+                shelfLean: shelfLean,
                 language: language,
                 totalPages: totalPages,
                 scanStatus: scanStatus,
@@ -5165,6 +5301,8 @@ class $$BooksTableTableManager
                 Value<int?> shelf = const Value.absent(),
                 Value<int?> shelfOrder = const Value.absent(),
                 Value<int?> stackedOn = const Value.absent(),
+                Value<double?> shelfX = const Value.absent(),
+                Value<int?> shelfLean = const Value.absent(),
                 Value<String> language = const Value.absent(),
                 Value<int?> totalPages = const Value.absent(),
                 Value<ScanStatus> scanStatus = const Value.absent(),
@@ -5182,6 +5320,8 @@ class $$BooksTableTableManager
                 shelf: shelf,
                 shelfOrder: shelfOrder,
                 stackedOn: stackedOn,
+                shelfX: shelfX,
+                shelfLean: shelfLean,
                 language: language,
                 totalPages: totalPages,
                 scanStatus: scanStatus,

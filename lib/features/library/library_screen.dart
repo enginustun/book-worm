@@ -221,14 +221,20 @@ Future<void> _sortShelves(
   );
   if (sort == null || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
-  final (before, piles, count) = await sortBookshelf(ref, books, sort);
+  final (before, piles, positions, count) = await sortBookshelf(
+    ref,
+    books,
+    sort,
+  );
   messenger.showSnackBar(
     SnackBar(
       content: Text(l10n.shelvesSorted),
       action: SnackBarAction(
         label: l10n.undo,
         onPressed: () async {
-          await ref.read(databaseProvider).saveShelfLayout(before, piles);
+          await ref
+              .read(databaseProvider)
+              .saveShelfLayout(before, piles, positions);
           await ref.read(settingsProvider.notifier).setShelfCount(count);
         },
       ),

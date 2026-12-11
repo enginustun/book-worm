@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,27 +15,50 @@ import '../book_detail/book_detail_screen.dart';
 /// Raftaki kitabı öne getirir: kitap rafındaki yerinden ([from], ekran
 /// koordinatı) ekranın üst yarısına uçar, sırttan kapağa döner; altında
 /// listedeki ayrıntılar. Kapanınca sırtı dönük rafına geri uçar.
-Future<void> showShelfBook(BuildContext context, Book book, Rect from) =>
-    Navigator.of(context, rootNavigator: true).push(
-      PageRouteBuilder<void>(
-        opaque: false,
-        transitionDuration: const Duration(milliseconds: 650),
-        reverseTransitionDuration: const Duration(milliseconds: 450),
-        pageBuilder: (_, anim, _) =>
-            ShelfBookPreview(book: book, from: from, animation: anim),
-      ),
-    );
+///
+/// [from] kitabın döndürülmemiş dikdörtgeni (ortası kitabın ortası), [angle]
+/// raftaki ekran açısı: kitap o açıdan kalkar, geri dönerken o açıya iner.
+/// [onReturn] geri uçuş başlarken çağrılır; dönen gelecek uçuş bitince
+/// tamamlanır.
+Future<void> showShelfBook(
+  BuildContext context,
+  Book book,
+  Rect from, {
+  double angle = 0,
+  VoidCallback? onReturn,
+}) async {
+  final route = PageRouteBuilder<void>(
+    opaque: false,
+    transitionDuration: const Duration(milliseconds: 650),
+    reverseTransitionDuration: const Duration(milliseconds: 450),
+    pageBuilder: (_, anim, _) =>
+        ShelfBookPreview(book: book, from: from, angle: angle, animation: anim),
+  );
+  void watch(AnimationStatus s) {
+    if (s == AnimationStatus.reverse) onReturn?.call();
+  }
+
+  final nav = Navigator.of(context, rootNavigator: true);
+  final popped = nav.push(route);
+  route.animation!.addStatusListener(watch);
+  await popped;
+  await route.completed;
+}
 
 class ShelfBookPreview extends ConsumerStatefulWidget {
   const ShelfBookPreview({
     super.key,
     required this.book,
     required this.from,
+    this.angle = 0,
     required this.animation,
   });
 
   final Book book;
   final Rect from;
+
+  /// Kitabın raftaki ekran açısı (yan yatmışta ±π/2).
+  final double angle;
   final Animation<double> animation;
 
   @override
@@ -165,9 +187,9 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
             ),
             builder: (context, child) {
               final t = fly.value;
-              // Yığında yatan kitap (yeri enine) yatık çıkar, yatık döner.
-              final lying =
-                  !_toDetail && widget.from.width > widget.from.height;
+              // Kitap raftaki açısıyla çıkar, aynı açıyla döner. Yığında
+              // yatan kitabın yeri enine verilir.
+              final lying = widget.from.width > widget.from.height;
               final (start, startScale) = _toDetail
                   ? (detailBookCenter(context), detailBookHeight / bookHeight)
                   : (
@@ -177,7 +199,7 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
                     );
               final center = Offset.lerp(start, target, t)!;
               final scale = lerpDouble(startScale, 1, t)!;
-              final turn = lying ? -math.pi / 2 * (1 - t) : 0.0;
+              final turn = _toDetail ? 0.0 : widget.angle * (1 - t);
               return Positioned(
                 left: center.dx - screen.width / 2,
                 top: center.dy - stageHeight / 2,
