@@ -978,4 +978,97 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get spreadScanHelp => 'Açık kitabın iki sayfası tek çekimde';
+
+  @override
+  String streakDays(int count) {
+    return '$count gün seri';
+  }
+
+  @override
+  String bestStreak(int count) {
+    return 'En uzun seri: $count gün';
+  }
+
+  @override
+  String get streakStartHint =>
+      'Bugün en az bir dakika oku ya da kart çalış, seri başlasın.';
+
+  @override
+  String get thisWeek => 'Bu hafta';
+
+  @override
+  String get minutesRead => 'dk okuma';
+
+  @override
+  String get cardsStudied => 'kart';
+
+  @override
+  String get activeDays => 'etkin gün';
+
+  @override
+  String percentRead(int percent) {
+    return '%$percent okundu';
+  }
+
+  @override
+  String get weeklySummary => 'Haftalık özet';
+
+  @override
+  String get promptReverse => 'Bu anlamdaki kelime ne?';
+
+  @override
+  String get promptCloze => 'Boşluğa gelen kelime ne?';
+
+  @override
+  String get promptListening => 'Dinle: kelime ne, anlamı ne?';
+
+  @override
+  String get listenAgain => 'Yeniden dinle';
+
+  @override
+  String get studyCardTypes => 'Kart türleri';
+
+  @override
+  String get cardTypeClassic => 'Kelimeden anlam';
+
+  @override
+  String get cardTypeReverse => 'Anlamdan kelime';
+
+  @override
+  String get cardTypeCloze => 'Cümlede boşluk doldurma';
+
+  @override
+  String get cardTypeListening => 'Dinleyip bulma';
+
+  @override
+  String get studyCardTypesHelp =>
+      'Her kart tekrarda seçili türler arasında sırayla sorulur.';
+
+  @override
+  String get chapterWords => 'Bölüm kelimeleri';
+
+  @override
+  String chapterWordsHelp(int count) {
+    return 'Bu bölümde geçen, yaygın olmayan ve kartlarında bulunmayan $count kelime. En sık geçenler üstte.';
+  }
+
+  @override
+  String get chapterWordsEmpty =>
+      'Bu bölümde kartlarına eklenecek yeni kelime bulunamadı.';
+
+  @override
+  String get selectAll => 'Tümünü seç';
+
+  @override
+  String get selectNone => 'Seçimi kaldır';
+
+  @override
+  String addSelectedToCards(int count) {
+    return 'Kartlara ekle ($count)';
+  }
+
+  @override
+  String wordsAddedToCards(int count) {
+    return '$count kelime kartlara eklendi';
+  }
 }

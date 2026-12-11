@@ -10,6 +10,7 @@ import '../../widgets/book_cover.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/relative_time.dart';
 import '../book_detail/book_actions.dart';
+import '../stats/weekly_summary.dart';
 
 class LibraryScreen extends ConsumerWidget {
   const LibraryScreen({super.key});
@@ -25,6 +26,7 @@ class LibraryScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(l10n.navLibrary),
         actions: [
+          const StreakButton(),
           if (hasBooks)
             IconButton(
               tooltip: view == LibraryView.grid
@@ -101,6 +103,7 @@ class _BookMeta extends ConsumerWidget {
     final scanned = ref.watch(pageCountsProvider).value?[book.id] ?? 0;
     final words = ref.watch(cardCountsProvider).value?[book.id] ?? 0;
     final marks = ref.watch(highlightCountsProvider).value?[book.id] ?? 0;
+    final read = ref.watch(readingProgressProvider).value?[book.id];
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final small = theme.textTheme.bodySmall?.copyWith(
@@ -116,13 +119,8 @@ class _BookMeta extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Okuma ilerlemesi Aşama 3'te gelecek; şimdilik tarama ilerlemesi.
-        LinearProgressIndicator(
-          value: total == null || total == 0
-              ? 0
-              : (scanned / total).clamp(0, 1).toDouble(),
-          minHeight: 3,
-        ),
+        // Okuma ilerlemesi: kalınan sayfanın kitaptaki yeri.
+        LinearProgressIndicator(value: read ?? 0, minHeight: 3),
         const SizedBox(height: 4),
         Text(
           status,
@@ -143,9 +141,13 @@ class _BookMeta extends ConsumerWidget {
         Text(
           book.lastReadAt == null
               ? l10n.neverRead
-              : relativeTime(l10n, book.lastReadAt!),
+              : [
+                  if (read != null) l10n.percentRead((read * 100).round()),
+                  relativeTime(l10n, book.lastReadAt!),
+                ].join(' · '),
           style: small,
           maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ],
     );

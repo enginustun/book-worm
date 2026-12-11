@@ -14,6 +14,7 @@ import '../../core/providers.dart';
 import '../../core/languages/languages.dart';
 import '../../core/reminder/reminder.dart';
 import '../../core/settings/app_settings.dart';
+import '../../core/srs/card_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../reader/reader_sheets.dart';
 
@@ -142,6 +143,18 @@ class SettingsScreen extends ConsumerWidget {
               selected: '${settings.dailyGoal}',
               onSelected: (v) => controller.setDailyGoal(int.parse(v)),
             ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.style_outlined),
+            title: Text(l10n.studyCardTypes),
+            subtitle: Text(
+              [
+                for (final t in StudyCardType.values)
+                  if (settings.studyCardTypes.contains(t))
+                    cardTypeLabel(l10n, t),
+              ].join(', '),
+            ),
+            onTap: () => _pickCardTypes(context, ref),
           ),
           SwitchListTile(
             secondary: const Icon(Icons.notifications_outlined),
@@ -365,6 +378,54 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 }
+
+String cardTypeLabel(AppLocalizations l10n, StudyCardType t) => switch (t) {
+  StudyCardType.classic => l10n.cardTypeClassic,
+  StudyCardType.reverse => l10n.cardTypeReverse,
+  StudyCardType.cloze => l10n.cardTypeCloze,
+  StudyCardType.listening => l10n.cardTypeListening,
+};
+
+/// Kart türlerini seçme; en az biri açık kalır.
+Future<void> _pickCardTypes(BuildContext context, WidgetRef ref) =>
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => Consumer(
+        builder: (sheet, ref, _) {
+          final l10n = AppLocalizations.of(sheet);
+          final selected = ref.watch(
+            settingsProvider.select((s) => s.studyCardTypes),
+          );
+          return SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Text(l10n.studyCardTypesHelp),
+                ),
+                for (final t in StudyCardType.values)
+                  CheckboxListTile(
+                    value: selected.contains(t),
+                    title: Text(cardTypeLabel(l10n, t)),
+                    onChanged: selected.contains(t) && selected.length == 1
+                        ? null
+                        : (on) => ref
+                              .read(settingsProvider.notifier)
+                              .setStudyCardTypes(
+                                on == true
+                                    ? {...selected, t}
+                                    : ({...selected}..remove(t)),
+                              ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
 
 String _steadinessLabel(AppLocalizations l10n, ScanSteadiness s) => switch (s) {
   ScanSteadiness.fast => l10n.steadinessFast,

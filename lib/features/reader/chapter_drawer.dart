@@ -22,12 +22,16 @@ class ChapterDrawer extends StatelessWidget {
     required this.current,
     required this.colors,
     required this.onSelect,
+    this.onWords,
   });
 
   final List<Chapter> chapters;
   final ValueNotifier<int> current;
   final ReaderColors colors;
   final ValueChanged<int> onSelect;
+
+  /// Bölümün yeni kelimeleri (bölüm sırası).
+  final ValueChanged<int>? onWords;
 
   @override
   Widget build(BuildContext context) {
@@ -72,12 +76,26 @@ class ChapterDrawer extends StatelessWidget {
                             style: TextStyle(color: colors.muted),
                           )
                         : null,
-                    trailing: chapters[i].pageNo == null
-                        ? null
-                        : Text(
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (chapters[i].pageNo != null)
+                          Text(
                             '${chapters[i].pageNo}',
                             style: TextStyle(color: colors.muted),
                           ),
+                        if (onWords != null && chapters[i].pageIndex != null)
+                          IconButton(
+                            tooltip: l10n.chapterWords,
+                            color: colors.muted,
+                            icon: const Icon(Icons.school_outlined),
+                            onPressed: () {
+                              Navigator.pop(context);
+                              onWords!(i);
+                            },
+                          ),
+                      ],
+                    ),
                     onTap: () {
                       Navigator.pop(context);
                       onSelect(chapters[i].pageIndex!);

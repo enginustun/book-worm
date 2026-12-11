@@ -72,7 +72,9 @@ class _CardMeaningEditorState extends State<_CardMeaningEditor> {
   void _addSuggestions(Iterable<String> found) => setState(() {
     for (final f in found) {
       final t = f.trim();
-      if (t.isNotEmpty && !_suggestions.contains(t)) _suggestions.add(t);
+      // Virgülle bölünen çevirilerde de baş harf büyük.
+      final c = capitalizeFirst(t);
+      if (c.isNotEmpty && !_suggestions.contains(c)) _suggestions.add(c);
     }
   });
 

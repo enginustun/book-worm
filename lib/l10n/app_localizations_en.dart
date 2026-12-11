@@ -1004,4 +1004,108 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get spreadScanHelp => 'Both pages of an open book in one capture';
+
+  @override
+  String streakDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count-day streak',
+      one: '1-day streak',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String bestStreak(int count) {
+    return 'Longest streak: $count days';
+  }
+
+  @override
+  String get streakStartHint =>
+      'Read for a minute or study a card today to start a streak.';
+
+  @override
+  String get thisWeek => 'This week';
+
+  @override
+  String get minutesRead => 'min read';
+
+  @override
+  String get cardsStudied => 'cards';
+
+  @override
+  String get activeDays => 'active days';
+
+  @override
+  String percentRead(int percent) {
+    return '$percent% read';
+  }
+
+  @override
+  String get weeklySummary => 'Weekly summary';
+
+  @override
+  String get promptReverse => 'Which word means this?';
+
+  @override
+  String get promptCloze => 'Which word fills the blank?';
+
+  @override
+  String get promptListening => 'Listen: what\'s the word and its meaning?';
+
+  @override
+  String get listenAgain => 'Listen again';
+
+  @override
+  String get studyCardTypes => 'Card types';
+
+  @override
+  String get cardTypeClassic => 'Word to meaning';
+
+  @override
+  String get cardTypeReverse => 'Meaning to word';
+
+  @override
+  String get cardTypeCloze => 'Fill the blank in the sentence';
+
+  @override
+  String get cardTypeListening => 'Listen and recall';
+
+  @override
+  String get studyCardTypesHelp =>
+      'Each review asks the card in one of the chosen types, in turn.';
+
+  @override
+  String get chapterWords => 'Chapter words';
+
+  @override
+  String chapterWordsHelp(int count) {
+    return '$count less common words in this chapter that aren\'t in your cards. Most frequent first.';
+  }
+
+  @override
+  String get chapterWordsEmpty => 'No new words to add from this chapter.';
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get selectNone => 'Clear selection';
+
+  @override
+  String addSelectedToCards(int count) {
+    return 'Add to cards ($count)';
+  }
+
+  @override
+  String wordsAddedToCards(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count words added to cards',
+      one: '1 word added to cards',
+    );
+    return '$_temp0';
+  }
 }

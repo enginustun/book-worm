@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/empty_state.dart';
+import '../chapter_words/chapter_words_screen.dart';
 
 /// Kitap detayındaki İçindekiler sekmesi: içindekiler sayfasından ya da
 /// bölüm açılışlarından çıkarılan bölümler. Dokununca okuma ekranı o
@@ -36,12 +37,28 @@ class TocList extends ConsumerWidget {
           enabled: index != null,
           title: Text(c.title),
           subtitle: index == null ? Text(l10n.notScanned) : null,
-          trailing: c.pageNo == null
-              ? null
-              : Text(
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (c.pageNo != null)
+                Text(
                   '${c.pageNo}',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
+              // Bölüme başlamadan önce yeni kelimeleri gör.
+              if (index != null)
+                IconButton(
+                  key: ValueKey('chapter_words_$i'),
+                  tooltip: l10n.chapterWords,
+                  icon: const Icon(Icons.school_outlined),
+                  onPressed: () => openChapterWords(
+                    context,
+                    bookId: bookId,
+                    chapterIndex: i,
+                  ),
+                ),
+            ],
+          ),
           onTap: index == null
               ? null
               : () => context.push('/read/$bookId?page=${pages[index].id}'),

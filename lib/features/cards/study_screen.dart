@@ -8,6 +8,8 @@ import '../../core/languages/languages.dart';
 import '../../core/providers.dart';
 import '../../core/srs/sm2.dart';
 import '../../l10n/app_localizations.dart';
+import '../../core/settings/app_settings.dart';
+import '../../core/srs/card_type.dart';
 import 'card_list.dart';
 import 'card_meaning_editor.dart';
 
@@ -74,6 +76,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
         _done++;
       }
       _revealed = false;
+      _shown++;
     });
   }
 
@@ -99,6 +102,195 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
       if (i >= 0) queue[i] = updated;
     });
   }
+
+  /// Kartın gövdesi: ön yüz türe göre değişir; cevap gösterilince kelime,
+  /// kitaptaki cümle, anlam ve örnek hep birlikte görünür.
+  List<Widget> _cardBody(
+    AppLocalizations l10n,
+    ThemeData theme,
+    VocabCard card,
+  ) {
+    final type = pickCardType(
+      card,
+      ref.watch(settingsProvider.select((s) => s.studyCardTypes)),
+    );
+    final speech = languageByCode(card.sourceLanguage).visionCode;
+    void speak() =>
+        Speech.speak(card.lemma, language: speech).catchError((_) {});
+    if (type == StudyCardType.listening && _spokenFor != (card.id, _shown)) {
+      _spokenFor = (card.id, _shown);
+      WidgetsBinding.instance.addPostFrameCallback((_) => speak());
+    }
+
+    final lemma = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Flexible(
+          child: Text(
+            card.lemma,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.displaySmall,
+          ),
+        ),
+        IconButton(
+          tooltip: l10n.pronounce,
+          icon: const Icon(Icons.volume_up),
+          onPressed: speak,
+        ),
+      ],
+    );
+    final sentenceStyle = theme.textTheme.titleMedium?.copyWith(
+      fontStyle: FontStyle.italic,
+    );
+    final sentence = card.contextSentence == null
+        ? null
+        : Text.rich(
+            sentenceWithWord(
+              card.contextSentence!,
+              card.surfaceForm,
+              sentenceStyle,
+            ),
+            textAlign: TextAlign.center,
+          );
+    final meaning = Text(
+      card.meaning,
+      textAlign: TextAlign.center,
+      style: theme.textTheme.headlineSmall,
+    );
+    final details = [
+      // Anlamı eksik ya da yalnızca İngilizce açıklamaysa buradan çeviri
+      // eklenir.
+      const SizedBox(height: 12),
+      Center(
+        child: FilledButton.tonalIcon(
+          key: const ValueKey('study_translate'),
+          icon: const Icon(Icons.translate),
+          label: Text(l10n.translateCard),
+          onPressed: () => _editMeaning(card),
+        ),
+      ),
+      if (card.exampleSource != null) ...[
+        const SizedBox(height: 20),
+        Text(
+          card.exampleSource!,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyLarge,
+        ),
+        if (card.exampleTarget != null)
+          Text(
+            card.exampleTarget!,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.outline,
+            ),
+          ),
+      ],
+    ];
+    const divider = [SizedBox(height: 24), Divider(), SizedBox(height: 16)];
+
+    final prompt = switch (type) {
+      StudyCardType.classic => null,
+      StudyCardType.reverse => l10n.promptReverse,
+      StudyCardType.cloze => l10n.promptCloze,
+      StudyCardType.listening => l10n.promptListening,
+    };
+    return [
+      if (prompt != null) ...[
+        const SizedBox(height: 8),
+        Center(
+          child: Chip(
+            key: ValueKey('card_type_${type.name}'),
+            avatar: Icon(switch (type) {
+              StudyCardType.reverse => Icons.swap_horiz,
+              StudyCardType.cloze => Icons.short_text,
+              _ => Icons.hearing,
+            }, size: 18),
+            label: Text(prompt),
+          ),
+        ),
+      ],
+      const SizedBox(height: 24),
+      ...switch (type) {
+        StudyCardType.classic => [
+          lemma,
+          if (sentence != null) ...[const SizedBox(height: 16), sentence],
+          if (_revealed) ...[...divider, meaning, ...details],
+        ],
+        StudyCardType.reverse => [
+          meaning,
+          if (_revealed) ...[
+            ...divider,
+            lemma,
+            if (sentence != null) ...[const SizedBox(height: 16), sentence],
+            ...details,
+          ],
+        ],
+        StudyCardType.cloze => [
+          if (!_revealed)
+            Text.rich(
+              _clozeSpan(card, sentenceStyle, theme),
+              textAlign: TextAlign.center,
+            )
+          else ...[
+            sentence!,
+            ...divider,
+            lemma,
+            const SizedBox(height: 8),
+            meaning,
+            ...details,
+          ],
+        ],
+        StudyCardType.listening => [
+          if (!_revealed)
+            Center(
+              child: IconButton.filledTonal(
+                key: const ValueKey('listen_again'),
+                iconSize: 56,
+                padding: const EdgeInsets.all(24),
+                tooltip: l10n.listenAgain,
+                icon: const Icon(Icons.volume_up),
+                onPressed: speak,
+              ),
+            )
+          else ...[
+            lemma,
+            if (sentence != null) ...[const SizedBox(height: 16), sentence],
+            ...divider,
+            meaning,
+            ...details,
+          ],
+        ],
+      },
+    ];
+  }
+
+  /// Kitaptaki cümle, kelimenin yerinde ilk harfi ve çizgilerle.
+  InlineSpan _clozeSpan(VocabCard card, TextStyle? style, ThemeData theme) {
+    final text = card.contextSentence!;
+    final (start, end) = findWordIn(text, card.surfaceForm)!;
+    return TextSpan(
+      style: style,
+      children: [
+        TextSpan(text: text.substring(0, start)),
+        TextSpan(
+          text: clozeHint(text.substring(start, end)),
+          style: TextStyle(
+            fontStyle: FontStyle.normal,
+            fontWeight: FontWeight.bold,
+            color: theme.colorScheme.primary,
+            letterSpacing: 2,
+          ),
+        ),
+        TextSpan(text: text.substring(end)),
+      ],
+    );
+  }
+
+  /// Dinleme kartında kelime her gösterimde bir kez kendiliğinden okunur.
+  (int, int)? _spokenFor;
+
+  /// Kaçıncı gösterim: aynı kart yeniden sorulunca yine okunsun.
+  int _shown = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +323,6 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
     ThemeData theme,
     VocabCard card,
   ) {
-    final speech = languageByCode(card.sourceLanguage).visionCode;
     return SafeArea(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -149,75 +340,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                       color: theme.colorScheme.outline,
                     ),
                   ),
-                  const SizedBox(height: 24),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          card.lemma,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.displaySmall,
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: l10n.pronounce,
-                        icon: const Icon(Icons.volume_up),
-                        onPressed: () =>
-                            Speech.speak(card.lemma, language: speech),
-                      ),
-                    ],
-                  ),
-                  if (card.contextSentence != null) ...[
-                    const SizedBox(height: 16),
-                    Text.rich(
-                      sentenceWithWord(
-                        card.contextSentence!,
-                        card.surfaceForm,
-                        theme.textTheme.titleMedium?.copyWith(
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                  ],
-                  if (_revealed) ...[
-                    const SizedBox(height: 24),
-                    const Divider(),
-                    const SizedBox(height: 16),
-                    Text(
-                      card.meaning,
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineSmall,
-                    ),
-                    // Anlamı eksik ya da yalnızca İngilizce açıklamaysa
-                    // buradan çeviri eklenir.
-                    const SizedBox(height: 12),
-                    Center(
-                      child: FilledButton.tonalIcon(
-                        key: const ValueKey('study_translate'),
-                        icon: const Icon(Icons.translate),
-                        label: Text(l10n.translateCard),
-                        onPressed: () => _editMeaning(card),
-                      ),
-                    ),
-                    if (card.exampleSource != null) ...[
-                      const SizedBox(height: 20),
-                      Text(
-                        card.exampleSource!,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      if (card.exampleTarget != null)
-                        Text(
-                          card.exampleTarget!,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.outline,
-                          ),
-                        ),
-                    ],
-                  ],
+                  ..._cardBody(l10n, theme, card),
                 ],
               ),
             ),

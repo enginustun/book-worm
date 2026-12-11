@@ -71,7 +71,8 @@ List<String> parseTranslations(String word, Map<String, dynamic> json) {
   for (var c in candidates) {
     c = c.trim().replaceAll(RegExp(r'[.!?]+$'), '');
     if (c.isEmpty || c.length > 60) continue;
-    if (word == word.toLowerCase()) c = _lowerFirst(c);
+    // Cihazdaki çeviriyle tutarlı: baş harf hep büyük.
+    c = capitalizeFirst(c);
     final key = c.toLowerCase();
     if (key == word.toLowerCase() || !seen.add(key)) continue;
     result.add(c);
@@ -80,12 +81,13 @@ List<String> parseTranslations(String word, Map<String, dynamic> json) {
   return result;
 }
 
-/// Türkçe büyük I/İ doğru küçülsün.
-String _lowerFirst(String s) {
+/// Baş harfi büyütür; Türkçede i → İ, ı → I.
+String capitalizeFirst(String s) {
+  if (s.isEmpty) return s;
   final first = switch (s[0]) {
-    'I' => 'ı',
-    'İ' => 'i',
-    final c => c.toLowerCase(),
+    'i' => 'İ',
+    'ı' => 'I',
+    final c => c.toUpperCase(),
   };
   return first + s.substring(1);
 }

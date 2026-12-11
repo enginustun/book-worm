@@ -1,5 +1,7 @@
 import 'package:bookworm/app/app.dart';
 import 'package:bookworm/core/db/database.dart';
+import 'package:bookworm/core/srs/card_type.dart';
+import 'package:bookworm/features/cards/study_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:bookworm/core/files/app_files.dart';
 import 'package:bookworm/core/providers.dart';
@@ -40,16 +42,15 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  Widget app() => ProviderScope(
-    overrides: [
-      databaseProvider.overrideWithValue(db),
-      appFilesProvider.overrideWithValue(AppFiles.at('/tmp')),
-      initialSettingsProvider.overrideWithValue(
-        const AppSettings(uiLanguage: 'tr'),
-      ),
-    ],
-    child: const BookWormApp(),
-  );
+  Widget app({AppSettings settings = const AppSettings(uiLanguage: 'tr')}) =>
+      ProviderScope(
+        overrides: [
+          databaseProvider.overrideWithValue(db),
+          appFilesProvider.overrideWithValue(AppFiles.at('/tmp')),
+          initialSettingsProvider.overrideWithValue(settings),
+        ],
+        child: const BookWormApp(),
+      );
 
   testWidgets('boş kitaplık mesajı ve alt menü görünür', (tester) async {
     phoneSize(tester);
@@ -235,16 +236,91 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('card_translate_device')));
     await settle(tester);
-    await tester.tap(find.widgetWithText(ActionChip, 'koşmak'));
+    await tester.tap(find.widgetWithText(ActionChip, 'Koşmak'));
     await tester.pump();
     expect(find.text('Seçtiğin çevirileri sözlüğe de ekle'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('card_meaning_save')));
     await settle(tester);
-    expect(find.text('koşmak; to move quickly on foot'), findsOneWidget);
+    expect(find.text('Koşmak; to move quickly on foot'), findsOneWidget);
     final cards = await tester.runAsync(() => db.watchCards().first);
-    expect(cards!.single.meaning, 'koşmak; to move quickly on foot');
+    expect(cards!.single.meaning, 'Koşmak; to move quickly on foot');
     final words = await tester.runAsync(() => db.watchUserWords().first);
-    expect(words!.single.meaning, 'koşmak');
+    expect(words!.single.meaning, 'Koşmak');
+  });
+
+  testWidgets('seri düğmesi haftalık özeti açar', (tester) async {
+    await tester.runAsync(
+      () => db.addActivity(DateTime.now(), seconds: 300, cards: 4),
+    );
+    phoneSize(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('streak_button')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const ValueKey('streak_button')));
+    await settle(tester);
+    expect(find.text('1 gün seri'), findsWidgets);
+    expect(find.text('Bu hafta'), findsOneWidget);
+    expect(find.text('5'), findsWidgets);
+  });
+
+  testWidgets('boşluk doldurma kartı: cümlede kelime gizli, cevapta görünür', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      await db.addCard(
+        CardsCompanion.insert(
+          surfaceForm: 'running',
+          lemma: 'run',
+          meaning: 'koşmak',
+          contextSentence: const Value('He was running home.'),
+        ),
+      );
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(
+      app(
+        settings: const AppSettings(
+          uiLanguage: 'tr',
+          studyCardTypes: {StudyCardType.cloze},
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.text('Kartlar'));
+    await settle(tester);
+    await tester.tap(find.text('Çalış'));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('card_type_cloze')), findsOneWidget);
+    expect(
+      find.text('He was r______ home.', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(StudyScreen),
+        matching: find.text('koşmak'),
+      ),
+      findsNothing,
+    );
+    await tester.tap(find.text('Cevabı göster'));
+    await tester.pump();
+    expect(
+      find.text('He was running home.', findRichText: true),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(StudyScreen),
+        matching: find.text('koşmak'),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('ayarlarda kart ve veri bölümleri', (tester) async {

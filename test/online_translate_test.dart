@@ -11,15 +11,17 @@ void main() {
         {'segment': 'Primal scramble', 'translation': 'İlkel yumurta'},
       ],
     });
-    expect(r, ['karıştırma', 'itişip kakışmak']);
+    expect(r, ['Karıştırma', 'İtişip kakışmak']);
   });
 
-  test('I ile başlayan çeviri Türkçe küçülür', () {
+  test('baş harf Türkçe kurallarıyla büyür', () {
     expect(
       parseTranslations('cold', {
-        'responseData': {'translatedText': 'Isık'},
+        'responseData': {'translatedText': 'ısık'},
       }),
-      ['ısık'],
+      ['Isık'],
     );
+    expect(capitalizeFirst('iyi'), 'İyi');
+    expect(capitalizeFirst('cesur'), 'Cesur');
   });
 }

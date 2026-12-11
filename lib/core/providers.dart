@@ -174,6 +174,14 @@ final highlightCountsProvider = StreamProvider<Map<int, int>>(
   (ref) => ref.watch(databaseProvider).watchHighlightCounts(),
 );
 
+final readingProgressProvider = StreamProvider<Map<int, double>>(
+  (ref) => ref.watch(databaseProvider).watchReadingProgress(),
+);
+
+final activityProvider = StreamProvider<Map<String, ActivityDay>>(
+  (ref) => ref.watch(databaseProvider).watchActivity(),
+);
+
 final ocrQueueProvider = Provider<PageOcrQueue>(
   (ref) =>
       PageOcrQueue(ref.watch(databaseProvider), ref.watch(appFilesProvider)),

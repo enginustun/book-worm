@@ -3760,6 +3760,276 @@ class UserWordsCompanion extends UpdateCompanion<UserWord> {
   }
 }
 
+class $ActivityTable extends Activity
+    with TableInfo<$ActivityTable, ActivityDay> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ActivityTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _readSecondsMeta = const VerificationMeta(
+    'readSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> readSeconds = GeneratedColumn<int>(
+    'read_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _cardsReviewedMeta = const VerificationMeta(
+    'cardsReviewed',
+  );
+  @override
+  late final GeneratedColumn<int> cardsReviewed = GeneratedColumn<int>(
+    'cards_reviewed',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [day, readSeconds, cardsReviewed];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'activity';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ActivityDay> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('read_seconds')) {
+      context.handle(
+        _readSecondsMeta,
+        readSeconds.isAcceptableOrUnknown(
+          data['read_seconds']!,
+          _readSecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cards_reviewed')) {
+      context.handle(
+        _cardsReviewedMeta,
+        cardsReviewed.isAcceptableOrUnknown(
+          data['cards_reviewed']!,
+          _cardsReviewedMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {day};
+  @override
+  ActivityDay map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ActivityDay(
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      readSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}read_seconds'],
+      )!,
+      cardsReviewed: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cards_reviewed'],
+      )!,
+    );
+  }
+
+  @override
+  $ActivityTable createAlias(String alias) {
+    return $ActivityTable(attachedDatabase, alias);
+  }
+}
+
+class ActivityDay extends DataClass implements Insertable<ActivityDay> {
+  final String day;
+  final int readSeconds;
+  final int cardsReviewed;
+  const ActivityDay({
+    required this.day,
+    required this.readSeconds,
+    required this.cardsReviewed,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['day'] = Variable<String>(day);
+    map['read_seconds'] = Variable<int>(readSeconds);
+    map['cards_reviewed'] = Variable<int>(cardsReviewed);
+    return map;
+  }
+
+  ActivityCompanion toCompanion(bool nullToAbsent) {
+    return ActivityCompanion(
+      day: Value(day),
+      readSeconds: Value(readSeconds),
+      cardsReviewed: Value(cardsReviewed),
+    );
+  }
+
+  factory ActivityDay.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ActivityDay(
+      day: serializer.fromJson<String>(json['day']),
+      readSeconds: serializer.fromJson<int>(json['readSeconds']),
+      cardsReviewed: serializer.fromJson<int>(json['cardsReviewed']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'day': serializer.toJson<String>(day),
+      'readSeconds': serializer.toJson<int>(readSeconds),
+      'cardsReviewed': serializer.toJson<int>(cardsReviewed),
+    };
+  }
+
+  ActivityDay copyWith({String? day, int? readSeconds, int? cardsReviewed}) =>
+      ActivityDay(
+        day: day ?? this.day,
+        readSeconds: readSeconds ?? this.readSeconds,
+        cardsReviewed: cardsReviewed ?? this.cardsReviewed,
+      );
+  ActivityDay copyWithCompanion(ActivityCompanion data) {
+    return ActivityDay(
+      day: data.day.present ? data.day.value : this.day,
+      readSeconds: data.readSeconds.present
+          ? data.readSeconds.value
+          : this.readSeconds,
+      cardsReviewed: data.cardsReviewed.present
+          ? data.cardsReviewed.value
+          : this.cardsReviewed,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActivityDay(')
+          ..write('day: $day, ')
+          ..write('readSeconds: $readSeconds, ')
+          ..write('cardsReviewed: $cardsReviewed')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(day, readSeconds, cardsReviewed);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ActivityDay &&
+          other.day == this.day &&
+          other.readSeconds == this.readSeconds &&
+          other.cardsReviewed == this.cardsReviewed);
+}
+
+class ActivityCompanion extends UpdateCompanion<ActivityDay> {
+  final Value<String> day;
+  final Value<int> readSeconds;
+  final Value<int> cardsReviewed;
+  final Value<int> rowid;
+  const ActivityCompanion({
+    this.day = const Value.absent(),
+    this.readSeconds = const Value.absent(),
+    this.cardsReviewed = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ActivityCompanion.insert({
+    required String day,
+    this.readSeconds = const Value.absent(),
+    this.cardsReviewed = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : day = Value(day);
+  static Insertable<ActivityDay> custom({
+    Expression<String>? day,
+    Expression<int>? readSeconds,
+    Expression<int>? cardsReviewed,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (day != null) 'day': day,
+      if (readSeconds != null) 'read_seconds': readSeconds,
+      if (cardsReviewed != null) 'cards_reviewed': cardsReviewed,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ActivityCompanion copyWith({
+    Value<String>? day,
+    Value<int>? readSeconds,
+    Value<int>? cardsReviewed,
+    Value<int>? rowid,
+  }) {
+    return ActivityCompanion(
+      day: day ?? this.day,
+      readSeconds: readSeconds ?? this.readSeconds,
+      cardsReviewed: cardsReviewed ?? this.cardsReviewed,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (readSeconds.present) {
+      map['read_seconds'] = Variable<int>(readSeconds.value);
+    }
+    if (cardsReviewed.present) {
+      map['cards_reviewed'] = Variable<int>(cardsReviewed.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActivityCompanion(')
+          ..write('day: $day, ')
+          ..write('readSeconds: $readSeconds, ')
+          ..write('cardsReviewed: $cardsReviewed, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -3974,6 +4244,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $HighlightsTable highlights = $HighlightsTable(this);
   late final $CardsTable cards = $CardsTable(this);
   late final $UserWordsTable userWords = $UserWordsTable(this);
+  late final $ActivityTable activity = $ActivityTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -3986,6 +4257,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     highlights,
     cards,
     userWords,
+    activity,
     settings,
   ];
   @override
@@ -7220,6 +7492,176 @@ typedef $$UserWordsTableProcessedTableManager =
       UserWord,
       PrefetchHooks Function()
     >;
+typedef $$ActivityTableCreateCompanionBuilder = ActivityCompanion Function({
+  required String day,
+  Value<int> readSeconds,
+  Value<int> cardsReviewed,
+  Value<int> rowid,
+});
+typedef $$ActivityTableUpdateCompanionBuilder = ActivityCompanion Function({
+  Value<String> day,
+  Value<int> readSeconds,
+  Value<int> cardsReviewed,
+  Value<int> rowid,
+});
+
+class $$ActivityTableFilterComposer
+    extends Composer<_$AppDatabase, $ActivityTable> {
+  $$ActivityTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get readSeconds => $composableBuilder(
+    column: $table.readSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cardsReviewed => $composableBuilder(
+    column: $table.cardsReviewed,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ActivityTableOrderingComposer
+    extends Composer<_$AppDatabase, $ActivityTable> {
+  $$ActivityTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get readSeconds => $composableBuilder(
+    column: $table.readSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cardsReviewed => $composableBuilder(
+    column: $table.cardsReviewed,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ActivityTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ActivityTable> {
+  $$ActivityTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get readSeconds => $composableBuilder(
+    column: $table.readSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get cardsReviewed => $composableBuilder(
+    column: $table.cardsReviewed,
+    builder: (column) => column,
+  );
+}
+
+class $$ActivityTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ActivityTable,
+          ActivityDay,
+          $$ActivityTableFilterComposer,
+          $$ActivityTableOrderingComposer,
+          $$ActivityTableAnnotationComposer,
+          $$ActivityTableCreateCompanionBuilder,
+          $$ActivityTableUpdateCompanionBuilder,
+          (
+            ActivityDay,
+            BaseReferences<_$AppDatabase, $ActivityTable, ActivityDay>,
+          ),
+          ActivityDay,
+          PrefetchHooks Function()
+        > {
+  $$ActivityTableTableManager(_$AppDatabase db, $ActivityTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ActivityTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ActivityTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ActivityTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> day = const Value.absent(),
+                Value<int> readSeconds = const Value.absent(),
+                Value<int> cardsReviewed = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ActivityCompanion(
+                day: day,
+                readSeconds: readSeconds,
+                cardsReviewed: cardsReviewed,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String day,
+                Value<int> readSeconds = const Value.absent(),
+                Value<int> cardsReviewed = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ActivityCompanion.insert(
+                day: day,
+                readSeconds: readSeconds,
+                cardsReviewed: cardsReviewed,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ActivityTable, ActivityDay>(table),
+                  BaseReferences<_$AppDatabase, $ActivityTable, ActivityDay>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ActivityTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ActivityTable,
+      ActivityDay,
+      $$ActivityTableFilterComposer,
+      $$ActivityTableOrderingComposer,
+      $$ActivityTableAnnotationComposer,
+      $$ActivityTableCreateCompanionBuilder,
+      $$ActivityTableUpdateCompanionBuilder,
+      (ActivityDay, BaseReferences<_$AppDatabase, $ActivityTable, ActivityDay>),
+      ActivityDay,
+      PrefetchHooks Function()
+    >;
 typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
   required String key,
   required String value,
@@ -7370,6 +7812,8 @@ class $AppDatabaseManager {
       $$CardsTableTableManager(_db, _db.cards);
   $$UserWordsTableTableManager get userWords =>
       $$UserWordsTableTableManager(_db, _db.userWords);
+  $$ActivityTableTableManager get activity =>
+      $$ActivityTableTableManager(_db, _db.activity);
   $$SettingsTableTableManager get settings =>
       $$SettingsTableTableManager(_db, _db.settings);
 }

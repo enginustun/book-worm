@@ -18,6 +18,8 @@ import '../../core/dictionary/lemmatizer.dart';
 import '../dictionary/meaning_sheet.dart';
 import '../cards/card_list.dart';
 import '../cards/cards_screen.dart';
+import '../../core/stats/reading_timer.dart';
+import '../chapter_words/chapter_words_screen.dart';
 import 'book_search.dart';
 import 'chapter_drawer.dart';
 import 'page_image_view.dart';
@@ -71,13 +73,27 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     // dispose içinde ref kullanılamaz; veritabanı baştan alınır.
     _db = ref.read(databaseProvider);
     _current.addListener(_scheduleSave);
+    // Okuma süresi: seri ve haftalık özet için.
+    _readingTimer = ReadingTimer(
+      onFlush: (s) => _db.addActivity(DateTime.now(), seconds: s),
+    );
+    _current.addListener(_readingTimer.touch);
+    _lifecycle = AppLifecycleListener(
+      onResume: () => _readingTimer.setActive(true),
+      onPause: () => _readingTimer.setActive(false),
+    );
   }
+
+  late final ReadingTimer _readingTimer;
+  late final AppLifecycleListener _lifecycle;
 
   @override
   void dispose() {
     _saveTimer?.cancel();
     _returnTimer?.cancel();
     _savePosition();
+    _lifecycle.dispose();
+    _readingTimer.dispose();
     _current.dispose();
     _pageController?.dispose();
     _scroll.dispose();
@@ -392,112 +408,121 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       value: colors.isDark
           ? SystemUiOverlayStyle.light
           : SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        key: _scaffoldKey,
-        backgroundColor: colors.background,
-        endDrawer: chapters.isEmpty
-            ? null
-            : ChapterDrawer(
-                chapters: chapters,
-                current: _current,
-                colors: colors,
-                onSelect: _jumpToChapter,
-              ),
-        drawerEdgeDragWidth: 28,
-        body: Stack(
-          children: [
-            SafeArea(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapUp: (d) => _onTap(d, context, paged),
-                child: content,
-              ),
-            ),
-            if (chapters.isNotEmpty)
-              ChapterStrip(
-                chapters: chapters,
-                pageCount: pages.length,
-                current: _current,
-                colors: colors,
-                onOpen: () => _scaffoldKey.currentState?.openEndDrawer(),
-              ),
-            if (_returnTo != null)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 32 + MediaQuery.paddingOf(context).bottom,
-                child: Center(
-                  child: FilledButton.tonalIcon(
-                    onPressed: () {
-                      final back = _returnTo!;
-                      setState(() => _returnTo = null);
-                      goTo(back);
-                    },
-                    icon: const Icon(Icons.undo),
-                    label: Text(l10n.backToPrevious),
+      // Her dokunuş (kaydırma dahil) okuma süresini canlı tutar.
+      child: Listener(
+        onPointerDown: (_) => _readingTimer.touch(),
+        child: Scaffold(
+          key: _scaffoldKey,
+          backgroundColor: colors.background,
+          endDrawer: chapters.isEmpty
+              ? null
+              : ChapterDrawer(
+                  chapters: chapters,
+                  current: _current,
+                  colors: colors,
+                  onSelect: _jumpToChapter,
+                  onWords: (i) => openChapterWords(
+                    context,
+                    bookId: widget.bookId,
+                    chapterIndex: i,
                   ),
                 ),
+          drawerEdgeDragWidth: 28,
+          body: Stack(
+            children: [
+              SafeArea(
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTapUp: (d) => _onTap(d, context, paged),
+                  child: content,
+                ),
               ),
-            _TopBar(
-              visible: _controls,
-              colors: colors,
-              book: book,
-              current: _current,
-              pages: pages,
-              titleOf: (i) => pageTitle(l10n, numbers[pages[i].id], i),
-              onSearch: () => showBookSearch(
-                context,
-                pages: readerPages,
-                initialQuery: _lastQuery,
+              if (chapters.isNotEmpty)
+                ChapterStrip(
+                  chapters: chapters,
+                  pageCount: pages.length,
+                  current: _current,
+                  colors: colors,
+                  onOpen: () => _scaffoldKey.currentState?.openEndDrawer(),
+                ),
+              if (_returnTo != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 32 + MediaQuery.paddingOf(context).bottom,
+                  child: Center(
+                    child: FilledButton.tonalIcon(
+                      onPressed: () {
+                        final back = _returnTo!;
+                        setState(() => _returnTo = null);
+                        goTo(back);
+                      },
+                      icon: const Icon(Icons.undo),
+                      label: Text(l10n.backToPrevious),
+                    ),
+                  ),
+                ),
+              _TopBar(
+                visible: _controls,
+                colors: colors,
+                book: book,
+                current: _current,
+                pages: pages,
                 titleOf: (i) => pageTitle(l10n, numbers[pages[i].id], i),
-                onSelect: (i, query) {
-                  setState(() {
-                    _searchTerm = query;
-                    _lastQuery = query;
-                    _controls = false;
-                  });
-                  goTo(i);
-                },
+                onSearch: () => showBookSearch(
+                  context,
+                  pages: readerPages,
+                  initialQuery: _lastQuery,
+                  titleOf: (i) => pageTitle(l10n, numbers[pages[i].id], i),
+                  onSelect: (i, query) {
+                    setState(() {
+                      _searchTerm = query;
+                      _lastQuery = query;
+                      _controls = false;
+                    });
+                    goTo(i);
+                  },
+                ),
               ),
-            ),
-            _BottomBar(
-              visible: _controls,
-              colors: colors,
-              paged: paged,
-              current: _current,
-              pages: pages,
-              numbers: numbers,
-              onGoTo: goTo,
-              onContents: () => chapters.isEmpty
-                  ? showNoChapters(context)
-                  : _scaffoldKey.currentState?.openEndDrawer(),
-              onBookmarks: () =>
-                  showBookmarksSheet(context, widget.bookId, goTo),
-              onHighlights: () =>
-                  showHighlightsSheet(context, widget.bookId, (pageId) {
-                    final i = pages.indexWhere((p) => p.id == pageId);
-                    if (i >= 0) goTo(i);
-                  }),
-              onWords: () => showModalBottomSheet<void>(
-                context: context,
-                isScrollControlled: true,
-                showDragHandle: true,
-                builder: (sheet) => SizedBox(
-                  height: MediaQuery.sizeOf(sheet).height * 0.75,
-                  child: CardList(
-                    bookId: widget.bookId,
-                    header: StudyHeader(bookId: widget.bookId),
-                    onOpenPage: (_, pageId) {
-                      Navigator.pop(sheet);
+              _BottomBar(
+                visible: _controls,
+                colors: colors,
+                paged: paged,
+                current: _current,
+                pages: pages,
+                numbers: numbers,
+                onGoTo: goTo,
+                onContents: () => chapters.isEmpty
+                    ? showNoChapters(context)
+                    : _scaffoldKey.currentState?.openEndDrawer(),
+                onBookmarks: () =>
+                    showBookmarksSheet(context, widget.bookId, goTo),
+                onHighlights: () =>
+                    showHighlightsSheet(context, widget.bookId, (pageId) {
                       final i = pages.indexWhere((p) => p.id == pageId);
                       if (i >= 0) goTo(i);
-                    },
+                    }),
+                onWords: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  showDragHandle: true,
+                  builder: (sheet) => SizedBox(
+                    height: MediaQuery.sizeOf(sheet).height * 0.75,
+                    child: CardList(
+                      bookId: widget.bookId,
+                      header: StudyHeader(bookId: widget.bookId),
+                      onOpenPage: (_, pageId) {
+                        Navigator.pop(sheet);
+                        final i = pages.indexWhere((p) => p.id == pageId);
+                        if (i >= 0) goTo(i);
+                      },
+                    ),
                   ),
                 ),
+                onAppearance: () => showAppearanceSheet(context),
               ),
-              onAppearance: () => showAppearanceSheet(context),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

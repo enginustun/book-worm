@@ -106,13 +106,26 @@ class Dictionary {
       ? const []
       : (jsonDecode(json as String) as List).cast<String>();
 
-  List<String> _formLemmas(String form) => [
+  /// Biçimin kökleri ve biçimin o kökte hangi sözcük türüne ait olduğu
+  /// (braving → brave, fiil).
+  List<(String, String?)> _formLemmas(String form) => [
     for (final r in _db.select(
-      'SELECT lemma FROM forms WHERE form = ? ORDER BY rowid',
+      'SELECT lemma, pos FROM forms WHERE form = ? ORDER BY rowid',
       [form],
     ))
-      r['lemma'] as String,
+      (r['lemma'] as String, r['pos'] as String?),
   ];
+
+  /// Kökün yaygınlık sırası (1 en yaygın; Tatoeba cümlelerinden). Listede
+  /// yoksa null: seyrek kelime. Eski sözlük dosyasında tablo yoksa da null.
+  int? rankOf(String lemma) {
+    try {
+      final r = _db.select('SELECT rank FROM freq WHERE lemma = ?', [lemma]);
+      return r.isEmpty ? null : r.first['rank'] as int;
+    } on SqliteException {
+      return null;
+    }
+  }
 
   /// Kökün bütün çekimli biçimleri (run → runs, ran, running).
   List<String> formsOf(String lemma) => [
@@ -140,17 +153,25 @@ class Dictionary {
     final entries = <DictEntry>[];
     String? lemma;
 
-    bool tryWord(String w) {
+    bool tryWord(String w, [String? pos]) {
       if (w.isEmpty || !tried.add(w)) return false;
-      final found = _entries(w);
+      var found = _entries(w);
       if (found.isEmpty) return false;
+      // Çekimli biçimin türündeki anlamlar öne: "braving" için "brave"
+      // fiilinin anlamı (göğüs germek) sıfattan (cesur) önce gelir.
+      if (pos != null && found.any((e) => e.pos == pos)) {
+        found = [
+          ...found.where((e) => e.pos == pos),
+          ...found.where((e) => e.pos != pos),
+        ];
+      }
       lemma ??= w;
       entries.addAll(found);
       return true;
     }
 
-    for (final l in _formLemmas(lower)) {
-      tryWord(l);
+    for (final (l, pos) in _formLemmas(lower)) {
+      tryWord(l, pos);
     }
     tryWord(lower);
     // Özel adlar için büyük harfli hali de denenir (London).
@@ -166,7 +187,7 @@ class Dictionary {
       final first = lower.substring(0, space);
       final rest = lower.substring(space);
       for (final c in [
-        ..._formLemmas(first),
+        for (final (l, _) in _formLemmas(first)) l,
         ...englishLemmaCandidates(first),
       ]) {
         if (tryWord('$c$rest')) break;

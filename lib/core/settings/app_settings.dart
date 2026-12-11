@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../srs/card_type.dart';
+
 import '../providers.dart';
 
 enum LibraryView { grid, list }
@@ -51,6 +53,7 @@ class AppSettings {
     this.reminderMinutes = 20 * 60,
     this.scanSteadiness = ScanSteadiness.normal,
     this.keepPageImages = true,
+    this.studyCardTypes = defaultStudyCardTypes,
   });
 
   /// 'system' (cihaz dili), 'tr' ya da 'en'.
@@ -84,6 +87,9 @@ class AppSettings {
   /// sonra fotoğraf silinir (yer açar, görüntüyle karşılaştırma olmaz).
   final bool keepPageImages;
 
+  /// Çalışırken kullanılacak kart türleri (en az biri).
+  final Set<StudyCardType> studyCardTypes;
+
   factory AppSettings.fromMap(Map<String, String> m) => AppSettings(
     uiLanguage: m['ui_language'] ?? 'system',
     defaultBookLanguage: m['default_book_language'] ?? 'en',
@@ -111,7 +117,17 @@ class AppSettings {
       ScanSteadiness.normal,
     ),
     keepPageImages: m['keep_page_images'] != 'false',
+    studyCardTypes: _cardTypes(m['study_card_types']),
   );
+
+  static Set<StudyCardType> _cardTypes(String? raw) {
+    if (raw == null) return defaultStudyCardTypes;
+    final set = {
+      for (final n in raw.split(','))
+        ...StudyCardType.values.where((t) => t.name == n),
+    };
+    return set.isEmpty ? defaultStudyCardTypes : set;
+  }
 
   static T _enum<T extends Enum>(List<T> values, String? name, T fallback) =>
       values.firstWhere((v) => v.name == name, orElse: () => fallback);
@@ -133,6 +149,7 @@ class AppSettings {
     int? reminderMinutes,
     ScanSteadiness? scanSteadiness,
     bool? keepPageImages,
+    Set<StudyCardType>? studyCardTypes,
   }) => AppSettings(
     uiLanguage: uiLanguage ?? this.uiLanguage,
     defaultBookLanguage: defaultBookLanguage ?? this.defaultBookLanguage,
@@ -150,6 +167,7 @@ class AppSettings {
     reminderMinutes: reminderMinutes ?? this.reminderMinutes,
     scanSteadiness: scanSteadiness ?? this.scanSteadiness,
     keepPageImages: keepPageImages ?? this.keepPageImages,
+    studyCardTypes: studyCardTypes ?? this.studyCardTypes,
   );
 }
 
@@ -234,6 +252,12 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setKeepPageImages(bool v) async {
     state = state.copyWith(keepPageImages: v);
     await _save('keep_page_images', '$v');
+  }
+
+  Future<void> setStudyCardTypes(Set<StudyCardType> v) async {
+    if (v.isEmpty) return;
+    state = state.copyWith(studyCardTypes: v);
+    await _save('study_card_types', v.map((t) => t.name).join(','));
   }
 
   Future<void> setLibraryView(LibraryView v) async {

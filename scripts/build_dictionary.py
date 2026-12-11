@@ -33,6 +33,12 @@ POS_KEEP = {
 }
 MAX_MEANINGS = 8
 MAX_GLOSSES = 4
+# Bu etiketli biçimler kök eşleştirmesine girmez.
+BAD_FORM_TAGS = {
+    'misspelling', 'obsolete', 'archaic', 'nonstandard', 'dialectal',
+    'pronunciation-spelling', 'eye-dialect', 'rare', 'humorous',
+}
+
 WORD_RE = re.compile(r"[A-Za-z]+(?:['’-][A-Za-z]+)*")
 
 # Türkçe Wiktionary'de çekim kayıtları ("... sözcüğünün çoğulu") anlam değildir.
@@ -73,7 +79,7 @@ def add_unique(target, value, limit):
 def main():
     # (kelime, tür) → kayıt
     entries = {}
-    forms = defaultdict(list)  # biçim → kökler
+    forms = defaultdict(list)  # biçim → [(kök, biçimin sözcük türü)]
 
     def entry(word, pos):
         key = (word, pos)
@@ -109,7 +115,7 @@ def main():
             if 'form-of' in s.get('tags', []) or s.get('form_of'):
                 for f in s.get('form_of', []):
                     if f.get('word'):
-                        forms[word].append(f['word'])
+                        forms[word].append((f['word'], pos))
                 continue
             for g in s.get('glosses', [])[:1]:
                 if not TR_FORM_HINT.search(g):
@@ -121,8 +127,12 @@ def main():
             add_unique(e['tr'], m, MAX_MEANINGS)
         e['ipa'] = e['ipa'] or first_ipa(d)
         for f in d.get('forms', []):
-            if f.get('form') and f['form'] != word:
-                forms[f['form']].append(word)
+            if (
+                f.get('form')
+                and f['form'] != word
+                and not BAD_FORM_TAGS.intersection(f.get('tags', []))
+            ):
+                forms[f['form']].append((word, pos))
 
     print('İngilizce Wiktionary okunuyor (birkaç dakika)…', flush=True)
     english_only = {}
@@ -139,9 +149,12 @@ def main():
         glosses = []
         for s in d.get('senses', []):
             if s.get('form_of') or s.get('alt_of'):
-                for f in s.get('form_of', []) + s.get('alt_of', []):
-                    if f.get('word') and f['word'] != word:
-                        forms[word].append(f['word'])
+                # Yazım yanlışı, eski ya da yöresel biçimler kök sayılmaz
+                # ("though" → "thought" yanlış eşleşmesi buradan geliyordu).
+                if not BAD_FORM_TAGS.intersection(s.get('tags', [])):
+                    for f in s.get('form_of', []) + s.get('alt_of', []):
+                        if f.get('word') and f['word'] != word:
+                            forms[word].append((f['word'], pos))
                 continue
             tags = s.get('tags', [])
             if 'form-of' in tags or 'alt-of' in tags:
@@ -158,8 +171,9 @@ def main():
                 and 'table-tags' not in tags
                 and 'inflection-template' not in tags
                 and 'romanization' not in tags
+                and not BAD_FORM_TAGS.intersection(tags)
             ):
-                forms[form].append(word)
+                forms[form].append((word, pos))
         # Türkçe çeviriler, anlam sırasına göre.
         by_sense = defaultdict(list)
         sense_order = []
@@ -207,10 +221,24 @@ def main():
 
     words = {w for w, _ in entries}
     lemma_of = defaultdict(list)
+    form_pos = {}  # (biçim, kök) → biçimin ait olduğu sözcük türü
     for form, lemmas in forms.items():
-        for l in lemmas:
+        for l, p in lemmas:
             if l in words and l not in lemma_of[form]:
                 lemma_of[form].append(l)
+                form_pos[(form, l)] = p
+
+    # Sıklık: Tatoeba'daki İngilizce cümlelerde kökün kaç cümlede geçtiği.
+    # Yaygın kelimeleri ayırmak için (bölüm kelimeleri listesi).
+    freq = defaultdict(int)
+    for en, _ in pairs:
+        seen_lemmas = set()
+        for t in WORD_RE.findall(en):
+            low = t.lower()
+            for l in lemma_of.get(low, []) or ([low] if low in words else []):
+                seen_lemmas.add(l)
+        for l in seen_lemmas:
+            freq[l] += 1
 
     examples = defaultdict(list)
     for en, tr in pairs:
@@ -237,10 +265,13 @@ def main():
         '''
         CREATE TABLE entries (id INTEGER PRIMARY KEY, word TEXT NOT NULL,
           pos TEXT NOT NULL, ipa TEXT, tr TEXT, en TEXT);
-        CREATE TABLE forms (form TEXT NOT NULL, lemma TEXT NOT NULL);
+        CREATE TABLE forms (form TEXT NOT NULL, lemma TEXT NOT NULL,
+          pos TEXT);
         CREATE TABLE examples (lemma TEXT NOT NULL, en TEXT NOT NULL,
           tr TEXT NOT NULL);
         CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
+        CREATE TABLE freq (lemma TEXT PRIMARY KEY, rank INTEGER NOT NULL)
+          WITHOUT ROWID;
         '''
     )
     # Aynı kelimenin türleri İngilizce Wiktionary'deki sırayla (en yaygın
@@ -267,12 +298,22 @@ def main():
         ],
     )
     db.executemany(
-        'INSERT INTO forms VALUES (?, ?)',
-        [(f.lower(), l) for f, ls in lemma_of.items() for l in ls if f.lower() != l],
+        'INSERT INTO forms VALUES (?, ?, ?)',
+        [
+            (f.lower(), l, form_pos.get((f, l)))
+            for f, ls in lemma_of.items()
+            for l in ls
+            if f.lower() != l
+        ],
     )
     db.executemany(
         'INSERT INTO examples VALUES (?, ?, ?)',
         [(l, en, tr) for l, xs in examples.items() for en, tr in xs],
+    )
+    ranked = sorted(freq.items(), key=lambda kv: (-kv[1], kv[0]))[:40000]
+    db.executemany(
+        'INSERT INTO freq VALUES (?, ?)',
+        [(l, i + 1) for i, (l, _) in enumerate(ranked)],
     )
     db.executemany(
         'INSERT INTO meta VALUES (?, ?)',

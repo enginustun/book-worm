@@ -560,5 +560,73 @@
   "translateOnDevice": "Cihazda çevir",
   "alsoAddToDictionary": "Seçtiğin çevirileri sözlüğe de ekle",
   "translateCard": "Çeviri ekle",
-  "spreadScanHelp": "Açık kitabın iki sayfası tek çekimde"
+  "spreadScanHelp": "Açık kitabın iki sayfası tek çekimde",
+  "streakDays": "{count} gün seri",
+  "bestStreak": "En uzun seri: {count} gün",
+  "streakStartHint": "Bugün en az bir dakika oku ya da kart çalış, seri başlasın.",
+  "thisWeek": "Bu hafta",
+  "minutesRead": "dk okuma",
+  "cardsStudied": "kart",
+  "activeDays": "etkin gün",
+  "percentRead": "%{percent} okundu",
+  "weeklySummary": "Haftalık özet",
+  "@streakDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@bestStreak": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@percentRead": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "promptReverse": "Bu anlamdaki kelime ne?",
+  "promptCloze": "Boşluğa gelen kelime ne?",
+  "promptListening": "Dinle: kelime ne, anlamı ne?",
+  "listenAgain": "Yeniden dinle",
+  "studyCardTypes": "Kart türleri",
+  "cardTypeClassic": "Kelimeden anlam",
+  "cardTypeReverse": "Anlamdan kelime",
+  "cardTypeCloze": "Cümlede boşluk doldurma",
+  "cardTypeListening": "Dinleyip bulma",
+  "studyCardTypesHelp": "Her kart tekrarda seçili türler arasında sırayla sorulur.",
+  "chapterWords": "Bölüm kelimeleri",
+  "chapterWordsHelp": "Bu bölümde geçen, yaygın olmayan ve kartlarında bulunmayan {count} kelime. En sık geçenler üstte.",
+  "chapterWordsEmpty": "Bu bölümde kartlarına eklenecek yeni kelime bulunamadı.",
+  "selectAll": "Tümünü seç",
+  "selectNone": "Seçimi kaldır",
+  "addSelectedToCards": "Kartlara ekle ({count})",
+  "wordsAddedToCards": "{count} kelime kartlara eklendi",
+  "@chapterWordsHelp": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@addSelectedToCards": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@wordsAddedToCards": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

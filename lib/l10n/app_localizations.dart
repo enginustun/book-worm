@@ -1804,6 +1804,162 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Açık kitabın iki sayfası tek çekimde'**
   String get spreadScanHelp;
+
+  /// No description provided for @streakDays.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} gün seri'**
+  String streakDays(int count);
+
+  /// No description provided for @bestStreak.
+  ///
+  /// In tr, this message translates to:
+  /// **'En uzun seri: {count} gün'**
+  String bestStreak(int count);
+
+  /// No description provided for @streakStartHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugün en az bir dakika oku ya da kart çalış, seri başlasın.'**
+  String get streakStartHint;
+
+  /// No description provided for @thisWeek.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu hafta'**
+  String get thisWeek;
+
+  /// No description provided for @minutesRead.
+  ///
+  /// In tr, this message translates to:
+  /// **'dk okuma'**
+  String get minutesRead;
+
+  /// No description provided for @cardsStudied.
+  ///
+  /// In tr, this message translates to:
+  /// **'kart'**
+  String get cardsStudied;
+
+  /// No description provided for @activeDays.
+  ///
+  /// In tr, this message translates to:
+  /// **'etkin gün'**
+  String get activeDays;
+
+  /// No description provided for @percentRead.
+  ///
+  /// In tr, this message translates to:
+  /// **'%{percent} okundu'**
+  String percentRead(int percent);
+
+  /// No description provided for @weeklySummary.
+  ///
+  /// In tr, this message translates to:
+  /// **'Haftalık özet'**
+  String get weeklySummary;
+
+  /// No description provided for @promptReverse.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu anlamdaki kelime ne?'**
+  String get promptReverse;
+
+  /// No description provided for @promptCloze.
+  ///
+  /// In tr, this message translates to:
+  /// **'Boşluğa gelen kelime ne?'**
+  String get promptCloze;
+
+  /// No description provided for @promptListening.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dinle: kelime ne, anlamı ne?'**
+  String get promptListening;
+
+  /// No description provided for @listenAgain.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden dinle'**
+  String get listenAgain;
+
+  /// No description provided for @studyCardTypes.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kart türleri'**
+  String get studyCardTypes;
+
+  /// No description provided for @cardTypeClassic.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelimeden anlam'**
+  String get cardTypeClassic;
+
+  /// No description provided for @cardTypeReverse.
+  ///
+  /// In tr, this message translates to:
+  /// **'Anlamdan kelime'**
+  String get cardTypeReverse;
+
+  /// No description provided for @cardTypeCloze.
+  ///
+  /// In tr, this message translates to:
+  /// **'Cümlede boşluk doldurma'**
+  String get cardTypeCloze;
+
+  /// No description provided for @cardTypeListening.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dinleyip bulma'**
+  String get cardTypeListening;
+
+  /// No description provided for @studyCardTypesHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Her kart tekrarda seçili türler arasında sırayla sorulur.'**
+  String get studyCardTypesHelp;
+
+  /// No description provided for @chapterWords.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bölüm kelimeleri'**
+  String get chapterWords;
+
+  /// No description provided for @chapterWordsHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu bölümde geçen, yaygın olmayan ve kartlarında bulunmayan {count} kelime. En sık geçenler üstte.'**
+  String chapterWordsHelp(int count);
+
+  /// No description provided for @chapterWordsEmpty.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu bölümde kartlarına eklenecek yeni kelime bulunamadı.'**
+  String get chapterWordsEmpty;
+
+  /// No description provided for @selectAll.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tümünü seç'**
+  String get selectAll;
+
+  /// No description provided for @selectNone.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seçimi kaldır'**
+  String get selectNone;
+
+  /// No description provided for @addSelectedToCards.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kartlara ekle ({count})'**
+  String addSelectedToCards(int count);
+
+  /// No description provided for @wordsAddedToCards.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} kelime kartlara eklendi'**
+  String wordsAddedToCards(int count);
 }
 
 class _AppLocalizationsDelegate

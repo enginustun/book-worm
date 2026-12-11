@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dictionary/offline_translate.dart';
+import '../../core/dictionary/online_translate.dart' show capitalizeFirst;
 import '../../core/dictionary/speech.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -34,7 +35,9 @@ Future<String?> translateOnDevice(
   } on MissingPluginException {
     result = null;
   }
-  if (result != null && result.trim().isNotEmpty) return result.trim();
+  if (result != null && result.trim().isNotEmpty) {
+    return capitalizeFirst(result.trim());
+  }
   if (!context.mounted) return null;
 
   // Yedek: ML Kit.
@@ -89,7 +92,7 @@ Future<String?> translateOnDevice(
       source: source,
       target: target,
     );
-    return text2.isEmpty ? null : text2;
+    return text2.isEmpty ? null : capitalizeFirst(text2);
   } catch (_) {
     messenger
       ..hideCurrentSnackBar()

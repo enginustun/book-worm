@@ -25,12 +25,15 @@ Plan: https://claude.ai/artifact/KecBeF3JeB1ehTLk16PGq8 (ekranlar, veri modeli, 
 - Durum: Riverpod 3 (`lib/core/providers.dart`, ayarlar `lib/core/settings`). Gezinme: go_router (`lib/app/router.dart`, alt menü StatefulShellRoute).
 - Veritabanı: Drift (`lib/core/db/database.dart`); şema değişince `dart run build_runner build`. Dosya yolları belgeler klasörüne göre göreli tutulur (`AppFiles`).
 - Widget testlerinde Drift gerçek zamanlı çalışır: `pumpAndSettle` yerine testteki `settle()` yardımcısını kullan.
-- Sözlük: `assets/dict/en_tr.sqlite` (salt okunur, `sqlite3` paketiyle açılır, `lib/core/dictionary`). `python3 scripts/build_dictionary.py <ham-veri-klasörü>` ile Wiktionary (kaikki.org, İngilizce + Türkçe sürüm) ve Tatoeba'dan üretilir; ham veriler `~/projects/book-worm-dictdata/raw`. Tablolar: entries, forms (çekim → kök), examples.
+- Sözlük: `assets/dict/en_tr.sqlite` (salt okunur, `sqlite3` paketiyle açılır, `lib/core/dictionary`). `python3 scripts/build_dictionary.py <ham-veri-klasörü>` ile Wiktionary (kaikki.org, İngilizce + Türkçe sürüm) ve Tatoeba'dan üretilir; ham veriler `~/projects/book-worm-dictdata/raw`. Tablolar: entries, forms (çekim → kök ve çekimin sözcük türü; yazım yanlışı, eski ve yöresel biçimler alınmaz), examples, freq (kök → yaygınlık sırası).
 - Telaffuz ve iOS sözlüğü: `ios/Runner/SpeechPlugin.swift` (kanal `bookworm/speech`, AVSpeechSynthesizer). Dart tarafı `lib/core/dictionary/speech.dart`.
 - Kullanıcı sözlüğü: `user_words` tablosu. Sözlükte olmayan ya da eksik kelimeye kullanıcı anlam ekler (elle ya da Apple Çeviri önerisiyle, `translate` / `prepareTranslation`, iOS 26+). iOS'un kendi sözlüğü (UIReferenceLibraryViewController) yalnızca gösterilebilir, içeriği okunamaz.
 - İnternetten anlam: `lib/core/dictionary/online_translate.dart` (MyMemory, anahtarsız; yalnızca kullanıcı "İnternetten bul" deyince, yalnızca kelime gönderilir). "Web'de bak" Tureng'i uygulama içi Safari'de açar.
 - Vurgu tek renk (yeşil). Kaydedilen kelimenin altı öğrenme durumuna göre renkli: yeni kırmızı, öğreniyor sarı, öğrendim mavi (`statusColor`).
 - Okuma ekranında seçim: `page_text_view.dart` içindeki `_ClampingSelectionDelegate`, tutamaç metnin dışına çıkınca seçimin paragraf başına atlamasını önler.
+- Etkinlik ve seri: `activity` tablosu (gün başına okuma saniyesi, çalışılan kart; şema v11). Okuma süresi `core/stats/reading_timer.dart` ile sayılır (3 dk dokunulmazsa durur). Seri ve haftalık özet `core/stats/streak.dart`, `features/stats/weekly_summary.dart` (kitaplıktaki alev düğmesi). Kitaplıktaki çubuk okuma ilerlemesi (`watchReadingProgress`).
+- Kart türleri: `core/srs/card_type.dart` (kelimeden anlam, anlamdan kelime, boşluk doldurma, dinleme; Ayarlar > Kart türleri). Tür, karta uyanlar arasında tekrar sayısıyla sırayla seçilir.
+- Bölüm kelimeleri: `features/chapter_words` (İçindekiler sekmesi ve okuma ekranındaki bölüm çekmecesinden). Sözlükteki `freq` tablosu (Tatoeba'dan yaygınlık sırası) ile ilk 1000 yaygın kök, özel adlar ve kartlardakiler çıkarılır.
 - Kart tekrarı: SM-2 (`lib/core/srs/sm2.dart`), kartta ease / interval / repetitions / lapses / dueAt. Çalışma ekranı `/study` (`features/cards/study_screen.dart`).
 - "Kartlara ekle" = öğrenme kartı (`cards` tablosu, satır sınıfı `VocabCard`). Kaydedilen kelimenin aynı kökten bütün biçimleri okuma ekranında altı noktalı çizgiyle gösterilir.
 - Hatırlatma: `ios/Runner/ReminderPlugin.swift` (kanal `bookworm/reminder`, UNUserNotificationCenter). `lib/core/reminder/reminder.dart` önümüzdeki 7 günün bildirimlerini o günün kart sayısıyla kurar; uygulama arka plana geçince ve ayar değişince yenilenir.
@@ -82,3 +85,4 @@ flutter build ios --debug --no-codesign  # imzasız derleme kontrolü
 - [x] Aşama 5: vurgular (alıntı özelliği istenmedi, çıkarıldı)
 - [x] Aşama 6: sözlük ve anlam penceresi (kelimeye kaydetme, aynı kökten kullanımların işaretlenmesi)
 - [x] Aşama 7: öğrenme kartları ve cila
+- [x] Aşama 8: öğrenmeyi derinleştirme (okuma ilerlemesi ve seri, kart türleri, bölüm öncesi kelime çalışması)

@@ -144,6 +144,18 @@ class Cards extends Table {
 
 /// Kullanıcının sözlüğe kendi eklediği anlam (gömülü sözlükte olmayan ya
 /// da eksik kalan kelimeler için). Sözlük aramasında en önde gösterilir.
+/// Günlük etkinlik: seri ve haftalık özet için. [day] yerel tarih
+/// (yyyy-MM-dd).
+@DataClassName('ActivityDay')
+class Activity extends Table {
+  TextColumn get day => text()();
+  IntColumn get readSeconds => integer().withDefault(const Constant(0))();
+  IntColumn get cardsReviewed => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {day};
+}
+
 class UserWords extends Table {
   IntColumn get id => integer().autoIncrement()();
 
@@ -166,14 +178,23 @@ class Settings extends Table {
 }
 
 @DriftDatabase(
-  tables: [Books, Pages, Bookmarks, Highlights, Cards, UserWords, Settings],
+  tables: [
+    Books,
+    Pages,
+    Bookmarks,
+    Highlights,
+    Cards,
+    UserWords,
+    Activity,
+    Settings,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'bookworm'));
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -207,6 +228,7 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(cards, cards.lastReviewedAt);
       }
       if (from < 10) await m.createTable(userWords);
+      if (from < 11) await m.createTable(activity);
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -379,8 +401,13 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Tekrar cevabını kaydeder.
-  Future<void> reviewCard(VocabCard card, ReviewGrade grade, {DateTime? now}) {
+  Future<void> reviewCard(
+    VocabCard card,
+    ReviewGrade grade, {
+    DateTime? now,
+  }) async {
     final t = now ?? DateTime.now();
+    await addActivity(t, cards: 1);
     final next = review(
       SrsState(
         ease: card.ease,
@@ -390,7 +417,7 @@ class AppDatabase extends _$AppDatabase {
       ),
       grade,
     );
-    return updateCard(
+    await updateCard(
       card.id,
       CardsCompanion(
         ease: Value(next.ease),
@@ -409,6 +436,56 @@ class AppDatabase extends _$AppDatabase {
       ),
     );
   }
+
+  // --- Etkinlik ---
+
+  static String dayKey(DateTime t) =>
+      '${t.year.toString().padLeft(4, '0')}-'
+      '${t.month.toString().padLeft(2, '0')}-'
+      '${t.day.toString().padLeft(2, '0')}';
+
+  /// O günün okuma süresine ve çalışılan kart sayısına ekler.
+  Future<void> addActivity(DateTime t, {int seconds = 0, int cards = 0}) =>
+      customStatement(
+        'INSERT INTO activity (day, read_seconds, cards_reviewed) '
+        'VALUES (?, ?, ?) ON CONFLICT(day) DO UPDATE SET '
+        'read_seconds = read_seconds + excluded.read_seconds, '
+        'cards_reviewed = cards_reviewed + excluded.cards_reviewed',
+        [dayKey(t), seconds, cards],
+      ).then((_) => notifyUpdates({TableUpdate.onTable(activity)}));
+
+  /// Son [days] günün etkinliği (gün anahtarına göre).
+  Stream<Map<String, ActivityDay>> watchActivity({int days = 400}) {
+    final now = DateTime.now();
+    final from = dayKey(DateTime(now.year, now.month, now.day - days));
+    return (select(activity)..where((a) => a.day.isBiggerOrEqualValue(from)))
+        .watch()
+        .map((rows) => {for (final r in rows) r.day: r});
+  }
+
+  /// Kitap başına okuma ilerlemesi (0-1): kalınan sayfanın sırası /
+  /// taranan sayfa sayısı (basılı toplam daha büyükse o).
+  Stream<Map<int, double>> watchReadingProgress() =>
+      customSelect(
+        'SELECT b.id AS id, b.total_pages AS total_pages, '
+        '(SELECT COUNT(*) FROM pages p WHERE p.book_id = b.id AND p.sort_index <= '
+        '(SELECT sort_index FROM pages WHERE id = b.last_read_page_id)) AS done, '
+        '(SELECT COUNT(*) FROM pages p WHERE p.book_id = b.id) AS scanned '
+        'FROM books b WHERE b.last_read_page_id IS NOT NULL',
+        readsFrom: {books, pages},
+      ).watch().map(
+        (rows) => {
+          for (final r in rows)
+            r.read<int>('id'): () {
+              final scanned = r.read<int>('scanned');
+              final total = r.readNullable<int>('total_pages') ?? 0;
+              final all = total > scanned ? total : scanned;
+              return all == 0
+                  ? 0.0
+                  : (r.read<int>('done') / all).clamp(0.0, 1.0);
+            }(),
+        },
+      );
 
   Future<void> updateCard(int id, CardsCompanion changes) =>
       (update(cards)..where((c) => c.id.equals(id))).write(changes);

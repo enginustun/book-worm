@@ -27,6 +27,18 @@ void main() {
       expect(dict.formsOf('run'), containsAll(['ran', 'running', 'runs']));
     });
 
+    test('yazım yanlışı eşleşmesi yok, çekimin türü öne gelir', () {
+      final though = dict.lookup('though');
+      expect(though.lemma, 'though');
+      expect(though.entries.first.word, 'though');
+      final braving = dict.lookup('braving');
+      expect(braving.lemma, 'brave');
+      expect(braving.entries.first.pos, 'verb');
+      // Sıfat olarak geçen "brave" ise yine önce sıfat.
+      expect(dict.lookup('brave').entries.first.pos, 'adj');
+      expect(dict.lookup('thought').lemma, 'think');
+    });
+
     test('olmayan kelime boş döner', () {
       expect(dict.lookup('qzxvbn').isEmpty, isTrue);
     });
