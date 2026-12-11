@@ -2284,6 +2284,60 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Galeriden seç'**
   String get pickFromGallery;
+
+  /// No description provided for @shelfTheme.
+  ///
+  /// In tr, this message translates to:
+  /// **'Raf teması'**
+  String get shelfTheme;
+
+  /// No description provided for @themeWalnut.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ceviz'**
+  String get themeWalnut;
+
+  /// No description provided for @themeOak.
+  ///
+  /// In tr, this message translates to:
+  /// **'Açık meşe'**
+  String get themeOak;
+
+  /// No description provided for @themeWhite.
+  ///
+  /// In tr, this message translates to:
+  /// **'Beyaz'**
+  String get themeWhite;
+
+  /// No description provided for @sortShelves.
+  ///
+  /// In tr, this message translates to:
+  /// **'Rafları sırala'**
+  String get sortShelves;
+
+  /// No description provided for @sortByTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ada göre'**
+  String get sortByTitle;
+
+  /// No description provided for @sortByAuthor.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yazara göre'**
+  String get sortByAuthor;
+
+  /// No description provided for @sortByAdded.
+  ///
+  /// In tr, this message translates to:
+  /// **'Eklenme sırasına göre'**
+  String get sortByAdded;
+
+  /// No description provided for @shelvesSorted.
+  ///
+  /// In tr, this message translates to:
+  /// **'Raflar sıralandı'**
+  String get shelvesSorted;
 }
 
 class _AppLocalizationsDelegate

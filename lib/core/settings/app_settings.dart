@@ -7,6 +7,9 @@ import '../providers.dart';
 
 enum LibraryView { grid, list, shelf }
 
+/// Raf görünümünün teması.
+enum ShelfTheme { walnut, oak, white, dark }
+
 /// Okuma modu: sayfa sayfa (yatay) ya da bütün kitap tek akışta (dikey).
 enum ReaderMode { paged, scroll }
 
@@ -43,6 +46,7 @@ class AppSettings {
     this.targetLanguage = 'tr',
     this.libraryView = LibraryView.grid,
     this.shelfCount = 3,
+    this.shelfTheme = ShelfTheme.walnut,
     this.spreadScan = false,
     this.autoScan = true,
     this.readerMode = ReaderMode.scroll,
@@ -68,6 +72,8 @@ class AppSettings {
 
   /// Raf görünümündeki raf sayısı.
   final int shelfCount;
+
+  final ShelfTheme shelfTheme;
 
   /// Taramada açık kitabın iki sayfasını tek çekimde al.
   final bool spreadScan;
@@ -112,6 +118,10 @@ class AppSettings {
       orElse: () => LibraryView.grid,
     ),
     shelfCount: int.tryParse(m['shelf_count'] ?? '') ?? 3,
+    shelfTheme: ShelfTheme.values.firstWhere(
+      (t) => t.name == m['shelf_theme'],
+      orElse: () => ShelfTheme.walnut,
+    ),
     spreadScan: m['spread_scan'] == 'true',
     autoScan: m['auto_scan'] != 'false',
     readerMode: _enum(ReaderMode.values, m['reader_mode'], ReaderMode.scroll),
@@ -155,6 +165,7 @@ class AppSettings {
     String? targetLanguage,
     LibraryView? libraryView,
     int? shelfCount,
+    ShelfTheme? shelfTheme,
     bool? spreadScan,
     bool? autoScan,
     ReaderMode? readerMode,
@@ -176,6 +187,7 @@ class AppSettings {
     targetLanguage: targetLanguage ?? this.targetLanguage,
     libraryView: libraryView ?? this.libraryView,
     shelfCount: shelfCount ?? this.shelfCount,
+    shelfTheme: shelfTheme ?? this.shelfTheme,
     spreadScan: spreadScan ?? this.spreadScan,
     autoScan: autoScan ?? this.autoScan,
     readerMode: readerMode ?? this.readerMode,
@@ -299,6 +311,11 @@ class SettingsController extends Notifier<AppSettings> {
     if (v.isEmpty) return;
     state = state.copyWith(studyCardTypes: v);
     await _save('study_card_types', v.map((t) => t.name).join(','));
+  }
+
+  Future<void> setShelfTheme(ShelfTheme v) async {
+    state = state.copyWith(shelfTheme: v);
+    await _save('shelf_theme', v.name);
   }
 
   Future<void> setShelfCount(int v) async {

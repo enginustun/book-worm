@@ -717,5 +717,14 @@
   "adjustSpine": "Sırtı düzelt",
   "completeBook": "Eksikleri tamamla",
   "addBackCoverLabel": "Arka kapağı ekle",
-  "pickFromGallery": "Galeriden seç"
+  "pickFromGallery": "Galeriden seç",
+  "shelfTheme": "Raf teması",
+  "themeWalnut": "Ceviz",
+  "themeOak": "Açık meşe",
+  "themeWhite": "Beyaz",
+  "sortShelves": "Rafları sırala",
+  "sortByTitle": "Ada göre",
+  "sortByAuthor": "Yazara göre",
+  "sortByAdded": "Eklenme sırasına göre",
+  "shelvesSorted": "Raflar sıralandı"
 }

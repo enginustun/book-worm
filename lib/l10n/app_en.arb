@@ -364,5 +364,14 @@
   "adjustSpine": "Adjust spine",
   "completeBook": "Complete missing parts",
   "addBackCoverLabel": "Add back cover",
-  "pickFromGallery": "Choose from library"
+  "pickFromGallery": "Choose from library",
+  "shelfTheme": "Shelf theme",
+  "themeWalnut": "Walnut",
+  "themeOak": "Light oak",
+  "themeWhite": "White",
+  "sortShelves": "Sort shelves",
+  "sortByTitle": "By title",
+  "sortByAuthor": "By author",
+  "sortByAdded": "By date added",
+  "shelvesSorted": "Shelves sorted"
 }

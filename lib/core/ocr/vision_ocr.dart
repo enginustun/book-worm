@@ -125,6 +125,16 @@ class DocumentDetector {
                 if (l case final Map<Object?, Object?> line)
                   (line['text']! as String, (line['size']! as num).toDouble()),
             ],
+            corners: switch (m['corners']) {
+              final List<Object?> c when c.length == 8 => [
+                for (var i = 0; i < 8; i += 2)
+                  Offset(
+                    (c[i]! as num).toDouble(),
+                    (c[i + 1]! as num).toDouble(),
+                  ),
+              ],
+              _ => null,
+            },
           ),
     ];
   }
@@ -163,16 +173,18 @@ class DocumentDetector {
 /// Raf fotoğrafında bulunan bir sırt: 0-1 arası dikdörtgen (sol üstten) ve
 /// üstündeki yazı satırları (metin, harf boyu).
 class DetectedSpine {
-  const DetectedSpine({required this.rect, required this.lines});
+  DetectedSpine({
+    required this.rect,
+    required this.lines,
+    List<Offset>? corners,
+  }) : corners =
+           corners ??
+           [rect.topLeft, rect.topRight, rect.bottomRight, rect.bottomLeft];
 
   final Rect rect;
   final List<(String, double)> lines;
 
-  /// Kırpma için köşeler: sol üst, sağ üst, sağ alt, sol alt.
-  List<Offset> get corners => [
-    rect.topLeft,
-    rect.topRight,
-    rect.bottomRight,
-    rect.bottomLeft,
-  ];
+  /// Kırpma için köşeler (sırt yatıksa eğik): sol üst, sağ üst, sağ alt,
+  /// sol alt.
+  final List<Offset> corners;
 }

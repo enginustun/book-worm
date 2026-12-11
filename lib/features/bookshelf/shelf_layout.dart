@@ -81,3 +81,49 @@ ShelfLayout insertShelf(ShelfLayout layout, int index) => [
   <int>[],
   ...layout.skip(index),
 ];
+
+enum ShelfSort { title, author, added }
+
+/// Kitapları [sort] sırasıyla dizip rafları baştan doldurur; bir rafa
+/// sığmayan kitap alt rafa geçer. En az [minShelves] raf olur.
+ShelfLayout sortedLayout(
+  List<Book> books,
+  ShelfSort sort, {
+  required double capacity,
+  required double Function(Book) spineWidth,
+  int minShelves = 1,
+}) {
+  int byTitle(Book a, Book b) =>
+      a.title.toLowerCase().compareTo(b.title.toLowerCase());
+  final sorted = [...books]
+    ..sort(
+      (a, b) => switch (sort) {
+        ShelfSort.title => byTitle(a, b),
+        ShelfSort.author => switch (a.author.toLowerCase().compareTo(
+          b.author.toLowerCase(),
+        )) {
+          0 => byTitle(a, b),
+          final c =>
+            a.author.isEmpty != b.author.isEmpty
+                ? (a.author.isEmpty ? 1 : -1)
+                : c,
+        },
+        ShelfSort.added => a.id.compareTo(b.id),
+      },
+    );
+  final shelves = <List<int>>[[]];
+  var used = 0.0;
+  for (final b in sorted) {
+    final w = spineWidth(b);
+    if (used + w > capacity && shelves.last.isNotEmpty) {
+      shelves.add([]);
+      used = 0;
+    }
+    shelves.last.add(b.id);
+    used += w;
+  }
+  while (shelves.length < minShelves) {
+    shelves.add([]);
+  }
+  return shelves;
+}

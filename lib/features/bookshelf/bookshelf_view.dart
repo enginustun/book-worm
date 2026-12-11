@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,6 +11,7 @@ import '../../widgets/book_spine.dart';
 import '../book3d/book3d.dart';
 import 'shelf_book_preview.dart';
 import 'shelf_layout.dart';
+import 'shelf_theme.dart';
 import '../../widgets/swipe_to_delete.dart';
 
 const _plank = 16.0;
@@ -29,6 +32,42 @@ double spineAspect(WidgetRef ref, Book b) =>
     (ref.watch(imageAspectProvider(b.spinePath)).value ??
             spineWidthRatio(b.totalPages))
         .clamp(0.03, 0.35);
+
+/// Son çizimdeki raf ölçüleri (sıralama kitapları raflara bunlarla dağıtır).
+({double capacity, double bookMax})? lastShelfMetrics;
+
+/// Bütün kitapları [sort] sırasıyla raflara yeniden dizer: raflar sırayla
+/// dolar, gerekirse raf eklenir. Önceki yerleşimi döndürür (geri almak için).
+Future<(ShelfLayout, int)> sortBookshelf(
+  WidgetRef ref,
+  List<Book> books,
+  ShelfSort sort,
+) async {
+  final metrics = lastShelfMetrics ?? (capacity: 360.0, bookMax: 200.0);
+  final settings = ref.read(settingsProvider);
+  double width(Book b) =>
+      shelfBookHeight(b, metrics.bookMax) *
+          (ref.read(imageAspectProvider(b.spinePath)).value ??
+                  spineWidthRatio(b.totalPages))
+              .clamp(0.03, 0.35) +
+      _gap;
+  final before = arrangeShelves(
+    books,
+    shelfCount: settings.shelfCount,
+    capacity: metrics.capacity,
+    spineWidth: width,
+  );
+  final next = sortedLayout(
+    books,
+    sort,
+    capacity: metrics.capacity,
+    spineWidth: width,
+    minShelves: settings.shelfCount,
+  );
+  await ref.read(databaseProvider).saveShelfLayout(next);
+  await ref.read(settingsProvider.notifier).setShelfCount(next.length);
+  return (before, settings.shelfCount);
+}
 
 /// Gerçek kitaplık görünümü: kitaplar sırtları dışarıda, ahşap raflarda.
 /// Basılı tutup sürükleyerek başka rafa ya da sıraya taşınır.
@@ -143,13 +182,17 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
             ? box.maxHeight / _shelvesOnScreen
             : 300.0;
         _bookMax = shelfHeight - _plank - 18;
+        lastShelfMetrics = (capacity: capacity, bookMax: _bookMax);
         final layout = _layout(capacity);
+        final style = shelfStyle(
+          ref.watch(settingsProvider.select((s) => s.shelfTheme)),
+        );
         return DecoratedBox(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF3B2A20), Color(0xFF2A1D16)],
+              colors: style.wall,
             ),
           ),
           child: ListView.builder(
@@ -165,6 +208,16 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
               final view = _Shelf(
                 key: ValueKey('shelf_$s'),
                 books: shelf,
+                style: style,
+                // Rafın sonunda yer varsa son kitap komşusuna yaslanır.
+                leanLast:
+                    shelf.length > 1 &&
+                    capacity -
+                            shelf.fold<double>(
+                              0,
+                              (sum, b) => sum + _spineWidth(b) + _gap,
+                            ) >
+                        _height(shelf.last) * 0.14,
                 onRemove: removable ? () => _confirmRemove(layout, s) : null,
                 height: shelfHeight,
                 bookHeight: _height,
@@ -201,6 +254,8 @@ class _Shelf extends StatelessWidget {
   const _Shelf({
     super.key,
     required this.books,
+    required this.style,
+    required this.leanLast,
     this.onRemove,
     required this.height,
     required this.bookHeight,
@@ -214,6 +269,8 @@ class _Shelf extends StatelessWidget {
   });
 
   final List<Book> books;
+  final ShelfStyle style;
+  final bool leanLast;
 
   /// Boş ve kaldırılabilir rafta: basılı tutunca çağrılır.
   final VoidCallback? onRemove;
@@ -255,16 +312,38 @@ class _Shelf extends StatelessWidget {
           onLongPress: onRemove,
           child: Stack(
             children: [
-              // Rafın arka duvarında hafif gölge.
+              // Üstteki rafın arka duvara düşen gölgesi.
               Positioned.fill(
                 bottom: _plank,
-                child: const DecoratedBox(
+                child: DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0x33000000), Color(0x00000000)],
-                      stops: [0, 0.25],
+                      colors: [
+                        Colors.black.withValues(alpha: 0.28 * style.shade),
+                        Colors.transparent,
+                      ],
+                      stops: const [0, 0.25],
+                    ),
+                  ),
+                ),
+              ),
+              // Kitapların dibinde, rafla birleştiği yerde koyuluk.
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: _plank,
+                height: 18,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.3 * style.shade),
+                        Colors.transparent,
+                      ],
                     ),
                   ),
                 ),
@@ -292,6 +371,9 @@ class _Shelf extends StatelessWidget {
                             width: spineWidth(books[i]),
                             height: bookHeight(books[i]),
                             slotHeight: height - _plank,
+                            leanOn: leanLast && i == books.length - 1
+                                ? bookHeight(books[i - 1])
+                                : null,
                             onOpen: onOpen,
                           ),
                         ),
@@ -303,12 +385,12 @@ class _Shelf extends StatelessWidget {
                   ),
                 ),
               ),
-              const Positioned(
+              Positioned(
                 left: 0,
                 right: 0,
                 bottom: 0,
                 height: _plank,
-                child: _Plank(),
+                child: ShelfPlank(style: style),
               ),
             ],
           ),
@@ -318,37 +400,22 @@ class _Shelf extends StatelessWidget {
   }
 }
 
-class _Plank extends StatelessWidget {
-  const _Plank();
-
-  @override
-  Widget build(BuildContext context) => const DecoratedBox(
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFFA47551), Color(0xFF7A5234), Color(0xFF5A3A24)],
-        stops: [0, 0.35, 1],
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: Color(0x88000000),
-          blurRadius: 8,
-          offset: Offset(0, 5),
-        ),
-      ],
-    ),
-  );
-}
-
 class _ShelfBook extends StatelessWidget {
   const _ShelfBook({
     required this.book,
     required this.width,
     required this.height,
     required this.slotHeight,
+    this.leanOn,
     required this.onOpen,
   });
+
+  /// Yaslandığı soldaki kitabın boyu (yaslanmıyorsa null). Kitap sol alt
+  /// köşesi üstünde sola yatar; üst kenarı komşunun köşesine değecek kadar
+  /// sağa kayar.
+  final double? leanOn;
+
+  static const _leanAngle = 0.1;
 
   final Book book;
   final double width;
@@ -394,10 +461,29 @@ class _ShelfBook extends StatelessWidget {
         ),
       ),
     );
+    final shift = leanOn == null
+        ? 0.0
+        // Önceki kitaptan sonraki aralık da kapanır: üstler değsin.
+        : math.max(
+            0.0,
+            math.min(leanOn!, height) * math.sin(_leanAngle) - _gap,
+          );
     Widget slot(Widget child) => SizedBox(
-      width: width + _gap,
+      width: width + _gap + shift,
       height: slotHeight,
-      child: Align(alignment: Alignment.bottomLeft, child: child),
+      child: Align(
+        alignment: Alignment.bottomLeft,
+        child: leanOn == null
+            ? child
+            : Padding(
+                padding: EdgeInsets.only(left: shift),
+                child: Transform.rotate(
+                  angle: -_leanAngle,
+                  alignment: Alignment.bottomLeft,
+                  child: child,
+                ),
+              ),
+      ),
     );
     return LongPressDraggable<int>(
       data: book.id,

@@ -151,6 +151,45 @@ void main() {
     expect(find.byKey(const ValueKey('bookshelf')), findsOneWidget);
   });
 
+  testWidgets('raf menüsü: tema seçilir, raflar sıralanır', (tester) async {
+    await tester.runAsync(() async {
+      await db.addBook(BooksCompanion.insert(title: 'Zeta'));
+      await db.addBook(BooksCompanion.insert(title: 'Alfa'));
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(
+      app(
+        settings: const AppSettings(
+          uiLanguage: 'tr',
+          libraryView: LibraryView.shelf,
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('shelf_menu')));
+    await settle(tester);
+    await tester.tap(find.text('Raf teması'));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('shelf_theme_white')));
+    await settle(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byKey(const ValueKey('bookshelf'))),
+    );
+    expect(container.read(settingsProvider).shelfTheme, ShelfTheme.white);
+    await tester.tap(find.byKey(const ValueKey('shelf_menu')));
+    await settle(tester);
+    await tester.tap(find.text('Rafları sırala'));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('sort_title')));
+    await settle(tester);
+    expect(find.text('Raflar sıralandı'), findsOneWidget);
+    final books = await tester.runAsync(db.getBooks);
+    final alfa = books!.firstWhere((b) => b.title == 'Alfa');
+    final zeta = books.firstWhere((b) => b.title == 'Zeta');
+    expect((alfa.shelf, alfa.shelfOrder), (0, 0));
+    expect((zeta.shelf, zeta.shelfOrder), (0, 1));
+  });
+
   testWidgets('görünüm menüsünde raf seçilir', (tester) async {
     await tester.runAsync(
       () => db.addBook(BooksCompanion.insert(title: 'Bir')),

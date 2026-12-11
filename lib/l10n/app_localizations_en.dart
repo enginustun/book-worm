@@ -1289,4 +1289,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pickFromGallery => 'Choose from library';
+
+  @override
+  String get shelfTheme => 'Shelf theme';
+
+  @override
+  String get themeWalnut => 'Walnut';
+
+  @override
+  String get themeOak => 'Light oak';
+
+  @override
+  String get themeWhite => 'White';
+
+  @override
+  String get sortShelves => 'Sort shelves';
+
+  @override
+  String get sortByTitle => 'By title';
+
+  @override
+  String get sortByAuthor => 'By author';
+
+  @override
+  String get sortByAdded => 'By date added';
+
+  @override
+  String get shelvesSorted => 'Shelves sorted';
 }

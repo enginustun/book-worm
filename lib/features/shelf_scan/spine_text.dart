@@ -228,8 +228,15 @@ SpineGuess guessTitleAuthor(
   }
 
   final title = kept.map((k) => k.$1.join(' ')).join(' ');
-  return SpineGuess(titleCase(title), titleCase(author?.join(' ') ?? ''));
+  return SpineGuess(
+    _trimPunctuation(titleCase(title)),
+    _trimPunctuation(titleCase(author?.join(' ') ?? '')),
+  );
 }
+
+/// Sondaki ve baştaki başıboş noktalama (OCR'ın "Douglas Adams:" gibi).
+String _trimPunctuation(String s) =>
+    s.replaceAll(RegExp(r'^[\s:;,.\-–—|]+|[\s:;,\-–—|]+$'), '');
 
 /// Karşılaştırma için: küçük harf, yalnız harf ve rakam.
 String normalizeTitle(String s) =>

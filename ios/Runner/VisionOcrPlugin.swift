@@ -81,6 +81,7 @@ final class VisionOcrPlugin: NSObject {
               [
                 "left": Double(s.rect.minX), "top": Double(s.rect.minY),
                 "width": Double(s.rect.width), "height": Double(s.rect.height),
+                "corners": s.corners.flatMap { [Double($0.x), Double($0.y)] },
                 "lines": s.lines.map { ["text": $0.text, "size": $0.size] },
               ] as [String: Any]
             }

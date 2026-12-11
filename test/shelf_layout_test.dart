@@ -81,4 +81,46 @@ void main() {
     expect(removeShelf(const [<int>[]], 0), const [<int>[]]);
     expect(insertShelf(removed, 1), layout);
   });
+
+  test('sıralama rafları baştan doldurur', () {
+    Book named(int id, String title, String author) => Book(
+      id: id,
+      title: title,
+      author: author,
+      language: 'en',
+      scanStatus: ScanStatus.none,
+      createdAt: DateTime(2026),
+    );
+    final books = [
+      named(1, 'Neuromancer', 'William Gibson'),
+      named(2, 'Dune', 'Frank Herbert'),
+      named(3, 'Anathem', ''),
+    ];
+    expect(
+      sortedLayout(
+        books,
+        ShelfSort.title,
+        capacity: 100,
+        spineWidth: (_) => 40,
+        minShelves: 3,
+      ),
+      [
+        [3, 2],
+        [1],
+        <int>[],
+      ],
+    );
+    // Yazarı olmayan sona.
+    expect(
+      sortedLayout(
+        books,
+        ShelfSort.author,
+        capacity: 1000,
+        spineWidth: (_) => 40,
+      ),
+      [
+        [2, 1, 3],
+      ],
+    );
+  });
 }

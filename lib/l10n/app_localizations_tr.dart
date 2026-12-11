@@ -1253,4 +1253,31 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pickFromGallery => 'Galeriden seç';
+
+  @override
+  String get shelfTheme => 'Raf teması';
+
+  @override
+  String get themeWalnut => 'Ceviz';
+
+  @override
+  String get themeOak => 'Açık meşe';
+
+  @override
+  String get themeWhite => 'Beyaz';
+
+  @override
+  String get sortShelves => 'Rafları sırala';
+
+  @override
+  String get sortByTitle => 'Ada göre';
+
+  @override
+  String get sortByAuthor => 'Yazara göre';
+
+  @override
+  String get sortByAdded => 'Eklenme sırasına göre';
+
+  @override
+  String get shelvesSorted => 'Raflar sıralandı';
 }

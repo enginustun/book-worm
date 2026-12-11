@@ -11,6 +11,8 @@ import '../../widgets/book_meta.dart';
 import '../../widgets/empty_state.dart';
 import '../book_detail/book_actions.dart';
 import '../bookshelf/bookshelf_view.dart';
+import '../bookshelf/shelf_layout.dart';
+import '../bookshelf/shelf_theme.dart';
 import '../stats/weekly_summary.dart';
 
 class LibraryScreen extends ConsumerWidget {
@@ -57,13 +59,42 @@ class LibraryScreen extends ConsumerWidget {
               onPressed: () => context.push('/shelf-scan'),
             ),
           if (hasBooks && view == LibraryView.shelf)
-            IconButton(
-              key: const ValueKey('add_shelf'),
-              tooltip: l10n.addShelf,
-              icon: const Icon(Icons.add_box_outlined),
-              onPressed: () => ref
-                  .read(settingsProvider.notifier)
-                  .setShelfCount(ref.read(settingsProvider).shelfCount + 1),
+            PopupMenuButton<String>(
+              key: const ValueKey('shelf_menu'),
+              onSelected: (v) => switch (v) {
+                'add' =>
+                  ref
+                      .read(settingsProvider.notifier)
+                      .setShelfCount(ref.read(settingsProvider).shelfCount + 1),
+                'sort' => _sortShelves(context, ref, books.value ?? const []),
+                _ => _pickTheme(context, ref),
+              },
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  value: 'add',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.add_box_outlined),
+                    title: Text(l10n.addShelf),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'sort',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.sort),
+                    title: Text(l10n.sortShelves),
+                  ),
+                ),
+                PopupMenuItem(
+                  value: 'theme',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.palette_outlined),
+                    title: Text(l10n.shelfTheme),
+                  ),
+                ),
+              ],
             ),
         ],
       ),
@@ -142,6 +173,61 @@ String viewLabel(AppLocalizations l10n, LibraryView v) => switch (v) {
   LibraryView.list => l10n.viewList,
   LibraryView.shelf => l10n.viewShelf,
 };
+
+Future<void> _pickTheme(BuildContext context, WidgetRef ref) async {
+  final theme = await pickShelfTheme(
+    context,
+    ref.read(settingsProvider).shelfTheme,
+  );
+  if (theme != null) {
+    await ref.read(settingsProvider.notifier).setShelfTheme(theme);
+  }
+}
+
+Future<void> _sortShelves(
+  BuildContext context,
+  WidgetRef ref,
+  List<Book> books,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final sort = await showModalBottomSheet<ShelfSort>(
+    context: context,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(title: Text(l10n.sortShelves)),
+          for (final (s, icon, label) in [
+            (ShelfSort.title, Icons.sort_by_alpha, l10n.sortByTitle),
+            (ShelfSort.author, Icons.person_outline, l10n.sortByAuthor),
+            (ShelfSort.added, Icons.schedule, l10n.sortByAdded),
+          ])
+            ListTile(
+              key: ValueKey('sort_${s.name}'),
+              leading: Icon(icon),
+              title: Text(label),
+              onTap: () => Navigator.pop(context, s),
+            ),
+        ],
+      ),
+    ),
+  );
+  if (sort == null || !context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  final (before, count) = await sortBookshelf(ref, books, sort);
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(l10n.shelvesSorted),
+      action: SnackBarAction(
+        label: l10n.undo,
+        onPressed: () async {
+          await ref.read(databaseProvider).saveShelfLayout(before);
+          await ref.read(settingsProvider.notifier).setShelfCount(count);
+        },
+      ),
+    ),
+  );
+}
 
 void _openBook(BuildContext context, Book book) =>
     context.go('/library/book/${book.id}');

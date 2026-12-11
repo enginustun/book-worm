@@ -20,11 +20,15 @@ enum ShelfSpineDetector {
     /// Yazı yüksekliği (piksel; dikey satırda harf boyu yatay ölçülür).
     let size: Double
     let rect: CGRect
+    /// Satırın yönü: dx/dy (dikey yazıda sırtın eğimi).
+    let slope: CGFloat
   }
 
   struct Spine {
-    /// Sol üstten, 0-1 arası.
+    /// Sol üstten, 0-1 arası (köşeleri çevreleyen dikdörtgen).
     let rect: CGRect
+    /// Eğik sırtın köşeleri, 0-1 arası: sol üst, sağ üst, sağ alt, sol alt.
+    let corners: [CGPoint]
     let lines: [Line]
   }
 
@@ -34,9 +38,9 @@ enum ShelfSpineDetector {
   static func detect(image: CIImage, languages: [String]) -> [Spine] {
     let scale = workWidth / image.extent.width
     let small = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
-    let w = Int(small.extent.width.rounded())
-    let h = Int(small.extent.height.rounded())
-    guard w > 10, h > 10 else { return [] }
+    let w0 = Int(small.extent.width.rounded())
+    let h0 = Int(small.extent.height.rounded())
+    guard w0 > 10, h0 > 10, let pixels0 = rgba(small, width: w0, height: h0) else { return [] }
 
     // Yazı: tam çözünürlükte daha iyi okunur (en fazla 2600 piksel).
     let ocrScale = min(1, 2600 / max(image.extent.width, image.extent.height))
@@ -48,38 +52,106 @@ enum ShelfSpineDetector {
     request.minimumTextHeight = 0.008
     try? VNImageRequestHandler(ciImage: ocrImage, options: [:]).perform([request])
 
+    // Fotoğraf yatık çekilmiş olabilir (her iki yöne): dikey yazıların
+    // ortanca eğiminden fotoğrafın açısı bulunur, analiz görüntüsü o açıyla
+    // döndürülüp sırtlar dikleştirilir; bulunan köşeler geri döndürülür.
+    // Her sırtın kendi eğimi ayrıca aranır (bkz. refine).
+    struct Obs {
+      let text: String
+      let tl: CGPoint, tr: CGPoint, bl: CGPoint, br: CGPoint
+    }
+    var observations: [Obs] = []
+    for obs in request.results ?? [] {
+      guard let cand = obs.topCandidates(1).first else { continue }
+      let text = cand.string.trimmingCharacters(in: .whitespaces)
+      if text.count < 2 { continue }
+      func px(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * CGFloat(w0), y: (1 - p.y) * CGFloat(h0)) }
+      observations.append(Obs(
+        text: text, tl: px(obs.topLeft), tr: px(obs.topRight), bl: px(obs.bottomLeft),
+        br: px(obs.bottomRight)))
+    }
+    let tilts = observations.compactMap { o -> CGFloat? in
+      let dx = o.tr.x - o.tl.x, dy = o.tr.y - o.tl.y
+      return abs(dy) > abs(dx) * 1.5 ? dx / dy : nil
+    }.sorted()
+    guard !tilts.isEmpty else { return [] }
+    let angle = atan(tilts[tilts.count / 2])
+    let rotate = abs(angle) > 0.01
+    let cosA = cos(angle), sinA = sin(angle)
+    let c0 = CGPoint(x: CGFloat(w0) / 2, y: CGFloat(h0) / 2)
+    let w = rotate ? Int(abs(CGFloat(w0) * cosA) + abs(CGFloat(h0) * sinA)) : w0
+    let h = rotate ? Int(abs(CGFloat(w0) * sinA) + abs(CGFloat(h0) * cosA)) : h0
+    let c1 = CGPoint(x: CGFloat(w) / 2, y: CGFloat(h) / 2)
+    /// Özgün → döndürülmüş (sol üstten piksel).
+    func forward(_ p: CGPoint) -> CGPoint {
+      guard rotate else { return p }
+      let x = p.x - c0.x, y = p.y - c0.y
+      return CGPoint(x: x * cosA - y * sinA + c1.x, y: x * sinA + y * cosA + c1.y)
+    }
+    /// Döndürülmüş → özgün.
+    func back(_ q: CGPoint) -> CGPoint {
+      guard rotate else { return q }
+      let x = q.x - c1.x, y = q.y - c1.y
+      return CGPoint(x: x * cosA + y * sinA + c0.x, y: -x * sinA + y * cosA + c0.y)
+    }
+    var pixels = pixels0
+    if rotate {
+      // Dışarıda kalan yerlere en yakın kenar pikseli (yapay kenar olmasın).
+      pixels = [UInt8](repeating: 0, count: w * h * 4)
+      for y in 0..<h {
+        for x in 0..<w {
+          let p = back(CGPoint(x: x, y: y))
+          let sx = min(max(Int(p.x), 0), w0 - 1), sy = min(max(Int(p.y), 0), h0 - 1)
+          let s = (sy * w0 + sx) * 4, d = (y * w + x) * 4
+          pixels[d] = pixels0[s]; pixels[d + 1] = pixels0[s + 1]; pixels[d + 2] = pixels0[s + 2]
+        }
+      }
+    }
+
     // Dikey satırlar, analiz görüntüsünün pikselinde (sol üstten).
     var lines: [Line] = []
     /// Sırtın üstünde yatay yazılar (yazar adı, cilt numarası): sırta
     /// sonradan eklenir, kenar bulmada kullanılmaz.
     var flat: [Line] = []
-    for obs in request.results ?? [] {
-      guard let cand = obs.topCandidates(1).first else { continue }
-      func px(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * CGFloat(w), y: (1 - p.y) * CGFloat(h)) }
-      let tl = px(obs.topLeft), tr = px(obs.topRight), bl = px(obs.bottomLeft)
-      let br = px(obs.bottomRight)
+    for o in observations {
+      var (tl, tr, bl, br) = (forward(o.tl), forward(o.tr), forward(o.bl), forward(o.br))
+      // Vision eğik bir satırı bazen dik bir kutuyla verir (yönü belirsiz).
+      // Uzun ve ince kutu dikey satırdır: fotoğrafın açısıyla eğik bir
+      // şerit kabul edilir, döndürülmüş görüntüde dikey olur.
+      let ox = [o.tl.x, o.tr.x, o.bl.x, o.br.x], oy = [o.tl.y, o.tr.y, o.bl.y, o.br.y]
+      let bw = ox.max()! - ox.min()!, bh = oy.max()! - oy.min()!
+      let ownDx = o.tr.x - o.tl.x, ownDy = o.tr.y - o.tl.y
+      let axisAligned = abs(ownDx) < 0.5 || abs(ownDy) < 0.5
+      if rotate, axisAligned, bh > bw * 1.5 {
+        let s = abs(sinA), c = cosA
+        let cos2 = c * c - s * s
+        let length = max(bh * 0.5, (bh * c - bw * s) / cos2)
+        let thick = max(4, (bw * c - bh * s) / cos2)
+        let mid = forward(CGPoint(x: (ox.max()! + ox.min()!) / 2, y: (oy.max()! + oy.min()!) / 2))
+        tl = CGPoint(x: mid.x + thick / 2, y: mid.y - length / 2)
+        tr = CGPoint(x: mid.x + thick / 2, y: mid.y + length / 2)
+        bl = CGPoint(x: mid.x - thick / 2, y: mid.y - length / 2)
+        br = CGPoint(x: mid.x - thick / 2, y: mid.y + length / 2)
+      }
       let midA = (tl.x + bl.x) / 2, midB = (tr.x + br.x) / 2
       let base = CGPoint(x: tr.x - tl.x, y: tr.y - tl.y)
       let size = hypot(tl.x - bl.x, tl.y - bl.y)
-      let box = obs.boundingBox
+      let xs = [tl.x, tr.x, bl.x, br.x], ys = [tl.y, tr.y, bl.y, br.y]
       let rect = CGRect(
-        x: box.minX * CGFloat(w), y: (1 - box.maxY) * CGFloat(h),
-        width: box.width * CGFloat(w), height: box.height * CGFloat(h))
-      let text = cand.string.trimmingCharacters(in: .whitespaces)
-      if text.count < 2 { continue }
+        x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
       guard abs(base.y) > abs(base.x) * 1.5 else {
         if abs(base.x) > abs(base.y) * 1.5 {
           flat.append(Line(
-            text: text, axis: rect.minX...rect.maxX, size: Double(size), rect: rect))
+            text: o.text, axis: rect.minX...rect.maxX, size: Double(size), rect: rect, slope: 0))
         }
         continue
       }
       lines.append(Line(
-        text: text, axis: min(midA, midB)...max(midA, midB), size: Double(size), rect: rect))
+        text: o.text, axis: min(midA, midB)...max(midA, midB), size: Double(size), rect: rect,
+        slope: base.x / base.y))
     }
     if lines.isEmpty { return [] }
 
-    guard let pixels = rgba(small, width: w, height: h) else { return [] }
     func color(_ x: Int, _ y: Int) -> (Int, Int, Int) {
       let i = (y * w + x) * 4
       return (Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2]))
@@ -169,7 +241,7 @@ enum ShelfSpineDetector {
           let to = Int(l.axis.lowerBound - CGFloat(l.size) * 0.2)
           if to - from >= 2,
             let cut = (from...to).max(by: { strength[$0] < strength[$1] }),
-            strength[cut] > 0.2
+            strength[cut] > 0.3
           {
             pieces.append((last.0, cut, last.2))
             last = (cut, last.1, [])
@@ -212,19 +284,98 @@ enum ShelfSpineDetector {
       }
     }
 
-    // Üst ve alt kenar: kitabın üstündeki duvar ve altındaki raf tahtası
-    // her sütunda yazıların çok üstünde / altında örneklenir; şeridin
-    // satır rengi o arka plana dönünce kitap biter.
+    // Sırtlar çoğu zaman biraz yatıktır: her sırtın sol ve sağ kenarı,
+    // eğimi aynı iki doğru olarak (x = merkez + eğim·(y - orta)) aranır.
+    // Eğim yazı satırlarının yönünden başlar; kenar, boyunca yatay renk
+    // değişiminin en çok satırda güçlü olduğu doğrudur.
+    var gradient = [Int](repeating: 0, count: w * h)
+    for y in 0..<h {
+      for x in 1..<(w - 1) { gradient[y * w + x] = diff(color(x - 1, y), color(x + 1, y)) }
+    }
     let minTop = Int(lines.map { $0.rect.minY }.min()!)
     let maxBottom = Int(lines.map { $0.rect.maxY }.max()!)
+    struct Edges {
+      var left: CGFloat
+      var right: CGFloat
+      var slope: CGFloat
+      var mid: CGFloat
+      func l(_ y: Int) -> CGFloat { left + slope * (CGFloat(y) - mid) }
+      func r(_ y: Int) -> CGFloat { right + slope * (CGFloat(y) - mid) }
+    }
+    func lineScore(_ x0: CGFloat, _ slope: CGFloat, _ mid: CGFloat, _ ya: Int, _ yb: Int) -> Int {
+      var hits = 0
+      for y in stride(from: ya, through: yb, by: 2) {
+        let x = Int((x0 + slope * (CGFloat(y) - mid)).rounded())
+        guard x > 1, x < w - 2 else { continue }
+        let i = y * w + x
+        if max(gradient[i - 1], gradient[i], gradient[i + 1]) > threshold { hits += 1 }
+      }
+      return hits
+    }
+    func refine(_ a: Int, _ b: Int, _ ls: [Line]) -> Edges {
+      let slopes = ls.map { $0.slope }.sorted()
+      let prior = slopes[slopes.count / 2]
+      let ya = max(0, Int(ls.map { $0.rect.minY }.min()!)), yb = min(h - 1, Int(ls.map { $0.rect.maxY }.max()!))
+      let mid = CGFloat(ya + yb) / 2
+      let reach = CGFloat(max(4, (b - a) / 3))
+      var best = Edges(left: CGFloat(a), right: CGFloat(b), slope: 0, mid: mid)
+      var bestScore = lineScore(CGFloat(a), 0, mid, ya, yb) + lineScore(CGFloat(b), 0, mid, ya, yb)
+      for k in -12...12 {
+        let slope = prior + CGFloat(k) * 0.008
+        guard abs(slope) < 0.3 else { continue }
+        // Yazı iki kenarın arasında kalmalı.
+        func inside(_ x: CGFloat, left: Bool) -> Bool {
+          ls.allSatisfy { l in
+            let y = Int(l.rect.midY)
+            let ex = x + slope * (CGFloat(y) - mid)
+            let axis = (l.axis.lowerBound + l.axis.upperBound) / 2
+            let half = CGFloat(l.size) * 0.3
+            return left ? ex <= axis - half : ex >= axis + half
+          }
+        }
+        var lBest: (CGFloat, Int)?
+        var x = CGFloat(a) - reach
+        while x <= CGFloat(a) + reach {
+          if inside(x, left: true) {
+            let sc = lineScore(x, slope, mid, ya, yb)
+            if sc > (lBest?.1 ?? -1) { lBest = (x, sc) }
+          }
+          x += 1
+        }
+        var rBest: (CGFloat, Int)?
+        x = CGFloat(b) - reach
+        while x <= CGFloat(b) + reach {
+          if inside(x, left: false) {
+            let sc = lineScore(x, slope, mid, ya, yb)
+            if sc > (rBest?.1 ?? -1) { rBest = (x, sc) }
+          }
+          x += 1
+        }
+        if let lb = lBest, let rb = rBest, lb.1 + rb.1 > bestScore, rb.0 - lb.0 > 4 {
+          bestScore = lb.1 + rb.1
+          best = Edges(left: lb.0, right: rb.0, slope: slope, mid: mid)
+        }
+      }
+      return best
+    }
+
+    // Üst ve alt kenar: kitabın üstündeki duvar ve altındaki raf tahtası
+    // her sütunda yazıların çok üstünde / altında örneklenir; şeridin
+    // satır rengi o arka plana dönünce kitap biter. Şerit sırtla birlikte
+    // eğiktir.
     let refTop = max(0, minTop - h * 15 / 100)
     let refBottom = min(h - 1, maxBottom + h * 10 / 100)
-    var found: [(Int, Int, [Line], Int, Int, Int, Int)] = []
+    var found: [(Edges, [Line], Int, Int)] = []
     for (a, b, ls) in groups {
-      let inset = max(1, (b - a) / 5)
-      let xa = a + inset, xb = b - inset
-      guard xb > xa else { continue }
+      let e = refine(a, b, ls)
+      let inset = max(1, (e.right - e.left) / 5)
+      func span(_ y: Int) -> (Int, Int) {
+        let xa = max(0, Int(e.l(y) + inset)), xb = min(w - 1, Int(e.r(y) - inset))
+        return (xa, max(xa + 1, xb))
+      }
+      guard e.right - e.left > 2 * inset + 1 else { continue }
       func rowColor(_ y: Int) -> (Int, Int, Int) {
+        let (xa, xb) = span(y)
         var r = 0, g = 0, bl = 0
         for x in xa..<xb { let c = color(x, y); r += c.0; g += c.1; bl += c.2 }
         let n = xb - xa
@@ -251,20 +402,23 @@ enum ShelfSpineDetector {
       }
       let top = edge(from: textTop, to: refTop, step: -1, bg: topBg)
       let bottom = edge(from: textBottom, to: refBottom, step: 1, bg: bottomBg)
-      found.append((a, b, ls, top, bottom, xa, xb))
+      found.append((e, ls, top, bottom))
     }
     // Kitaplar aynı rafa basar: alt kenar ortak raf çizgisinin yakınında,
     // orada dikey renk değişiminin en güçlü olduğu satırdır (beyaz sırt
     // beyaz rafla karışsa da, kitabın gölgesi taşsa da).
     var spines: [Spine] = []
     guard !found.isEmpty else { return [] }
-    let shelfLine = found.map { $0.4 }.sorted()[found.count / 2]
-    for (a, b, ls, top, _, xa, xb) in found {
+    let shelfLine = found.map { $0.3 }.sorted()[found.count / 2]
+    for (e, ls, top, _) in found {
+      let inset = max(1, (e.right - e.left) / 5)
       func rowEdge(_ y: Int) -> Int {
         guard y >= 2, y < h - 2 else { return 0 }
+        let xa = max(0, Int(e.l(y) + inset)), xb = min(w - 1, Int(e.r(y) - inset))
+        guard xb > xa else { return 0 }
         var sum = 0
         for x in xa..<xb { sum += diff(color(x, y - 2), color(x, y + 2)) }
-        return sum / max(xb - xa, 1)
+        return sum / (xb - xa)
       }
       let textBottom = Int(ls.map { $0.rect.maxY }.max()!)
       let lo = max(textBottom, shelfLine - h * 5 / 100)
@@ -282,17 +436,30 @@ enum ShelfSpineDetector {
           top = first.0
         }
       }
+      // Köşeler: üst ve alt kenar sırta diktir (eğik kitap köşesine basar).
+      func corner(_ x: CGFloat, _ y: Int, _ centerX: CGFloat) -> CGPoint {
+        let p = back(CGPoint(x: x, y: CGFloat(y) - e.slope * (x - centerX)))
+        return CGPoint(
+          x: min(max(p.x, 0), CGFloat(w0)) / CGFloat(w0),
+          y: min(max(p.y, 0), CGFloat(h0)) / CGFloat(h0))
+      }
+      let topC = (e.l(top) + e.r(top)) / 2, bottomC = (e.l(bottom) + e.r(bottom)) / 2
+      let corners = [
+        corner(e.l(top), top, topC), corner(e.r(top), top, topC),
+        corner(e.r(bottom), bottom, bottomC), corner(e.l(bottom), bottom, bottomC),
+      ]
+      let xs = corners.map { $0.x }, ys = corners.map { $0.y }
       let rect = CGRect(
-        x: CGFloat(a) / CGFloat(w), y: CGFloat(top) / CGFloat(h),
-        width: CGFloat(b - a) / CGFloat(w), height: CGFloat(bottom - top) / CGFloat(h))
+        x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()!, height: ys.max()! - ys.min()!)
       let inside = flat.filter {
-        $0.rect.midX > CGFloat(a) && $0.rect.midX < CGFloat(b)
-          && $0.rect.midY > CGFloat(top) && $0.rect.midY < CGFloat(bottom)
+        let y = Int($0.rect.midY)
+        return $0.rect.midX > e.l(y) && $0.rect.midX < e.r(y)
+          && y > top && y < bottom
       }
       let ordered = (ls + inside).sorted {
         ($0.rect.minY, $0.rect.minX) < ($1.rect.minY, $1.rect.minX)
       }
-      spines.append(Spine(rect: rect, lines: ordered))
+      spines.append(Spine(rect: rect, corners: corners, lines: ordered))
     }
     return spines
   }

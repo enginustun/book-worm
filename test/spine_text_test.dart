@@ -57,4 +57,12 @@ void main() {
     expect(sameTitle('Fahrenheit 451', 'Fahrenhet 451'), isTrue);
     expect(sameTitle('Dune', 'Neuromancer'), isFalse);
   });
+
+  test('sondaki başıboş noktalama atılır', () {
+    final g = guessTitleAuthor([
+      const SpineLine("THE HITCHHIKER'S GUIDE TO THE GALAXY", 30),
+      const SpineLine('DOUGLAS ADAMS:', 30),
+    ], isWord: (w) => !{'douglas', 'adams'}.contains(w.toLowerCase()));
+    expect(g.author, 'Douglas Adams');
+  });
 }
