@@ -1114,4 +1114,47 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get readFromHere => 'Buradan oku';
+
+  @override
+  String get pronunciationPractice => 'Telaffuz alıştırması';
+
+  @override
+  String get practicePronunciation => 'Telaffuzunu dene';
+
+  @override
+  String get speakNow => 'Oku';
+
+  @override
+  String get listeningNow => 'Dinliyorum…';
+
+  @override
+  String get tryAgain => 'Yeniden dene';
+
+  @override
+  String heardText(String text) {
+    return 'Duyulan: $text';
+  }
+
+  @override
+  String scoreCorrect(int percent) {
+    return '%$percent doğru';
+  }
+
+  @override
+  String get scoreGreat => 'Harika!';
+
+  @override
+  String get scoreGood =>
+      'Kırmızı kelimelere dokunup nasıl okunduğunu dinle, sonra yeniden dene.';
+
+  @override
+  String get scoreRetry => 'Önce Dinle ile metni dinleyip yeniden dene.';
+
+  @override
+  String get micPermissionNeeded =>
+      'Mikrofon ve konuşma tanıma izni gerekli. iPhone Ayarlar › LingoWorm bölümünden izin verebilirsin.';
+
+  @override
+  String get recognitionUnavailable =>
+      'Bu dil için konuşma tanıma şu an kullanılamıyor.';
 }

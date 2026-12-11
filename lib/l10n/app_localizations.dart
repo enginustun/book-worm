@@ -2044,6 +2044,78 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Buradan oku'**
   String get readFromHere;
+
+  /// No description provided for @pronunciationPractice.
+  ///
+  /// In tr, this message translates to:
+  /// **'Telaffuz alıştırması'**
+  String get pronunciationPractice;
+
+  /// No description provided for @practicePronunciation.
+  ///
+  /// In tr, this message translates to:
+  /// **'Telaffuzunu dene'**
+  String get practicePronunciation;
+
+  /// No description provided for @speakNow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oku'**
+  String get speakNow;
+
+  /// No description provided for @listeningNow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dinliyorum…'**
+  String get listeningNow;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeniden dene'**
+  String get tryAgain;
+
+  /// No description provided for @heardText.
+  ///
+  /// In tr, this message translates to:
+  /// **'Duyulan: {text}'**
+  String heardText(String text);
+
+  /// No description provided for @scoreCorrect.
+  ///
+  /// In tr, this message translates to:
+  /// **'%{percent} doğru'**
+  String scoreCorrect(int percent);
+
+  /// No description provided for @scoreGreat.
+  ///
+  /// In tr, this message translates to:
+  /// **'Harika!'**
+  String get scoreGreat;
+
+  /// No description provided for @scoreGood.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kırmızı kelimelere dokunup nasıl okunduğunu dinle, sonra yeniden dene.'**
+  String get scoreGood;
+
+  /// No description provided for @scoreRetry.
+  ///
+  /// In tr, this message translates to:
+  /// **'Önce Dinle ile metni dinleyip yeniden dene.'**
+  String get scoreRetry;
+
+  /// No description provided for @micPermissionNeeded.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mikrofon ve konuşma tanıma izni gerekli. iPhone Ayarlar › LingoWorm bölümünden izin verebilirsin.'**
+  String get micPermissionNeeded;
+
+  /// No description provided for @recognitionUnavailable.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu dil için konuşma tanıma şu an kullanılamıyor.'**
+  String get recognitionUnavailable;
 }
 
 class _AppLocalizationsDelegate

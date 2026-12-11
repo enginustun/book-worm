@@ -31,6 +31,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>LingoWorm, telaffuz alıştırmasında sesini dinlemek için mikrofonu kullanır.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>LingoWorm, telaffuz alıştırmasında okuduğunu metinle karşılaştırmak için konuşma tanımayı kullanır.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>LingoWorm, kitap sayfalarını taramak için kamerayı kullanır.</string>
 	<key>UIApplicationSceneManifest</key>

@@ -21,6 +21,7 @@ import '../cards/cards_screen.dart';
 import '../../core/dictionary/speech.dart';
 import '../../core/languages/languages.dart';
 import '../../core/stats/reading_timer.dart';
+import '../pronunciation/pronunciation_sheet.dart';
 import '../settings/voice_picker.dart';
 import '../chapter_words/chapter_words_screen.dart';
 import 'book_search.dart';
@@ -436,6 +437,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
     Widget pageBodyFor(int i, (int, int, int)? spoken) => _PageBody(
       onReadFrom: (offset) => _readFrom(i, offset: offset),
+      onPractice: (text) {
+        if (_reading && !_readPaused) _togglePause();
+        showPronunciationSheet(
+          context,
+          text: text.replaceAll(RegExp(r'\s+'), ' '),
+          language: book.language,
+        );
+      },
       spokenRange: spoken != null && spoken.$1 == i
           ? (spoken.$2, spoken.$3)
           : null,
@@ -869,6 +878,7 @@ class _PageBody extends StatelessWidget {
     this.clearSelection,
     this.spokenRange,
     this.onReadFrom,
+    this.onPractice,
   });
 
   final ReaderPage page;
@@ -890,6 +900,7 @@ class _PageBody extends StatelessWidget {
   final Listenable? clearSelection;
   final (int, int)? spokenRange;
   final ValueChanged<int>? onReadFrom;
+  final ValueChanged<String>? onPractice;
 
   /// İçindekiler satırına dokununca o sayfa numarasına gider.
   final ValueChanged<int> onEntry;
@@ -971,6 +982,7 @@ class _PageBody extends StatelessWidget {
               searchTerm: searchTerm,
               spokenRange: spokenRange,
               onReadFrom: onReadFrom,
+              onPractice: onPractice,
               headingLength: headingParagraphs == 0
                   ? 0
                   : pageString(page.paragraphs.take(headingParagraphs).toList())

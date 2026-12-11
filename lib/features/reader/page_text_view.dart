@@ -44,6 +44,7 @@ class PageTextView extends StatefulWidget {
     this.clearSelection,
     this.onLookUpSelection,
     this.onReadFrom,
+    this.onPractice,
     this.headingLength = 0,
     this.searchTerm,
     this.spokenRange,
@@ -76,6 +77,9 @@ class PageTextView extends StatefulWidget {
 
   /// Seçimin başından sesli okumaya başlar.
   final ValueChanged<int>? onReadFrom;
+
+  /// Seçili metinle telaffuz alıştırması.
+  final ValueChanged<String>? onPractice;
 
   /// Değişince seçim kaldırılır (sayfanın boş yerine dokunulunca).
   final Listenable? clearSelection;
@@ -474,6 +478,19 @@ class _PageTextViewState extends State<PageTextView> {
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.play_arrow),
                         onPressed: () => _readFromSelection(region),
+                      ),
+                    if (widget.onPractice != null)
+                      IconButton(
+                        key: const ValueKey('practice_selection'),
+                        tooltip: l10n.practicePronunciation,
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.mic_none),
+                        onPressed: () {
+                          final text = _selected.trim();
+                          region.hideToolbar();
+                          region.clearSelection();
+                          if (text.isNotEmpty) widget.onPractice!(text);
+                        },
                       ),
                     TextButton(
                       onPressed: () {

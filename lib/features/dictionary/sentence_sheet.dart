@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/dictionary/online_translate.dart';
 import '../../core/dictionary/speech.dart';
 import '../../core/languages/languages.dart';
+import '../pronunciation/pronunciation_sheet.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Seçim bir cümle gibi mi (sözlükte aranacak kelime ya da deyim değil)?
@@ -123,6 +124,16 @@ class _SentenceSheetState extends State<SentenceSheet> {
                   tooltip: l10n.pronounce,
                   icon: const Icon(Icons.volume_up),
                   onPressed: () => Speech.speak(widget.text, language: speech),
+                ),
+                IconButton(
+                  key: const ValueKey('practice_sentence'),
+                  tooltip: l10n.practicePronunciation,
+                  icon: const Icon(Icons.mic_none),
+                  onPressed: () => showPronunciationSheet(
+                    context,
+                    text: widget.text,
+                    language: widget.sourceLanguage,
+                  ),
                 ),
               ],
             ),

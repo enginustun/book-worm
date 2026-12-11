@@ -324,5 +324,17 @@
   "readAloud": "Read aloud",
   "stopReading": "Stop reading",
   "percentShort": "{percent}%",
-  "readFromHere": "Read from here"
+  "readFromHere": "Read from here",
+  "pronunciationPractice": "Pronunciation practice",
+  "practicePronunciation": "Practice pronunciation",
+  "speakNow": "Read",
+  "listeningNow": "Listening…",
+  "tryAgain": "Try again",
+  "heardText": "Heard: {text}",
+  "scoreCorrect": "{percent}% correct",
+  "scoreGreat": "Great!",
+  "scoreGood": "Tap the red words to hear them, then try again.",
+  "scoreRetry": "Listen to the text first, then try again.",
+  "micPermissionNeeded": "Microphone and speech recognition permission is needed. You can allow it in iPhone Settings › LingoWorm.",
+  "recognitionUnavailable": "Speech recognition isn't available for this language right now."
 }

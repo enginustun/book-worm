@@ -1151,4 +1151,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readFromHere => 'Read from here';
+
+  @override
+  String get pronunciationPractice => 'Pronunciation practice';
+
+  @override
+  String get practicePronunciation => 'Practice pronunciation';
+
+  @override
+  String get speakNow => 'Read';
+
+  @override
+  String get listeningNow => 'Listening…';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String heardText(String text) {
+    return 'Heard: $text';
+  }
+
+  @override
+  String scoreCorrect(int percent) {
+    return '$percent% correct';
+  }
+
+  @override
+  String get scoreGreat => 'Great!';
+
+  @override
+  String get scoreGood => 'Tap the red words to hear them, then try again.';
+
+  @override
+  String get scoreRetry => 'Listen to the text first, then try again.';
+
+  @override
+  String get micPermissionNeeded =>
+      'Microphone and speech recognition permission is needed. You can allow it in iPhone Settings › LingoWorm.';
+
+  @override
+  String get recognitionUnavailable =>
+      'Speech recognition isn\'t available for this language right now.';
 }

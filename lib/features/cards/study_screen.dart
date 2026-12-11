@@ -7,6 +7,7 @@ import '../../core/dictionary/speech.dart';
 import '../../core/languages/languages.dart';
 import '../../core/providers.dart';
 import '../../core/srs/sm2.dart';
+import '../pronunciation/pronunciation_sheet.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/srs/card_type.dart';
@@ -136,6 +137,16 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
           tooltip: l10n.pronounce,
           icon: const Icon(Icons.volume_up),
           onPressed: speak,
+        ),
+        IconButton(
+          key: const ValueKey('practice_card'),
+          tooltip: l10n.practicePronunciation,
+          icon: const Icon(Icons.mic_none),
+          onPressed: () => showPronunciationSheet(
+            context,
+            text: card.lemma,
+            language: card.sourceLanguage,
+          ),
         ),
       ],
     );

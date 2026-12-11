@@ -642,5 +642,31 @@
       }
     }
   },
-  "readFromHere": "Buradan oku"
+  "readFromHere": "Buradan oku",
+  "pronunciationPractice": "Telaffuz alıştırması",
+  "practicePronunciation": "Telaffuzunu dene",
+  "speakNow": "Oku",
+  "listeningNow": "Dinliyorum…",
+  "tryAgain": "Yeniden dene",
+  "heardText": "Duyulan: {text}",
+  "scoreCorrect": "%{percent} doğru",
+  "scoreGreat": "Harika!",
+  "scoreGood": "Kırmızı kelimelere dokunup nasıl okunduğunu dinle, sonra yeniden dene.",
+  "scoreRetry": "Önce Dinle ile metni dinleyip yeniden dene.",
+  "micPermissionNeeded": "Mikrofon ve konuşma tanıma izni gerekli. iPhone Ayarlar › LingoWorm bölümünden izin verebilirsin.",
+  "recognitionUnavailable": "Bu dil için konuşma tanıma şu an kullanılamıyor.",
+  "@heardText": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "@scoreCorrect": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  }
 }

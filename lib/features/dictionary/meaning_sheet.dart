@@ -9,6 +9,7 @@ import '../../core/files/system_files.dart';
 import '../../core/dictionary/speech.dart';
 import '../../core/languages/languages.dart';
 import '../../core/providers.dart';
+import '../pronunciation/pronunciation_sheet.dart';
 import '../../l10n/app_localizations.dart';
 import 'sentence_sheet.dart';
 import 'translate_flow.dart';
@@ -368,6 +369,17 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
                       onPressed: () => Speech.speak(
                         result?.lemma ?? widget.word,
                         language: speechCode,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      key: const ValueKey('practice_word'),
+                      tooltip: l10n.practicePronunciation,
+                      icon: const Icon(Icons.mic_none),
+                      onPressed: () => showPronunciationSheet(
+                        context,
+                        text: widget.word,
+                        language: widget.sourceLanguage,
                       ),
                     ),
                   ],
