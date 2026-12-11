@@ -441,9 +441,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerModeScroll => 'Continuous';
 
   @override
-  String get readingMode => 'Reading mode';
-
-  @override
   String get appearance => 'Appearance';
 
   @override

@@ -8,6 +8,7 @@ import '../../core/languages/languages.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../book3d/book3d.dart';
+import '../book3d/book_open_route.dart';
 import '../spine/spine_capture.dart';
 import 'toc_list.dart';
 import '../cards/card_list.dart';
@@ -17,15 +18,109 @@ import '../pages/pages_list.dart';
 import '../scanner/page_camera.dart';
 import 'book_actions.dart';
 
-class BookDetailScreen extends ConsumerWidget {
+/// Detaydaki dönen kitabın boyu ve alanı (raftan gelen kitap buraya iner).
+const detailBookHeight = 220.0;
+const _detailStage = 270.0;
+
+/// Detaydaki kitabın ekrandaki merkezi: uygulama çubuğunun hemen altında.
+Offset detailBookCenter(BuildContext context) {
+  final media = MediaQuery.of(context);
+  return Offset(
+    media.size.width / 2,
+    media.padding.top + kToolbarHeight + _detailStage / 2,
+  );
+}
+
+/// `go` ile verilince detay sayfası kaymadan, belirerek açılır.
+class FromShelfPreview {
+  const FromShelfPreview();
+}
+
+Page<void> detailPage(GoRouterState state, Widget child) =>
+    state.extra is FromShelfPreview
+    ? _FadeInPage(key: state.pageKey, child: child)
+    : MaterialPage<void>(key: state.pageKey, child: child);
+
+class _FadeInPage extends Page<void> {
+  const _FadeInPage({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Route<void> createRoute(BuildContext context) => _FadeInRoute(this);
+}
+
+/// Girişte belirir; sonrası olağan sayfa (geri giderken kayar, soldan
+/// kaydırarak geri dönülür).
+class _FadeInRoute extends MaterialPageRoute<void> {
+  _FadeInRoute(_FadeInPage page)
+    : super(settings: page, builder: (_) => page.child);
+
+  bool _entered = false;
+
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 350);
+
+  @override
+  Widget buildTransitions(
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (animation.status == AnimationStatus.completed ||
+        animation.status == AnimationStatus.reverse ||
+        (navigator?.userGestureInProgress ?? false)) {
+      _entered = true;
+    }
+    final fading = !_entered;
+    return super.buildTransitions(
+      context,
+      fading ? kAlwaysCompleteAnimation : animation,
+      secondaryAnimation,
+      FadeTransition(
+        opacity: fading ? animation : kAlwaysCompleteAnimation,
+        child: child,
+      ),
+    );
+  }
+}
+
+class BookDetailScreen extends ConsumerStatefulWidget {
   const BookDetailScreen({super.key, required this.bookId});
 
   final int bookId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BookDetailScreen> createState() => _BookDetailScreenState();
+}
+
+class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
+  /// Üstteki 3B kitap: okumaya geçerken önce ön yüzüne döner, sonra oradan
+  /// açılır.
+  final _spin = SpinController();
+  final _bookKey = GlobalKey();
+  static const _bookHeight = detailBookHeight;
+
+  @override
+  void dispose() {
+    _spin.dispose();
+    super.dispose();
+  }
+
+  Future<void> _read(Book book) => openBookForReading(
+    context,
+    ref,
+    book: book,
+    spin: _spin,
+    bookKey: _bookKey,
+    height: _bookHeight,
+  );
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final book = ref.watch(bookProvider(bookId));
+    final book = ref.watch(bookProvider(widget.bookId));
     return book.when(
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
@@ -80,11 +175,22 @@ class BookDetailScreen extends ConsumerWidget {
             ),
             body: NestedScrollView(
               headerSliverBuilder: (context, _) => [
-                SliverToBoxAdapter(child: _Header(book: book)),
+                SliverToBoxAdapter(
+                  child: _Header(
+                    book: book,
+                    spin: _spin,
+                    bookKey: _bookKey,
+                    bookHeight: _bookHeight,
+                    // Kitaba dokununca "Okumaya başla" ile aynı: içi açılır.
+                    onRead: book.scanStatus == ScanStatus.none
+                        ? null
+                        : () => _read(book),
+                  ),
+                ),
                 SliverPersistentHeader(
                   pinned: true,
                   delegate: _TabBarDelegate(
-                    _ActionButtons(book: book),
+                    _ActionButtons(book: book, onRead: () => _read(book)),
                     TabBar(
                       tabs: [
                         Tab(text: l10n.tabPages),
@@ -153,9 +259,19 @@ Future<void> _addSpine(BuildContext context, WidgetRef ref, Book book) async {
 }
 
 class _Header extends StatefulWidget {
-  const _Header({required this.book});
+  const _Header({
+    required this.book,
+    required this.spin,
+    required this.bookKey,
+    required this.bookHeight,
+    required this.onRead,
+  });
 
   final Book book;
+  final SpinController spin;
+  final GlobalKey bookKey;
+  final double bookHeight;
+  final VoidCallback? onRead;
 
   @override
   State<_Header> createState() => _HeaderState();
@@ -172,13 +288,19 @@ class _HeaderState extends State<_Header> {
       child: Column(
         children: [
           // Kendiliğinden dönen 3B kitap: tutup çevrilir, bırakınca biraz
-          // sonra yine döner; dokununca tam ekran açılır.
+          // sonra yine döner; dokununca okuma açılır.
           GestureDetector(
             key: const ValueKey('detail_book3d'),
-            onTap: () => showBook3D(context, book),
+            onTap: widget.onRead,
             child: SizedBox(
-              height: 270,
-              child: SpinningBook(book: book, height: 220, autoSpin: true),
+              key: widget.bookKey,
+              height: _detailStage,
+              child: SpinningBook(
+                book: book,
+                height: widget.bookHeight,
+                controller: widget.spin,
+                autoSpin: true,
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -222,9 +344,10 @@ class _HeaderState extends State<_Header> {
 /// "Okumaya başla / devam et" ve "Sayfa tara"; sekmelerle birlikte üstte
 /// sabit kalır, uzun sayfa listesinde de hep erişilebilir.
 class _ActionButtons extends StatelessWidget {
-  const _ActionButtons({required this.book});
+  const _ActionButtons({required this.book, required this.onRead});
 
   final Book book;
+  final VoidCallback onRead;
 
   @override
   Widget build(BuildContext context) {
@@ -236,9 +359,7 @@ class _ActionButtons extends StatelessWidget {
           Expanded(
             child: FilledButton.icon(
               // Önce sayfa taranmalı.
-              onPressed: book.scanStatus == ScanStatus.none
-                  ? null
-                  : () => context.push('/read/${book.id}'),
+              onPressed: book.scanStatus == ScanStatus.none ? null : onRead,
               icon: const Icon(Icons.menu_book),
               label: Text(
                 book.lastReadAt == null

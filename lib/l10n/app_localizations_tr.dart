@@ -430,9 +430,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get readerModeScroll => 'Kaydırmalı';
 
   @override
-  String get readingMode => 'Okuma modu';
-
-  @override
   String get appearance => 'Görünüm';
 
   @override

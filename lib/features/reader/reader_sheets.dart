@@ -193,23 +193,6 @@ Future<void> showAppearanceSheet(BuildContext context) =>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  label(l10n.readingMode),
-                  SegmentedButton<ReaderMode>(
-                    segments: [
-                      ButtonSegment(
-                        value: ReaderMode.scroll,
-                        icon: const Icon(Icons.swap_vert),
-                        label: Text(l10n.readerModeScroll),
-                      ),
-                      ButtonSegment(
-                        value: ReaderMode.paged,
-                        icon: const Icon(Icons.swap_horiz),
-                        label: Text(l10n.readerModePaged),
-                      ),
-                    ],
-                    selected: {s.readerMode},
-                    onSelectionChanged: (v) => c.setReaderMode(v.first),
-                  ),
                   label(l10n.appearance),
                   SegmentedButton<ReaderTheme>(
                     segments: [

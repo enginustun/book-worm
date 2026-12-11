@@ -169,6 +169,19 @@ void main() {
       expect(marks!.length, 1);
     });
 
+    testWidgets('üst çubuktaki düğmeyle okuma biçimi değişir', (tester) async {
+      await open(tester, ReaderMode.scroll);
+      expect(find.byType(PageView), findsNothing);
+      await tester.tapAt(const Offset(200, 400));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('reader_mode_toggle')));
+      await settle(tester);
+      expect(find.byType(PageView), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('reader_mode_toggle')));
+      await settle(tester);
+      expect(find.byType(PageView), findsNothing);
+    });
+
     testWidgets('bölüm çekmecesinden bölüme gidilir, geri dönülür', (
       tester,
     ) async {

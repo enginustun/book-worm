@@ -42,11 +42,18 @@ class LibraryScreen extends ConsumerWidget {
                 for (final v in LibraryView.values)
                   PopupMenuItem(
                     value: v,
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(viewIcon(v)),
-                      title: Text(viewLabel(l10n, v)),
-                      trailing: v == view ? const Icon(Icons.check) : null,
+                    // ListTile menünün dar genişliğinde yazıyı sıkıştırıyordu.
+                    child: Row(
+                      children: [
+                        Icon(viewIcon(v)),
+                        const SizedBox(width: 16),
+                        Text(viewLabel(l10n, v)),
+                        const SizedBox(width: 24),
+                        Icon(
+                          Icons.check,
+                          color: v == view ? null : Colors.transparent,
+                        ),
+                      ],
                     ),
                   ),
               ],

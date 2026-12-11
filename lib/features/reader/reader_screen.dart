@@ -1052,6 +1052,33 @@ class _TopBar extends ConsumerWidget {
                     return Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // Okuma biçimi tek dokunuşla: kaydırmalı / sayfa sayfa.
+                        Consumer(
+                          builder: (context, ref, _) {
+                            final paged =
+                                ref.watch(
+                                  settingsProvider.select((s) => s.readerMode),
+                                ) ==
+                                ReaderMode.paged;
+                            return IconButton(
+                              key: const ValueKey('reader_mode_toggle'),
+                              tooltip: paged
+                                  ? l10n.readerModeScroll
+                                  : l10n.readerModePaged,
+                              color: colors.text,
+                              icon: Icon(
+                                paged ? Icons.swap_vert : Icons.auto_stories,
+                              ),
+                              onPressed: () => ref
+                                  .read(settingsProvider.notifier)
+                                  .setReaderMode(
+                                    paged
+                                        ? ReaderMode.scroll
+                                        : ReaderMode.paged,
+                                  ),
+                            );
+                          },
+                        ),
                         IconButton(
                           tooltip: l10n.searchInBook,
                           color: colors.text,

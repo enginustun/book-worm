@@ -3,6 +3,7 @@ import 'package:bookworm/core/db/database.dart';
 import 'package:bookworm/core/srs/card_type.dart';
 import 'package:bookworm/features/cards/study_screen.dart';
 import 'package:bookworm/features/cards/swipe_deck.dart';
+import 'package:bookworm/features/book3d/book_open_route.dart';
 import 'package:flutter/services.dart';
 import 'package:bookworm/core/files/app_files.dart';
 import 'package:bookworm/core/providers.dart';
@@ -129,9 +130,17 @@ void main() {
   });
 
   testWidgets('raftaki kitaba dokununca 3B önizleme açılır', (tester) async {
-    await tester.runAsync(
-      () => db.addBook(BooksCompanion.insert(title: 'Bir')),
-    );
+    await tester.runAsync(() async {
+      final id = await db.addBook(BooksCompanion.insert(title: 'Bir'));
+      final p = await db.addPage(id, 'p.jpg');
+      await db.updatePage(
+        p,
+        const PagesCompanion(
+          ocrText: Value('Arrakis was a desert planet.'),
+          ocrStatus: Value(OcrStatus.done),
+        ),
+      );
+    });
     phoneSize(tester);
     await tester.pumpWidget(
       app(
@@ -150,6 +159,82 @@ void main() {
     await settle(tester);
     expect(find.byKey(const ValueKey('book3d')), findsNothing);
     expect(find.byKey(const ValueKey('bookshelf')), findsOneWidget);
+    // Okumaya başla: kitap açılır; okumadan dönünce önizleme yerinde.
+    await tester.tap(find.byKey(const ValueKey('shelf_book_1')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('preview_read')));
+    for (var i = 0; i < 4; i++) {
+      await settle(tester);
+    }
+    expect(find.byType(BookOpenTransition), findsOneWidget);
+    expect(find.textContaining('Arrakis'), findsWidgets);
+    Navigator.of(tester.element(find.textContaining('Arrakis').first)).pop();
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    expect(find.byKey(const ValueKey('preview_read')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('preview_close')));
+    await settle(tester);
+    // Kitap detayına geçince kitap detaydakinin üstüne iner.
+    await tester.tap(find.byKey(const ValueKey('shelf_book_1')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('preview_details')));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('detail_book3d')), findsOneWidget);
+    expect(find.byKey(const ValueKey('preview_details')), findsNothing);
+  });
+
+  testWidgets('kitap detayından okumaya kitap açılarak geçilir', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final id = await db.addBook(BooksCompanion.insert(title: 'Dune'));
+      final p = await db.addPage(id, 'p.jpg');
+      await db.updatePage(
+        p,
+        const PagesCompanion(
+          ocrText: Value('Arrakis was a desert planet.'),
+          ocrStatus: Value(OcrStatus.done),
+        ),
+      );
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tester.tap(find.text('Dune').first);
+    await settle(tester);
+    expect(find.byKey(const ValueKey('detail_book3d')), findsOneWidget);
+    // Kitaba dokunmak da okumayı açar.
+    await tester.tap(find.byKey(const ValueKey('detail_book3d')));
+    await settle(tester);
+    // Kitap açılırken kapak geçişin üstünde.
+    expect(find.byType(BookOpenTransition), findsOneWidget);
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    expect(find.textContaining('Arrakis'), findsWidgets);
+    // Kısa kaydırma geri götürmez.
+    final edge = find.byKey(const ValueKey('book_close_edge'));
+    await tester.timedDrag(
+      edge,
+      const Offset(60, 0),
+      const Duration(seconds: 1),
+    );
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    expect(find.textContaining('Arrakis'), findsWidgets);
+    expect(find.byKey(const ValueKey('detail_book3d')), findsNothing);
+    // Soldan kaydırınca kitap kapanır, detaya dönülür.
+    await tester.timedDrag(
+      edge,
+      const Offset(300, 0),
+      const Duration(seconds: 1),
+    );
+    for (var i = 0; i < 3; i++) {
+      await settle(tester);
+    }
+    expect(find.byKey(const ValueKey('detail_book3d')), findsOneWidget);
   });
 
   testWidgets('raf menüsü: tema seçilir, raflar sıralanır', (tester) async {

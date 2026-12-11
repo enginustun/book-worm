@@ -1,5 +1,6 @@
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +9,8 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/book_meta.dart';
 import '../book3d/book3d.dart';
 import '../book3d/book_box.dart';
+import '../book3d/book_open_route.dart';
+import '../book_detail/book_detail_screen.dart';
 
 /// Raftaki kitabı öne getirir: kitap rafındaki yerinden ([from], ekran
 /// koordinatı) ekranın üst yarısına uçar, sırttan kapağa döner; altında
@@ -23,7 +26,7 @@ Future<void> showShelfBook(BuildContext context, Book book, Rect from) =>
       ),
     );
 
-class ShelfBookPreview extends StatefulWidget {
+class ShelfBookPreview extends ConsumerStatefulWidget {
   const ShelfBookPreview({
     super.key,
     required this.book,
@@ -36,11 +39,45 @@ class ShelfBookPreview extends StatefulWidget {
   final Animation<double> animation;
 
   @override
-  State<ShelfBookPreview> createState() => _ShelfBookPreviewState();
+  ConsumerState<ShelfBookPreview> createState() => _ShelfBookPreviewState();
 }
 
-class _ShelfBookPreviewState extends State<ShelfBookPreview> {
+class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
   final _spin = SpinController();
+  final _bookKey = GlobalKey();
+  final _detailsKey = GlobalKey();
+
+  /// Alttaki ayrıntıların boyu: kitap üstte kalan bütün alanı kullanır.
+  /// İlk karede tahmin, sonra ölçülür.
+  double _detailsHeight = 300;
+
+  void _measure() {
+    final box = _detailsKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    if ((box.size.height - _detailsHeight).abs() > 1) {
+      setState(() => _detailsHeight = box.size.height);
+    }
+  }
+
+  late double _bookHeight;
+
+  /// Okumaya geçiş detaydaki gibi: kitap ön yüzüne döner, oradan açılır.
+  /// Önizleme altta kalır; okumadan dönünce kitap yine burada kapanır.
+  void _read() {
+    if (widget.book.scanStatus == ScanStatus.none) return;
+    openBookForReading(
+      context,
+      ref,
+      book: widget.book,
+      spin: _spin,
+      bookKey: _bookKey,
+      height: _bookHeight,
+    );
+  }
+
+  /// Kitap detayına geçerken kitap rafa değil detaydaki kitabın üstüne
+  /// iner ve orada kaybolur.
+  bool _toDetail = false;
 
   @override
   void dispose() {
@@ -54,6 +91,16 @@ class _ShelfBookPreviewState extends State<ShelfBookPreview> {
     Navigator.of(context).pop();
   }
 
+  void _openDetails() {
+    setState(() => _toDetail = true);
+    final router = GoRouter.of(context);
+    Navigator.of(context).pop();
+    router.go(
+      '/library/book/${widget.book.id}',
+      extra: const FromShelfPreview(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -61,9 +108,15 @@ class _ShelfBookPreviewState extends State<ShelfBookPreview> {
     final media = MediaQuery.of(context);
     final screen = media.size;
     final top = media.padding.top + kToolbarHeight;
-    // Kitabın alanı: üstte ekranın yaklaşık yarısı.
-    final stageHeight = screen.height * 0.48;
-    final bookHeight = stageHeight * 0.78;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _measure();
+    });
+    // Kitabın alanı: üst çubuktan alttaki ayrıntılara kadar.
+    final stageHeight = (screen.height - top - _detailsHeight).clamp(
+      200.0,
+      screen.height,
+    );
+    final bookHeight = _bookHeight = stageHeight * 0.86;
     final target = Offset(screen.width / 2, top + stageHeight / 2);
     final fly = CurvedAnimation(
       parent: widget.animation,
@@ -99,19 +152,31 @@ class _ShelfBookPreviewState extends State<ShelfBookPreview> {
           // Uçan kitap.
           AnimatedBuilder(
             animation: fly,
-            child: SizedBox(
-              width: screen.width,
-              height: stageHeight,
-              child: book,
+            child: GestureDetector(
+              // Kitaba dokununca okuma açılır.
+              onTap: _read,
+              child: SizedBox(
+                key: _bookKey,
+                width: screen.width,
+                height: stageHeight,
+                child: book,
+              ),
             ),
             builder: (context, child) {
               final t = fly.value;
-              final center = Offset.lerp(widget.from.center, target, t)!;
-              final scale = lerpDouble(widget.from.height / bookHeight, 1, t)!;
+              final (start, startScale) = _toDetail
+                  ? (detailBookCenter(context), detailBookHeight / bookHeight)
+                  : (widget.from.center, widget.from.height / bookHeight);
+              final center = Offset.lerp(start, target, t)!;
+              final scale = lerpDouble(startScale, 1, t)!;
               return Positioned(
                 left: center.dx - screen.width / 2,
                 top: center.dy - stageHeight / 2,
-                child: Transform.scale(scale: scale, child: child),
+                child: Opacity(
+                  // Detaydaki kitabın üstüne gelince söner.
+                  opacity: _toDetail ? (t / 0.2).clamp(0.0, 1.0) : 1,
+                  child: Transform.scale(scale: scale, child: child),
+                ),
               );
             },
           ),
@@ -119,7 +184,6 @@ class _ShelfBookPreviewState extends State<ShelfBookPreview> {
           Positioned(
             left: 0,
             right: 0,
-            top: top + stageHeight,
             bottom: 0,
             child: FadeTransition(
               opacity: fade,
@@ -128,7 +192,12 @@ class _ShelfBookPreviewState extends State<ShelfBookPreview> {
                   begin: const Offset(0, 0.08),
                   end: Offset.zero,
                 ).animate(fade),
-                child: _Details(book: widget.book),
+                child: _Details(
+                  key: _detailsKey,
+                  book: widget.book,
+                  onDetails: _openDetails,
+                  onRead: _read,
+                ),
               ),
             ),
           ),
@@ -179,9 +248,16 @@ class _ShelfBookPreviewState extends State<ShelfBookPreview> {
 }
 
 class _Details extends StatelessWidget {
-  const _Details({required this.book});
+  const _Details({
+    super.key,
+    required this.book,
+    required this.onDetails,
+    required this.onRead,
+  });
 
   final Book book;
+  final VoidCallback onDetails;
+  final VoidCallback onRead;
 
   @override
   Widget build(BuildContext context) {
@@ -201,9 +277,16 @@ class _Details extends StatelessWidget {
       child: Builder(
         builder: (context) {
           final theme = Theme.of(context);
-          return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(28, 8, 28, 120),
+          return Padding(
+            // Düğmeler ekranın altına yakın.
+            padding: EdgeInsets.fromLTRB(
+              28,
+              8,
+              28,
+              MediaQuery.paddingOf(context).bottom + 16,
+            ),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
@@ -221,7 +304,7 @@ class _Details extends StatelessWidget {
                     ),
                     textAlign: TextAlign.center,
                   ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 14),
                 BookMeta(book: book),
                 // Raftan eklenen kitapların kapakları yoktur.
                 if (book.coverPath == null || book.backCoverPath == null) ...[
@@ -238,13 +321,13 @@ class _Details extends StatelessWidget {
                     ),
                   ),
                 ],
-                const SizedBox(height: 24),
+                const SizedBox(height: 18),
                 Row(
                   children: [
                     Expanded(
                       child: OutlinedButton.icon(
                         key: const ValueKey('preview_details'),
-                        onPressed: () => go('/library/book/${book.id}'),
+                        onPressed: onDetails,
                         icon: const Icon(Icons.info_outline),
                         label: Text(l10n.bookDetails),
                       ),
@@ -253,7 +336,9 @@ class _Details extends StatelessWidget {
                     Expanded(
                       child: FilledButton.icon(
                         key: const ValueKey('preview_read'),
-                        onPressed: () => go('/read/${book.id}', push: true),
+                        onPressed: book.scanStatus == ScanStatus.none
+                            ? null
+                            : onRead,
                         icon: const Icon(Icons.menu_book),
                         label: Text(
                           book.lastReadAt == null

@@ -434,12 +434,23 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                 fit: StackFit.expand,
                 children: [
                   // Destenin arkadaki kartları.
-                  for (var k = math.min(2, _queue!.length - 1); k >= 1; k--)
+                  // Destenin arkadaki kartları: hafif açılarla üst üste
+                  // duran bir yığın gibi.
+                  for (var k = math.min(3, _queue!.length - 1); k >= 1; k--)
                     Transform.translate(
-                      offset: Offset(0, 10.0 * k),
-                      child: Transform.scale(
-                        scale: 1 - 0.04 * k,
-                        child: _surface(theme, const SizedBox.expand()),
+                      offset: Offset(0, 6.0 * k),
+                      child: Transform.rotate(
+                        angle: const [0.0, -0.045, 0.055, -0.025][k],
+                        child: Transform.scale(
+                          scale: 1 - 0.02 * k,
+                          child: _surface(
+                            theme,
+                            ColoredBox(
+                              color: Colors.black.withValues(alpha: 0.025 * k),
+                              child: const SizedBox.expand(),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   SwipeCard(

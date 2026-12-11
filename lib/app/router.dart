@@ -1,4 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../features/book3d/book_open_route.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,8 +35,13 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'book/:id',
-                    builder: (context, state) => BookDetailScreen(
-                      bookId: int.parse(state.pathParameters['id']!),
+                    // Raf önizlemesinden gelince kayarak değil belirerek
+                    // açılır: uçan kitap detaydaki kitabın üstüne iner.
+                    pageBuilder: (context, state) => detailPage(
+                      state,
+                      BookDetailScreen(
+                        bookId: int.parse(state.pathParameters['id']!),
+                      ),
                     ),
                   ),
                 ],
@@ -93,9 +101,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/read/:bookId',
         parentNavigatorKey: _rootKey,
-        builder: (context, state) => ReaderScreen(
-          bookId: int.parse(state.pathParameters['bookId']!),
-          initialPageId: int.tryParse(state.uri.queryParameters['page'] ?? ''),
+        // Kitap detayından gelince kitap açılarak (bkz. BookOpening).
+        pageBuilder: (context, state) => readerPage(
+          state,
+          ReaderScreen(
+            bookId: int.parse(state.pathParameters['bookId']!),
+            initialPageId: int.tryParse(
+              state.uri.queryParameters['page'] ?? '',
+            ),
+          ),
         ),
       ),
     ],

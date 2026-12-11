@@ -821,12 +821,6 @@ abstract class AppLocalizations {
   /// **'Kaydırmalı'**
   String get readerModeScroll;
 
-  /// No description provided for @readingMode.
-  ///
-  /// In tr, this message translates to:
-  /// **'Okuma modu'**
-  String get readingMode;
-
   /// No description provided for @appearance.
   ///
   /// In tr, this message translates to:

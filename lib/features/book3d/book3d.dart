@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
 import '../../core/providers.dart';
-import '../../l10n/app_localizations.dart';
 import '../../widgets/book_cover.dart';
 import '../../widgets/book_spine.dart';
 import 'book_box.dart';
@@ -231,7 +230,13 @@ class _SpinningBookState extends State<SpinningBook>
           _yaw = _snapYaw!;
           _pitch = _snapPitch!;
           _snapYaw = _snapPitch = null;
-          _ticker.stop();
+          // Kendiliğinden dönen kitap biraz bekleyip sürer.
+          if (_autoOn) {
+            _idle = 0;
+            _autoRamp = 0;
+          } else {
+            _ticker.stop();
+          }
         }
         return;
       }
@@ -292,90 +297,6 @@ class _SpinningBookState extends State<SpinningBook>
           height: widget.height,
           yaw: _yaw,
           pitch: _pitch,
-        ),
-      ),
-    );
-  }
-}
-
-/// Tam ekran 3B kitap: döndür, ön/arka/sırt düğmeleriyle o yüze geç.
-Future<void> showBook3D(BuildContext context, Book book) =>
-    Navigator.of(context, rootNavigator: true).push(
-      PageRouteBuilder<void>(
-        opaque: false,
-        barrierColor: Colors.black87,
-        transitionDuration: const Duration(milliseconds: 250),
-        pageBuilder: (_, _, _) => Book3DScreen(book: book),
-        transitionsBuilder: (_, anim, _, child) =>
-            FadeTransition(opacity: anim, child: child),
-      ),
-    );
-
-class Book3DScreen extends StatefulWidget {
-  const Book3DScreen({super.key, required this.book});
-
-  final Book book;
-
-  @override
-  State<Book3DScreen> createState() => _Book3DScreenState();
-}
-
-class _Book3DScreenState extends State<Book3DScreen> {
-  final _spin = SpinController();
-
-  @override
-  void dispose() {
-    _spin.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final height = MediaQuery.sizeOf(context).height * 0.5;
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
-        title: Text(widget.book.title),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SpinningBook(
-                book: widget.book,
-                height: height,
-                controller: _spin,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: SegmentedButton<BookFace>(
-                emptySelectionAllowed: true,
-                selected: const {},
-                style: SegmentedButton.styleFrom(foregroundColor: Colors.white),
-                onSelectionChanged: (s) {
-                  if (s.isNotEmpty) _spin.show(s.first);
-                },
-                segments: [
-                  ButtonSegment(
-                    value: BookFace.front,
-                    label: Text(l10n.faceFront),
-                  ),
-                  ButtonSegment(
-                    value: BookFace.spine,
-                    label: Text(l10n.stepSpine),
-                  ),
-                  ButtonSegment(
-                    value: BookFace.back,
-                    label: Text(l10n.faceBack),
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );
