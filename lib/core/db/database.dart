@@ -17,6 +17,14 @@ class Books extends Table {
   TextColumn get coverPath => text().nullable()();
   TextColumn get backCoverPath => text().nullable()();
 
+  /// Sırt fotoğrafı (dik, perspektifi düzeltilmiş). 3B raf görünümü için.
+  TextColumn get spinePath => text().nullable()();
+
+  /// Raf görünümünde kitabın rafı ve raftaki sırası (null: henüz
+  /// yerleştirilmedi, sona eklenir).
+  IntColumn get shelf => integer().nullable()();
+  IntColumn get shelfOrder => integer().nullable()();
+
   /// Kitap dili, ISO 639-1 (en, tr, ...).
   TextColumn get language => text().withDefault(const Constant('en'))();
   IntColumn get totalPages => integer().nullable()();
@@ -194,7 +202,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'bookworm'));
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -229,6 +237,11 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 10) await m.createTable(userWords);
       if (from < 11) await m.createTable(activity);
+      if (from < 12) {
+        await m.addColumn(books, books.spinePath);
+        await m.addColumn(books, books.shelf);
+        await m.addColumn(books, books.shelfOrder);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');

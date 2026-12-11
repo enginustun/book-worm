@@ -94,6 +94,26 @@ class DocumentDetector {
     return _toCorners(raw);
   }
 
+  /// Fotoğraftaki kitap sırtının köşeleri (sol üst, sağ üst, sağ alt, sol
+  /// alt; 0-1 arası). Bulunamazsa null.
+  static Future<List<Offset>?> detectSpine(String path) async => _toCorners(
+    await _channel.invokeMethod<Object?>('detectSpine', {'path': path}),
+  );
+
+  /// [corners] ile perspektifi düzeltilmiş kopyanın yolu. [tall] açıkken
+  /// yatık sonuç dik çevrilir.
+  static Future<String> cropQuad(
+    String path,
+    List<Offset> corners, {
+    bool tall = false,
+  }) async => (await _channel.invokeMethod<String>('cropQuad', {
+    'path': path,
+    'corners': [
+      for (final c in corners) ...[c.dx, c.dy],
+    ],
+    'tall': tall,
+  }))!;
+
   /// Fotoğraftaki sayfayı bulur ve perspektifi düzeltilmiş kopyasını yazar.
   static Future<DocumentCorrection> correctFile(
     String path, {

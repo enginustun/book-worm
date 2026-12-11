@@ -668,5 +668,13 @@
         "type": "int"
       }
     }
-  }
+  },
+  "stepSpine": "Sırt",
+  "pointAtSpine": "Kitabın sırtını çek. Kitabı düz bir zemine yatır ya da raftan çıkarıp tut; sırt kadrajda dik ya da yatay durabilir.",
+  "spineFoundHint": "Sırt bulundu. Köşeler yanlışsa sürükleyerek düzelt.",
+  "spineAdjustHint": "Sırt bulunamadı. Dört köşeyi sırtın köşelerine sürükle.",
+  "spineStepInfo": "Sırt fotoğrafı, kitaplığın raf görünümünde kitabın raftaki görüntüsü olur. Çekmezsen sırt kapağın renginden üretilir.",
+  "takeSpinePhoto": "Sırtı çek",
+  "addSpine": "Sırt fotoğrafı ekle",
+  "retakeSpine": "Sırt fotoğrafını yeniden çek"
 }

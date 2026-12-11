@@ -336,5 +336,13 @@
   "scoreGood": "Tap the red words to hear them, then try again.",
   "scoreRetry": "Listen to the text first, then try again.",
   "micPermissionNeeded": "Microphone and speech recognition permission is needed. You can allow it in iPhone Settings › LingoWorm.",
-  "recognitionUnavailable": "Speech recognition isn't available for this language right now."
+  "recognitionUnavailable": "Speech recognition isn't available for this language right now.",
+  "stepSpine": "Spine",
+  "pointAtSpine": "Photograph the book's spine. Lay the book flat or hold it out of the shelf; the spine can be upright or sideways.",
+  "spineFoundHint": "Spine found. Drag the corners if they're off.",
+  "spineAdjustHint": "Spine not found. Drag the four corners onto the spine's corners.",
+  "spineStepInfo": "The spine photo is how the book looks on the shelf view. If you skip it, a spine is made from the cover's color.",
+  "takeSpinePhoto": "Take spine photo",
+  "addSpine": "Add spine photo",
+  "retakeSpine": "Retake spine photo"
 }

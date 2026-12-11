@@ -1157,4 +1157,32 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get recognitionUnavailable =>
       'Bu dil için konuşma tanıma şu an kullanılamıyor.';
+
+  @override
+  String get stepSpine => 'Sırt';
+
+  @override
+  String get pointAtSpine =>
+      'Kitabın sırtını çek. Kitabı düz bir zemine yatır ya da raftan çıkarıp tut; sırt kadrajda dik ya da yatay durabilir.';
+
+  @override
+  String get spineFoundHint =>
+      'Sırt bulundu. Köşeler yanlışsa sürükleyerek düzelt.';
+
+  @override
+  String get spineAdjustHint =>
+      'Sırt bulunamadı. Dört köşeyi sırtın köşelerine sürükle.';
+
+  @override
+  String get spineStepInfo =>
+      'Sırt fotoğrafı, kitaplığın raf görünümünde kitabın raftaki görüntüsü olur. Çekmezsen sırt kapağın renginden üretilir.';
+
+  @override
+  String get takeSpinePhoto => 'Sırtı çek';
+
+  @override
+  String get addSpine => 'Sırt fotoğrafı ekle';
+
+  @override
+  String get retakeSpine => 'Sırt fotoğrafını yeniden çek';
 }

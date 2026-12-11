@@ -57,10 +57,97 @@ final class VisionOcrPlugin: NSObject {
           let response = correctDocument(path: path, splitSpread: split)
           DispatchQueue.main.async { result(response) }
         }
+      case "detectSpine":
+        guard let path = (call.arguments as? [String: Any])?["path"] as? String else {
+          result(FlutterError(code: "bad_args", message: "path gerekli", details: nil))
+          return
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+          let response = detectSpine(path: path)
+          DispatchQueue.main.async { result(response) }
+        }
+      case "cropQuad":
+        guard let args = call.arguments as? [String: Any],
+          let path = args["path"] as? String,
+          let corners = args["corners"] as? [Double], corners.count == 8
+        else {
+          result(FlutterError(code: "bad_args", message: "path ve corners gerekli", details: nil))
+          return
+        }
+        let tall = args["tall"] as? Bool ?? false
+        DispatchQueue.global(qos: .userInitiated).async {
+          let response = cropQuad(path: path, corners: corners, tall: tall)
+          DispatchQueue.main.async { result(response) }
+        }
       default:
         result(FlutterMethodNotImplemented)
       }
     }
+  }
+
+  // MARK: - Kitap sırtı
+
+  private static func orientedImage(_ path: String) -> CIImage? {
+    guard let source = CIImage(
+      contentsOf: URL(fileURLWithPath: path), options: [.applyOrientationProperty: true])
+    else { return nil }
+    return source.transformed(
+      by: CGAffineTransform(translationX: -source.extent.minX, y: -source.extent.minY))
+  }
+
+  /// Fotoğraftaki kitap sırtı: ince uzun dikdörtgen. Bulunamazsa nil.
+  /// Köşeler sol üstten, 0-1 arası (Dart düzeni).
+  private static func detectSpine(path: String) -> Any {
+    guard let image = orientedImage(path) else { return NSNull() }
+    let request = VNDetectRectanglesRequest()
+    request.minimumAspectRatio = 0.03
+    request.maximumAspectRatio = 0.5
+    request.minimumSize = 0.2
+    request.quadratureTolerance = 25
+    request.minimumConfidence = 0.4
+    request.maximumObservations = 5
+    try? VNImageRequestHandler(ciImage: image, options: [:]).perform([request])
+    // En büyük adayı seç.
+    let best = (request.results ?? []).max { a, b in
+      a.boundingBox.width * a.boundingBox.height < b.boundingBox.width * b.boundingBox.height
+    }
+    guard let obs = best else { return NSNull() }
+    return quadToList(Quad(
+      topLeft: obs.topLeft, topRight: obs.topRight,
+      bottomRight: obs.bottomRight, bottomLeft: obs.bottomLeft))
+  }
+
+  /// Verilen dört köşeyle (sol üstten, 0-1, Dart düzeni) perspektifi
+  /// düzeltilmiş JPEG yazar. [tall] açıkken sonuç yatıksa saat yönünde
+  /// çevrilip dik yapılır (İngilizce sırt yazısı yukarıdan aşağı okunur).
+  private static func cropQuad(path: String, corners c: [Double], tall: Bool) -> Any {
+    guard let image = orientedImage(path) else {
+      return FlutterError(code: "bad_image", message: "Görüntü açılamadı", details: path)
+    }
+    let w = image.extent.width
+    let h = image.extent.height
+    func v(_ i: Int) -> CIVector { CIVector(x: c[i * 2] * w, y: (1 - c[i * 2 + 1]) * h) }
+    var out = image.applyingFilter(
+      "CIPerspectiveCorrection",
+      parameters: [
+        "inputTopLeft": v(0), "inputTopRight": v(1),
+        "inputBottomRight": v(2), "inputBottomLeft": v(3),
+      ])
+    out = out.transformed(by: CGAffineTransform(translationX: -out.extent.minX, y: -out.extent.minY))
+    if tall && out.extent.width > out.extent.height {
+      out = out.transformed(by: CGAffineTransform(rotationAngle: -.pi / 2))
+      out = out.transformed(by: CGAffineTransform(translationX: -out.extent.minX, y: -out.extent.minY))
+    }
+    let url = URL(fileURLWithPath: NSTemporaryDirectory())
+      .appendingPathComponent("crop_\(UUID().uuidString).jpg")
+    do {
+      try CIContext().writeJPEGRepresentation(
+        of: out, to: url, colorSpace: CGColorSpaceCreateDeviceRGB(),
+        options: [kCGImageDestinationLossyCompressionQuality as CIImageRepresentationOption: 0.9])
+    } catch {
+      return FlutterError(code: "write_failed", message: error.localizedDescription, details: nil)
+    }
+    return url.path
   }
 
   private static func recognize(path: String, languages: [String]) -> Any {

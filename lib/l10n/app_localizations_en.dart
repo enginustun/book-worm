@@ -1193,4 +1193,31 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get recognitionUnavailable =>
       'Speech recognition isn\'t available for this language right now.';
+
+  @override
+  String get stepSpine => 'Spine';
+
+  @override
+  String get pointAtSpine =>
+      'Photograph the book\'s spine. Lay the book flat or hold it out of the shelf; the spine can be upright or sideways.';
+
+  @override
+  String get spineFoundHint => 'Spine found. Drag the corners if they\'re off.';
+
+  @override
+  String get spineAdjustHint =>
+      'Spine not found. Drag the four corners onto the spine\'s corners.';
+
+  @override
+  String get spineStepInfo =>
+      'The spine photo is how the book looks on the shelf view. If you skip it, a spine is made from the cover\'s color.';
+
+  @override
+  String get takeSpinePhoto => 'Take spine photo';
+
+  @override
+  String get addSpine => 'Add spine photo';
+
+  @override
+  String get retakeSpine => 'Retake spine photo';
 }

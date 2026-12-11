@@ -7,6 +7,8 @@ import '../../core/db/database.dart';
 import '../../core/languages/languages.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/book_spine.dart';
+import '../spine/spine_capture.dart';
 import '../../widgets/book_cover.dart';
 import 'toc_list.dart';
 import '../cards/card_list.dart';
@@ -50,6 +52,7 @@ class BookDetailScreen extends ConsumerWidget {
                   onSelected: (v) {
                     if (v == 'delete') confirmDeleteBook(context, book);
                     if (v == 'back') _addBackCover(context, ref, book);
+                    if (v == 'spine') _addSpine(context, ref, book);
                   },
                   itemBuilder: (_) => [
                     PopupMenuItem(
@@ -58,6 +61,14 @@ class BookDetailScreen extends ConsumerWidget {
                         book.backCoverPath == null
                             ? l10n.addBackCover
                             : l10n.retakeBackCover,
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'spine',
+                      child: Text(
+                        book.spinePath == null
+                            ? l10n.addSpine
+                            : l10n.retakeSpine,
                       ),
                     ),
                     PopupMenuItem(
@@ -131,6 +142,17 @@ class BookDetailScreen extends ConsumerWidget {
   }
 }
 
+Future<void> _addSpine(BuildContext context, WidgetRef ref, Book book) async {
+  final path = await captureSpine(context);
+  if (path == null) return;
+  final files = ref.read(appFilesProvider);
+  final saved = await files.saveBookImage(path, name: 'spine');
+  await ref
+      .read(databaseProvider)
+      .updateBook(book.id, BooksCompanion(spinePath: Value(saved)));
+  await files.deleteIfExists(book.spinePath);
+}
+
 class _Header extends StatefulWidget {
   const _Header({required this.book});
 
@@ -148,9 +170,33 @@ class _HeaderState extends State<_Header> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final book = widget.book;
-    final covers = [
-      book.coverPath,
-      if (book.backCoverPath != null) book.backCoverPath,
+    Widget cover(String? path) => Center(
+      child: AspectRatio(
+        aspectRatio: 2 / 3,
+        child: Material(
+          elevation: 3,
+          borderRadius: BorderRadius.circular(8),
+          child: BookCover(path: path, title: book.title),
+        ),
+      ),
+    );
+    // Ön kapak, arka kapak ve sırt (yoksa kapak renginden üretilen).
+    final covers = <Widget>[
+      cover(book.coverPath),
+      if (book.backCoverPath != null) cover(book.backCoverPath),
+      Center(
+        child: SizedBox(
+          key: const ValueKey('detail_spine'),
+          height: 260,
+          width: 260 * spineWidthRatio(book.totalPages),
+          child: Material(
+            elevation: 3,
+            borderRadius: BorderRadius.circular(3),
+            clipBehavior: Clip.antiAlias,
+            child: BookSpine(book: book),
+          ),
+        ),
+      ),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
@@ -161,16 +207,7 @@ class _HeaderState extends State<_Header> {
             child: PageView.builder(
               itemCount: covers.length,
               onPageChanged: (i) => setState(() => _coverIndex = i),
-              itemBuilder: (_, i) => Center(
-                child: AspectRatio(
-                  aspectRatio: 2 / 3,
-                  child: Material(
-                    elevation: 3,
-                    borderRadius: BorderRadius.circular(8),
-                    child: BookCover(path: covers[i], title: book.title),
-                  ),
-                ),
-              ),
+              itemBuilder: (_, i) => covers[i],
             ),
           ),
           if (covers.length > 1) ...[

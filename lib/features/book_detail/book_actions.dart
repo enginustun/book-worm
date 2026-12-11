@@ -153,6 +153,7 @@ Future<void> confirmDeleteBook(BuildContext context, Book book) async {
   await container.read(databaseProvider).deleteBook(book.id);
   await files.deleteIfExists(book.coverPath);
   await files.deleteIfExists(book.backCoverPath);
+  await files.deleteIfExists(book.spinePath);
   await files.deleteBookFolder(book.id);
   if (context.mounted && GoRouterState.of(context).uri.path != '/library') {
     context.go('/library');

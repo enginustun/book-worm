@@ -13,11 +13,13 @@ import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../book_detail/book_info_form.dart';
 import '../scanner/page_camera.dart';
+import '../spine/spine_capture.dart';
 import 'cover_suggestion.dart';
 
-enum _Step { front, back, info }
+enum _Step { front, back, spine, info }
 
-/// Kitap ekleme sihirbazı: ön kapak, isteğe bağlı arka kapak, bilgiler.
+/// Kitap ekleme sihirbazı: ön kapak, isteğe bağlı arka kapak ve sırt,
+/// bilgiler.
 /// İçindekiler ve sayfa tarama adımları sonraki aşamalarda eklenecek.
 class AddBookScreen extends ConsumerStatefulWidget {
   const AddBookScreen({super.key});
@@ -30,6 +32,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
   _Step _step = _Step.front;
   String? _frontPath;
   String? _backPath;
+  String? _spinePath;
   CoverSuggestion? _suggestion;
   bool _reading = false;
 
@@ -67,6 +70,9 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
     final back = _backPath == null
         ? null
         : await files.saveBookImage(_backPath!, name: 'back');
+    final spine = _spinePath == null
+        ? null
+        : await files.saveBookImage(_spinePath!, name: 'spine');
     final id = await ref
         .read(databaseProvider)
         .addBook(
@@ -77,6 +83,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
             totalPages: Value(info.totalPages),
             coverPath: Value(cover),
             backCoverPath: Value(back),
+            spinePath: Value(spine),
           ),
         );
     if (!mounted) return;
@@ -90,8 +97,10 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
         context.pop();
       case _Step.back:
         setState(() => _step = _Step.front);
-      case _Step.info:
+      case _Step.spine:
         setState(() => _step = _Step.back);
+      case _Step.info:
+        setState(() => _step = _Step.spine);
     }
   }
 
@@ -104,6 +113,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
     final title = switch (_step) {
       _Step.front => l10n.stepFrontCover,
       _Step.back => l10n.stepBackCover,
+      _Step.spine => l10n.stepSpine,
       _Step.info => l10n.stepInfo,
     };
     return PopScope(
@@ -123,7 +133,9 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
           title: Text(title),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(4),
-            child: LinearProgressIndicator(value: (_step.index + 1) / 3),
+            child: LinearProgressIndicator(
+              value: (_step.index + 1) / _Step.values.length,
+            ),
           ),
           actions: [
             if (_step == _Step.front && _frontPath == null)
@@ -165,7 +177,7 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                         top: 8,
                         right: 8,
                         child: FilledButton.tonal(
-                          onPressed: () => setState(() => _step = _Step.info),
+                          onPressed: () => setState(() => _step = _Step.spine),
                           child: Text(l10n.skip),
                         ),
                       ),
@@ -174,8 +186,16 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
                 : _CoverReview(
                     path: _backPath!,
                     onRetake: () => setState(() => _backPath = null),
-                    onContinue: () => setState(() => _step = _Step.info),
+                    onContinue: () => setState(() => _step = _Step.spine),
                   ),
+          _Step.spine => _SpineStep(
+            path: _spinePath,
+            onTake: () async {
+              final path = await captureSpine(context);
+              if (path != null && mounted) setState(() => _spinePath = path);
+            },
+            onContinue: () => setState(() => _step = _Step.info),
+          ),
           _Step.info => _InfoStep(
             frontPath: _frontPath,
             suggestion: _suggestion ?? const CoverSuggestion(),
@@ -183,6 +203,72 @@ class _AddBookScreenState extends ConsumerState<AddBookScreen> {
             onSave: _save,
           ),
         },
+      ),
+    );
+  }
+}
+
+class _SpineStep extends StatelessWidget {
+  const _SpineStep({
+    required this.path,
+    required this.onTake,
+    required this.onContinue,
+  });
+
+  final String? path;
+  final VoidCallback onTake;
+  final VoidCallback onContinue;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          children: [
+            Text(l10n.spineStepInfo, style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 24),
+            Expanded(
+              child: Center(
+                child: path == null
+                    ? Icon(
+                        Icons.menu_book,
+                        size: 96,
+                        color: theme.colorScheme.outlineVariant,
+                      )
+                    : ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: Image.file(File(path!), fit: BoxFit.contain),
+                      ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('spine_take'),
+                    onPressed: onTake,
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: Text(
+                      path == null ? l10n.takeSpinePhoto : l10n.retakePage,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(
+                    key: const ValueKey('spine_continue'),
+                    onPressed: onContinue,
+                    child: Text(path == null ? l10n.skip : l10n.continueLabel),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -62,6 +62,37 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _spinePathMeta = const VerificationMeta(
+    'spinePath',
+  );
+  @override
+  late final GeneratedColumn<String> spinePath = GeneratedColumn<String>(
+    'spine_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _shelfMeta = const VerificationMeta('shelf');
+  @override
+  late final GeneratedColumn<int> shelf = GeneratedColumn<int>(
+    'shelf',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _shelfOrderMeta = const VerificationMeta(
+    'shelfOrder',
+  );
+  @override
+  late final GeneratedColumn<int> shelfOrder = GeneratedColumn<int>(
+    'shelf_order',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _languageMeta = const VerificationMeta(
     'language',
   );
@@ -147,6 +178,9 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     author,
     coverPath,
     backCoverPath,
+    spinePath,
+    shelf,
+    shelfOrder,
     language,
     totalPages,
     scanStatus,
@@ -197,6 +231,24 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
           data['back_cover_path']!,
           _backCoverPathMeta,
         ),
+      );
+    }
+    if (data.containsKey('spine_path')) {
+      context.handle(
+        _spinePathMeta,
+        spinePath.isAcceptableOrUnknown(data['spine_path']!, _spinePathMeta),
+      );
+    }
+    if (data.containsKey('shelf')) {
+      context.handle(
+        _shelfMeta,
+        shelf.isAcceptableOrUnknown(data['shelf']!, _shelfMeta),
+      );
+    }
+    if (data.containsKey('shelf_order')) {
+      context.handle(
+        _shelfOrderMeta,
+        shelfOrder.isAcceptableOrUnknown(data['shelf_order']!, _shelfOrderMeta),
       );
     }
     if (data.containsKey('language')) {
@@ -273,6 +325,18 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         DriftSqlType.string,
         data['${effectivePrefix}back_cover_path'],
       ),
+      spinePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}spine_path'],
+      ),
+      shelf: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}shelf'],
+      ),
+      shelfOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}shelf_order'],
+      ),
       language: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}language'],
@@ -322,6 +386,14 @@ class Book extends DataClass implements Insertable<Book> {
   final String? coverPath;
   final String? backCoverPath;
 
+  /// Sırt fotoğrafı (dik, perspektifi düzeltilmiş). 3B raf görünümü için.
+  final String? spinePath;
+
+  /// Raf görünümünde kitabın rafı ve raftaki sırası (null: henüz
+  /// yerleştirilmedi, sona eklenir).
+  final int? shelf;
+  final int? shelfOrder;
+
   /// Kitap dili, ISO 639-1 (en, tr, ...).
   final String language;
   final int? totalPages;
@@ -336,6 +408,9 @@ class Book extends DataClass implements Insertable<Book> {
     required this.author,
     this.coverPath,
     this.backCoverPath,
+    this.spinePath,
+    this.shelf,
+    this.shelfOrder,
     required this.language,
     this.totalPages,
     required this.scanStatus,
@@ -355,6 +430,15 @@ class Book extends DataClass implements Insertable<Book> {
     }
     if (!nullToAbsent || backCoverPath != null) {
       map['back_cover_path'] = Variable<String>(backCoverPath);
+    }
+    if (!nullToAbsent || spinePath != null) {
+      map['spine_path'] = Variable<String>(spinePath);
+    }
+    if (!nullToAbsent || shelf != null) {
+      map['shelf'] = Variable<int>(shelf);
+    }
+    if (!nullToAbsent || shelfOrder != null) {
+      map['shelf_order'] = Variable<int>(shelfOrder);
     }
     map['language'] = Variable<String>(language);
     if (!nullToAbsent || totalPages != null) {
@@ -389,6 +473,15 @@ class Book extends DataClass implements Insertable<Book> {
       backCoverPath: backCoverPath == null && nullToAbsent
           ? const Value.absent()
           : Value(backCoverPath),
+      spinePath: spinePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(spinePath),
+      shelf: shelf == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shelf),
+      shelfOrder: shelfOrder == null && nullToAbsent
+          ? const Value.absent()
+          : Value(shelfOrder),
       language: Value(language),
       totalPages: totalPages == null && nullToAbsent
           ? const Value.absent()
@@ -418,6 +511,9 @@ class Book extends DataClass implements Insertable<Book> {
       author: serializer.fromJson<String>(json['author']),
       coverPath: serializer.fromJson<String?>(json['coverPath']),
       backCoverPath: serializer.fromJson<String?>(json['backCoverPath']),
+      spinePath: serializer.fromJson<String?>(json['spinePath']),
+      shelf: serializer.fromJson<int?>(json['shelf']),
+      shelfOrder: serializer.fromJson<int?>(json['shelfOrder']),
       language: serializer.fromJson<String>(json['language']),
       totalPages: serializer.fromJson<int?>(json['totalPages']),
       scanStatus: $BooksTable.$converterscanStatus.fromJson(
@@ -438,6 +534,9 @@ class Book extends DataClass implements Insertable<Book> {
       'author': serializer.toJson<String>(author),
       'coverPath': serializer.toJson<String?>(coverPath),
       'backCoverPath': serializer.toJson<String?>(backCoverPath),
+      'spinePath': serializer.toJson<String?>(spinePath),
+      'shelf': serializer.toJson<int?>(shelf),
+      'shelfOrder': serializer.toJson<int?>(shelfOrder),
       'language': serializer.toJson<String>(language),
       'totalPages': serializer.toJson<int?>(totalPages),
       'scanStatus': serializer.toJson<String>(
@@ -456,6 +555,9 @@ class Book extends DataClass implements Insertable<Book> {
     String? author,
     Value<String?> coverPath = const Value.absent(),
     Value<String?> backCoverPath = const Value.absent(),
+    Value<String?> spinePath = const Value.absent(),
+    Value<int?> shelf = const Value.absent(),
+    Value<int?> shelfOrder = const Value.absent(),
     String? language,
     Value<int?> totalPages = const Value.absent(),
     ScanStatus? scanStatus,
@@ -471,6 +573,9 @@ class Book extends DataClass implements Insertable<Book> {
     backCoverPath: backCoverPath.present
         ? backCoverPath.value
         : this.backCoverPath,
+    spinePath: spinePath.present ? spinePath.value : this.spinePath,
+    shelf: shelf.present ? shelf.value : this.shelf,
+    shelfOrder: shelfOrder.present ? shelfOrder.value : this.shelfOrder,
     language: language ?? this.language,
     totalPages: totalPages.present ? totalPages.value : this.totalPages,
     scanStatus: scanStatus ?? this.scanStatus,
@@ -492,6 +597,11 @@ class Book extends DataClass implements Insertable<Book> {
       backCoverPath: data.backCoverPath.present
           ? data.backCoverPath.value
           : this.backCoverPath,
+      spinePath: data.spinePath.present ? data.spinePath.value : this.spinePath,
+      shelf: data.shelf.present ? data.shelf.value : this.shelf,
+      shelfOrder: data.shelfOrder.present
+          ? data.shelfOrder.value
+          : this.shelfOrder,
       language: data.language.present ? data.language.value : this.language,
       totalPages: data.totalPages.present
           ? data.totalPages.value
@@ -520,6 +630,9 @@ class Book extends DataClass implements Insertable<Book> {
           ..write('author: $author, ')
           ..write('coverPath: $coverPath, ')
           ..write('backCoverPath: $backCoverPath, ')
+          ..write('spinePath: $spinePath, ')
+          ..write('shelf: $shelf, ')
+          ..write('shelfOrder: $shelfOrder, ')
           ..write('language: $language, ')
           ..write('totalPages: $totalPages, ')
           ..write('scanStatus: $scanStatus, ')
@@ -538,6 +651,9 @@ class Book extends DataClass implements Insertable<Book> {
     author,
     coverPath,
     backCoverPath,
+    spinePath,
+    shelf,
+    shelfOrder,
     language,
     totalPages,
     scanStatus,
@@ -555,6 +671,9 @@ class Book extends DataClass implements Insertable<Book> {
           other.author == this.author &&
           other.coverPath == this.coverPath &&
           other.backCoverPath == this.backCoverPath &&
+          other.spinePath == this.spinePath &&
+          other.shelf == this.shelf &&
+          other.shelfOrder == this.shelfOrder &&
           other.language == this.language &&
           other.totalPages == this.totalPages &&
           other.scanStatus == this.scanStatus &&
@@ -570,6 +689,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
   final Value<String> author;
   final Value<String?> coverPath;
   final Value<String?> backCoverPath;
+  final Value<String?> spinePath;
+  final Value<int?> shelf;
+  final Value<int?> shelfOrder;
   final Value<String> language;
   final Value<int?> totalPages;
   final Value<ScanStatus> scanStatus;
@@ -583,6 +705,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.author = const Value.absent(),
     this.coverPath = const Value.absent(),
     this.backCoverPath = const Value.absent(),
+    this.spinePath = const Value.absent(),
+    this.shelf = const Value.absent(),
+    this.shelfOrder = const Value.absent(),
     this.language = const Value.absent(),
     this.totalPages = const Value.absent(),
     this.scanStatus = const Value.absent(),
@@ -597,6 +722,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.author = const Value.absent(),
     this.coverPath = const Value.absent(),
     this.backCoverPath = const Value.absent(),
+    this.spinePath = const Value.absent(),
+    this.shelf = const Value.absent(),
+    this.shelfOrder = const Value.absent(),
     this.language = const Value.absent(),
     this.totalPages = const Value.absent(),
     this.scanStatus = const Value.absent(),
@@ -611,6 +739,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Expression<String>? author,
     Expression<String>? coverPath,
     Expression<String>? backCoverPath,
+    Expression<String>? spinePath,
+    Expression<int>? shelf,
+    Expression<int>? shelfOrder,
     Expression<String>? language,
     Expression<int>? totalPages,
     Expression<String>? scanStatus,
@@ -625,6 +756,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
       if (author != null) 'author': author,
       if (coverPath != null) 'cover_path': coverPath,
       if (backCoverPath != null) 'back_cover_path': backCoverPath,
+      if (spinePath != null) 'spine_path': spinePath,
+      if (shelf != null) 'shelf': shelf,
+      if (shelfOrder != null) 'shelf_order': shelfOrder,
       if (language != null) 'language': language,
       if (totalPages != null) 'total_pages': totalPages,
       if (scanStatus != null) 'scan_status': scanStatus,
@@ -641,6 +775,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Value<String>? author,
     Value<String?>? coverPath,
     Value<String?>? backCoverPath,
+    Value<String?>? spinePath,
+    Value<int?>? shelf,
+    Value<int?>? shelfOrder,
     Value<String>? language,
     Value<int?>? totalPages,
     Value<ScanStatus>? scanStatus,
@@ -655,6 +792,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
       author: author ?? this.author,
       coverPath: coverPath ?? this.coverPath,
       backCoverPath: backCoverPath ?? this.backCoverPath,
+      spinePath: spinePath ?? this.spinePath,
+      shelf: shelf ?? this.shelf,
+      shelfOrder: shelfOrder ?? this.shelfOrder,
       language: language ?? this.language,
       totalPages: totalPages ?? this.totalPages,
       scanStatus: scanStatus ?? this.scanStatus,
@@ -682,6 +822,15 @@ class BooksCompanion extends UpdateCompanion<Book> {
     }
     if (backCoverPath.present) {
       map['back_cover_path'] = Variable<String>(backCoverPath.value);
+    }
+    if (spinePath.present) {
+      map['spine_path'] = Variable<String>(spinePath.value);
+    }
+    if (shelf.present) {
+      map['shelf'] = Variable<int>(shelf.value);
+    }
+    if (shelfOrder.present) {
+      map['shelf_order'] = Variable<int>(shelfOrder.value);
     }
     if (language.present) {
       map['language'] = Variable<String>(language.value);
@@ -717,6 +866,9 @@ class BooksCompanion extends UpdateCompanion<Book> {
           ..write('author: $author, ')
           ..write('coverPath: $coverPath, ')
           ..write('backCoverPath: $backCoverPath, ')
+          ..write('spinePath: $spinePath, ')
+          ..write('shelf: $shelf, ')
+          ..write('shelfOrder: $shelfOrder, ')
           ..write('language: $language, ')
           ..write('totalPages: $totalPages, ')
           ..write('scanStatus: $scanStatus, ')
@@ -4320,6 +4472,9 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   Value<String> author,
   Value<String?> coverPath,
   Value<String?> backCoverPath,
+  Value<String?> spinePath,
+  Value<int?> shelf,
+  Value<int?> shelfOrder,
   Value<String> language,
   Value<int?> totalPages,
   Value<ScanStatus> scanStatus,
@@ -4334,6 +4489,9 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<String> author,
   Value<String?> coverPath,
   Value<String?> backCoverPath,
+  Value<String?> spinePath,
+  Value<int?> shelf,
+  Value<int?> shelfOrder,
   Value<String> language,
   Value<int?> totalPages,
   Value<ScanStatus> scanStatus,
@@ -4452,6 +4610,21 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
 
   ColumnFilters<String> get backCoverPath => $composableBuilder(
     column: $table.backCoverPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get spinePath => $composableBuilder(
+    column: $table.spinePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get shelf => $composableBuilder(
+    column: $table.shelf,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get shelfOrder => $composableBuilder(
+    column: $table.shelfOrder,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4626,6 +4799,21 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get spinePath => $composableBuilder(
+    column: $table.spinePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get shelf => $composableBuilder(
+    column: $table.shelf,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get shelfOrder => $composableBuilder(
+    column: $table.shelfOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get language => $composableBuilder(
     column: $table.language,
     builder: (column) => ColumnOrderings(column),
@@ -4685,6 +4873,17 @@ class $$BooksTableAnnotationComposer
 
   GeneratedColumn<String> get backCoverPath => $composableBuilder(
     column: $table.backCoverPath,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get spinePath =>
+      $composableBuilder(column: $table.spinePath, builder: (column) => column);
+
+  GeneratedColumn<int> get shelf =>
+      $composableBuilder(column: $table.shelf, builder: (column) => column);
+
+  GeneratedColumn<int> get shelfOrder => $composableBuilder(
+    column: $table.shelfOrder,
     builder: (column) => column,
   );
 
@@ -4859,6 +5058,9 @@ class $$BooksTableTableManager
                 Value<String> author = const Value.absent(),
                 Value<String?> coverPath = const Value.absent(),
                 Value<String?> backCoverPath = const Value.absent(),
+                Value<String?> spinePath = const Value.absent(),
+                Value<int?> shelf = const Value.absent(),
+                Value<int?> shelfOrder = const Value.absent(),
                 Value<String> language = const Value.absent(),
                 Value<int?> totalPages = const Value.absent(),
                 Value<ScanStatus> scanStatus = const Value.absent(),
@@ -4872,6 +5074,9 @@ class $$BooksTableTableManager
                 author: author,
                 coverPath: coverPath,
                 backCoverPath: backCoverPath,
+                spinePath: spinePath,
+                shelf: shelf,
+                shelfOrder: shelfOrder,
                 language: language,
                 totalPages: totalPages,
                 scanStatus: scanStatus,
@@ -4887,6 +5092,9 @@ class $$BooksTableTableManager
                 Value<String> author = const Value.absent(),
                 Value<String?> coverPath = const Value.absent(),
                 Value<String?> backCoverPath = const Value.absent(),
+                Value<String?> spinePath = const Value.absent(),
+                Value<int?> shelf = const Value.absent(),
+                Value<int?> shelfOrder = const Value.absent(),
                 Value<String> language = const Value.absent(),
                 Value<int?> totalPages = const Value.absent(),
                 Value<ScanStatus> scanStatus = const Value.absent(),
@@ -4900,6 +5108,9 @@ class $$BooksTableTableManager
                 author: author,
                 coverPath: coverPath,
                 backCoverPath: backCoverPath,
+                spinePath: spinePath,
+                shelf: shelf,
+                shelfOrder: shelfOrder,
                 language: language,
                 totalPages: totalPages,
                 scanStatus: scanStatus,

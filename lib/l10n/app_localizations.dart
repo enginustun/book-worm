@@ -2116,6 +2116,54 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Bu dil için konuşma tanıma şu an kullanılamıyor.'**
   String get recognitionUnavailable;
+
+  /// No description provided for @stepSpine.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırt'**
+  String get stepSpine;
+
+  /// No description provided for @pointAtSpine.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitabın sırtını çek. Kitabı düz bir zemine yatır ya da raftan çıkarıp tut; sırt kadrajda dik ya da yatay durabilir.'**
+  String get pointAtSpine;
+
+  /// No description provided for @spineFoundHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırt bulundu. Köşeler yanlışsa sürükleyerek düzelt.'**
+  String get spineFoundHint;
+
+  /// No description provided for @spineAdjustHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırt bulunamadı. Dört köşeyi sırtın köşelerine sürükle.'**
+  String get spineAdjustHint;
+
+  /// No description provided for @spineStepInfo.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırt fotoğrafı, kitaplığın raf görünümünde kitabın raftaki görüntüsü olur. Çekmezsen sırt kapağın renginden üretilir.'**
+  String get spineStepInfo;
+
+  /// No description provided for @takeSpinePhoto.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırtı çek'**
+  String get takeSpinePhoto;
+
+  /// No description provided for @addSpine.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırt fotoğrafı ekle'**
+  String get addSpine;
+
+  /// No description provided for @retakeSpine.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırt fotoğrafını yeniden çek'**
+  String get retakeSpine;
 }
 
 class _AppLocalizationsDelegate

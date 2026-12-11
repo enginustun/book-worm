@@ -43,6 +43,7 @@ Plan: https://claude.ai/artifact/KecBeF3JeB1ehTLk16PGq8 (ekranlar, veri modeli, 
 - Kitapta arama: `features/reader/book_search.dart` (sayfa metninde doğrudan arama; FTS5 gerekmedi). Bulunan yer okuma ekranında turuncu işaretlenir.
 - Yedek çeviri: `lib/core/dictionary/offline_translate.dart` (google_mlkit_translation, model onayla iner). Akış `features/dictionary/translate_flow.dart`: önce Apple Çeviri, olmazsa ML Kit. Gereken `MLKitTranslate_resource.bundle` ve `MLKitXenoResources.bundle` de `ios/mlkit_bundles` içinde.
 - Kart anlamı düzenleme ve çeviri: `features/cards/card_meaning_editor.dart` (çalışma ekranı ve kart ayrıntısından).
+- 3B kitaplık (plan: "Fikir: 3B kitaplık görünümü"), 1. aşama: sırt fotoğrafı `books.spinePath` (şema v12; raf yeri `shelf`, `shelfOrder`). Çekim `features/spine/spine_capture.dart` (ham fotoğraf, Vision `detectSpine` ile ince dikdörtgen aranır, `corner_editor.dart` ile dört köşe elle düzeltilir, `cropQuad` dik ve düzeltilmiş kopya yazar). Sırtı olmayan kitaba `widgets/book_spine.dart` kapağın ortalama renginden sırt üretir; `spineWidthRatio` sayfa sayısından kalınlık tahmini.
 - Tarama ayarları: çekim hassasiyeti (`ScanSteadiness`), `keepPageImages` kapalıysa fotoğraf OCR'dan sonra silinir (`imagePath` null olur).
 
 ## Dil

@@ -25,7 +25,12 @@ class PageCamera extends StatefulWidget {
     this.splitSpread = false,
     this.hint,
     this.steadiness = ScanSteadiness.normal,
+    this.correct = true,
   });
+
+  /// Kapalıyken sayfa kenarı aranmaz, ham fotoğraf döner (kitap sırtı
+  /// gibi köşeleri sonra elle düzeltilecek çekimler için).
+  final bool correct;
 
   /// Düzleştirilmiş görüntü yolları: tek sayfada bir, açık kitapta iki.
   final ValueChanged<List<String>> onCaptured;
@@ -163,7 +168,7 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
       _signature = signature;
       // Çift sayfada kenar bulma tek sayfayı bulabildiği için kullanılmaz;
       // yalnızca görüntünün sabit kalmasına bakılır.
-      final corners = widget.splitSpread
+      final corners = widget.splitSpread || !widget.correct
           ? null
           : await DocumentDetector.detectInFrame(
               bytes: plane.bytes,
@@ -254,14 +259,16 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
     try {
       final file = await controller.takePicture();
       var paths = [file.path];
-      try {
-        final corrected = await DocumentDetector.correctFile(
-          file.path,
-          splitSpread: widget.splitSpread,
-        );
-        if (corrected.paths.isNotEmpty) paths = corrected.paths;
-      } catch (e) {
-        debugPrint('Düzeltme hatası: $e');
+      if (widget.correct) {
+        try {
+          final corrected = await DocumentDetector.correctFile(
+            file.path,
+            splitSpread: widget.splitSpread,
+          );
+          if (corrected.paths.isNotEmpty) paths = corrected.paths;
+        } catch (e) {
+          debugPrint('Düzeltme hatası: $e');
+        }
       }
       if (mounted) widget.onCaptured(paths);
     } catch (e) {
