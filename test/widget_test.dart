@@ -1,5 +1,6 @@
 import 'package:bookworm/app/app.dart';
 import 'package:bookworm/core/db/database.dart';
+import 'package:flutter/services.dart';
 import 'package:bookworm/core/files/app_files.dart';
 import 'package:bookworm/core/providers.dart';
 import 'package:bookworm/core/settings/app_settings.dart';
@@ -199,12 +200,65 @@ void main() {
     expect(robot.interval, 1);
   });
 
+  testWidgets('çalışırken karta cihazda çeviri eklenir ve sözlüğe kaydedilir', (
+    tester,
+  ) async {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('bookworm/speech'),
+      (call) async => call.method == 'translate' ? 'koşmak' : null,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('bookworm/speech'),
+        null,
+      ),
+    );
+    await tester.runAsync(
+      () => db.addCard(
+        CardsCompanion.insert(
+          surfaceForm: 'running',
+          lemma: 'run',
+          meaning: 'to move quickly on foot',
+        ),
+      ),
+    );
+    phoneSize(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    await tester.tap(find.text('Kartlar'));
+    await settle(tester);
+    await tester.tap(find.text('Çalış'));
+    await settle(tester);
+    await tester.tap(find.text('Cevabı göster'));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('study_translate')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('card_translate_device')));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(ActionChip, 'koşmak'));
+    await tester.pump();
+    expect(find.text('Seçtiğim çevirileri sözlüğüme de ekle'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('card_meaning_save')));
+    await settle(tester);
+    expect(find.text('koşmak; to move quickly on foot'), findsOneWidget);
+    final cards = await tester.runAsync(() => db.watchCards().first);
+    expect(cards!.single.meaning, 'koşmak; to move quickly on foot');
+    final words = await tester.runAsync(() => db.watchUserWords().first);
+    expect(words!.single.meaning, 'koşmak');
+  });
+
   testWidgets('ayarlarda kart ve veri bölümleri', (tester) async {
     phoneSize(tester);
     await tester.pumpWidget(app());
     await settle(tester);
     await tester.tap(find.text('Ayarlar'));
     await settle(tester);
+    expect(find.text('Çekim hassasiyeti'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Sayfa fotoğraflarını sakla'),
+      200,
+    );
+    await tester.scrollUntilVisible(find.text('20 kart'), 200);
     expect(find.text('Günlük hedef'), findsOneWidget);
     expect(find.text('20 kart'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Yedekten geri yükle'), 200);

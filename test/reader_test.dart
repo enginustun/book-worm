@@ -5,6 +5,7 @@ import 'package:bookworm/core/files/app_files.dart';
 import 'package:bookworm/core/providers.dart';
 import 'package:bookworm/core/settings/app_settings.dart';
 import 'package:bookworm/app/app.dart';
+import 'package:bookworm/features/reader/book_search.dart';
 import 'package:bookworm/features/reader/reader_content.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
@@ -67,6 +68,24 @@ void main() {
     expect(n, 1);
     expect(p, ['Robbie', '"Ninety-eight, ninety-nine."']);
     expect(splitChapterHeading(['Some text.'], 'Robbie').$2, 0);
+  });
+
+  test('kitapta arama: büyük/küçük harf ayırmaz, çevresini verir', () {
+    final pages = buildReaderPages([
+      page(1, 'The robot said hello.\n\nNothing else.'),
+      page(2, 'Robots everywhere. A ROBOT ran.'),
+    ]);
+    final hits = searchPages(pages, 'robot');
+    expect(hits.map((h) => h.pageIndex), [0, 1, 1]);
+    expect(hits.first.snippet, 'The robot said hello. Nothing else.');
+    expect(
+      hits.first.snippet.substring(
+        hits.first.matchStart,
+        hits.first.matchStart + 5,
+      ),
+      'robot',
+    );
+    expect(searchPages(pages, 'r'), isEmpty);
   });
 
   group('okuma ekranı', () {
@@ -283,6 +302,36 @@ void main() {
       await tester.tap(find.byTooltip('Kapat'));
       await settle(tester);
       expect(find.text('Yeniden çek'), findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('kitapta aranır, sonuca gidilip bulunan yer işaretlenir', (
+      tester,
+    ) async {
+      await open(tester, ReaderMode.paged);
+      await tester.tapAt(const Offset(200, 400));
+      await settle(tester);
+      await tester.tap(find.byTooltip('Kitapta ara'));
+      await settle(tester);
+      await tester.enterText(find.byType(TextField), 'of page 3');
+      await tester.pump();
+      expect(find.text('1 sonuç'), findsOneWidget);
+      await tester.tap(find.byType(ListTile).first);
+      await settle(tester);
+      final rich = tester.widget<RichText>(
+        find.byWidgetPredicate(
+          (w) =>
+              w is RichText && w.text.toPlainText() == 'Paragraph of page 3.',
+        ),
+      );
+      final marked = <String>[];
+      rich.text.visitChildren((s) {
+        if (s is TextSpan && s.style?.backgroundColor != null) {
+          marked.add(s.text ?? '');
+        }
+        return true;
+      });
+      expect(marked.join(), 'of page 3');
       await tester.pump(const Duration(seconds: 2));
     });
 

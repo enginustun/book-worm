@@ -81,6 +81,15 @@ class PageOcrQueue {
         ocrStatus: const Value(OcrStatus.done),
       ),
     );
+    // Ayarlarda "fotoğrafları sakla" kapalıysa metin okununca silinir.
+    final settings = await _db.readSettings();
+    if (settings['keep_page_images'] == 'false' && page.imagePath != null) {
+      await _db.updatePage(
+        page.id,
+        const PagesCompanion(imagePath: Value(null)),
+      );
+      await _files.deleteIfExists(page.imagePath);
+    }
   }
 
   Future<void> _reanalyzeIfOutdated() async {

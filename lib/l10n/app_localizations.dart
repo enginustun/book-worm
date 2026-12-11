@@ -1666,6 +1666,156 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'İnternetten çevir'**
   String get translateOnline;
+
+  /// No description provided for @searchInBook.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitapta ara'**
+  String get searchInBook;
+
+  /// No description provided for @noSearchResults.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonuç yok'**
+  String get noSearchResults;
+
+  /// No description provided for @searchResults.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sonuç'**
+  String searchResults(int count);
+
+  /// No description provided for @readingSection.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okuma'**
+  String get readingSection;
+
+  /// No description provided for @readingDefaultsHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yazı tipi, boyut, tema ve okuma biçimi; tüm kitaplarda geçerli'**
+  String get readingDefaultsHelp;
+
+  /// No description provided for @scanSection.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tarama'**
+  String get scanSection;
+
+  /// No description provided for @autoCaptureSetting.
+  ///
+  /// In tr, this message translates to:
+  /// **'Otomatik çekim'**
+  String get autoCaptureSetting;
+
+  /// No description provided for @scanSteadiness.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çekim hassasiyeti'**
+  String get scanSteadiness;
+
+  /// No description provided for @steadinessFast.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hızlı'**
+  String get steadinessFast;
+
+  /// No description provided for @steadinessNormal.
+  ///
+  /// In tr, this message translates to:
+  /// **'Normal'**
+  String get steadinessNormal;
+
+  /// No description provided for @steadinessCareful.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dikkatli (sayfa tam durunca)'**
+  String get steadinessCareful;
+
+  /// No description provided for @spreadScanSetting.
+  ///
+  /// In tr, this message translates to:
+  /// **'Açık kitabı iki sayfa birden çek'**
+  String get spreadScanSetting;
+
+  /// No description provided for @keepPageImages.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa fotoğraflarını sakla'**
+  String get keepPageImages;
+
+  /// No description provided for @keepPageImagesHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapalıysa metin okununca fotoğraf silinir; yer açar ama görüntüyle karşılaştırma yapılamaz'**
+  String get keepPageImagesHelp;
+
+  /// No description provided for @wordCount.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} kelime'**
+  String wordCount(int count);
+
+  /// No description provided for @highlightCount.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} vurgu'**
+  String highlightCount(int count);
+
+  /// No description provided for @download.
+  ///
+  /// In tr, this message translates to:
+  /// **'İndir'**
+  String get download;
+
+  /// No description provided for @offlineModelTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternetsiz çeviri'**
+  String get offlineModelTitle;
+
+  /// No description provided for @offlineModelBody.
+  ///
+  /// In tr, this message translates to:
+  /// **'Apple Çeviri bu cihazda kullanılamıyor. Google\'ın cihaz içi çeviri modelini indirebilirsin (dil başına yaklaşık 30 MB, bir kez internet gerekir). Sonra çeviri internetsiz çalışır.'**
+  String get offlineModelBody;
+
+  /// No description provided for @offlineModelDownloading.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çeviri modeli indiriliyor…'**
+  String get offlineModelDownloading;
+
+  /// No description provided for @cardMeaningTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çeviri ve anlam'**
+  String get cardMeaningTitle;
+
+  /// No description provided for @cardMeaningHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Önerilere dokununca anlamın başına eklenir.'**
+  String get cardMeaningHelp;
+
+  /// No description provided for @translateOnDevice.
+  ///
+  /// In tr, this message translates to:
+  /// **'Cihazda çevir'**
+  String get translateOnDevice;
+
+  /// No description provided for @alsoAddToDictionary.
+  ///
+  /// In tr, this message translates to:
+  /// **'Seçtiğim çevirileri sözlüğüme de ekle'**
+  String get alsoAddToDictionary;
+
+  /// No description provided for @translateCard.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çeviri ekle'**
+  String get translateCard;
 }
 
 class _AppLocalizationsDelegate

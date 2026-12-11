@@ -901,4 +901,88 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get translateOnline => 'İnternetten çevir';
+
+  @override
+  String get searchInBook => 'Kitapta ara';
+
+  @override
+  String get noSearchResults => 'Sonuç yok';
+
+  @override
+  String searchResults(int count) {
+    return '$count sonuç';
+  }
+
+  @override
+  String get readingSection => 'Okuma';
+
+  @override
+  String get readingDefaultsHelp =>
+      'Yazı tipi, boyut, tema ve okuma biçimi; tüm kitaplarda geçerli';
+
+  @override
+  String get scanSection => 'Tarama';
+
+  @override
+  String get autoCaptureSetting => 'Otomatik çekim';
+
+  @override
+  String get scanSteadiness => 'Çekim hassasiyeti';
+
+  @override
+  String get steadinessFast => 'Hızlı';
+
+  @override
+  String get steadinessNormal => 'Normal';
+
+  @override
+  String get steadinessCareful => 'Dikkatli (sayfa tam durunca)';
+
+  @override
+  String get spreadScanSetting => 'Açık kitabı iki sayfa birden çek';
+
+  @override
+  String get keepPageImages => 'Sayfa fotoğraflarını sakla';
+
+  @override
+  String get keepPageImagesHelp =>
+      'Kapalıysa metin okununca fotoğraf silinir; yer açar ama görüntüyle karşılaştırma yapılamaz';
+
+  @override
+  String wordCount(int count) {
+    return '$count kelime';
+  }
+
+  @override
+  String highlightCount(int count) {
+    return '$count vurgu';
+  }
+
+  @override
+  String get download => 'İndir';
+
+  @override
+  String get offlineModelTitle => 'İnternetsiz çeviri';
+
+  @override
+  String get offlineModelBody =>
+      'Apple Çeviri bu cihazda kullanılamıyor. Google\'ın cihaz içi çeviri modelini indirebilirsin (dil başına yaklaşık 30 MB, bir kez internet gerekir). Sonra çeviri internetsiz çalışır.';
+
+  @override
+  String get offlineModelDownloading => 'Çeviri modeli indiriliyor…';
+
+  @override
+  String get cardMeaningTitle => 'Çeviri ve anlam';
+
+  @override
+  String get cardMeaningHelp => 'Önerilere dokununca anlamın başına eklenir.';
+
+  @override
+  String get translateOnDevice => 'Cihazda çevir';
+
+  @override
+  String get alsoAddToDictionary => 'Seçtiğim çevirileri sözlüğüme de ekle';
+
+  @override
+  String get translateCard => 'Çeviri ekle';
 }

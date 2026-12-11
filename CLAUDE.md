@@ -35,7 +35,10 @@ Plan: https://claude.ai/artifact/KecBeF3JeB1ehTLk16PGq8 (ekranlar, veri modeli, 
 - Kelimeye kaydetme = öğrenme kartı (`cards` tablosu, satır sınıfı `VocabCard`). Kaydedilen kelimenin aynı kökten bütün biçimleri okuma ekranında altı noktalı çizgiyle gösterilir.
 - Hatırlatma: `ios/Runner/ReminderPlugin.swift` (kanal `bookworm/reminder`, UNUserNotificationCenter). `lib/core/reminder/reminder.dart` önümüzdeki 7 günün bildirimlerini o günün kart sayısıyla kurar; uygulama arka plana geçince ve ayar değişince yenilenir.
 - Yedek ve dışa aktarma: `lib/core/backup` (zip: `bookworm.sqlite` VACUUM INTO kopyası + `books/` + `lingoworm_backup.json`). Geri yükleme `restore_pending/` klasörüne açılır, `main()` veritabanını açmadan önce uygular. Paylaşım menüsü ve dosya seçici `ios/Runner/FilesPlugin.swift` (kanal `bookworm/files`).
-- Planlanan: FTS5 (tam metin arama), google_mlkit_translator (yedek çeviri).
+- Kitapta arama: `features/reader/book_search.dart` (sayfa metninde doğrudan arama; FTS5 gerekmedi). Bulunan yer okuma ekranında turuncu işaretlenir.
+- Yedek çeviri: `lib/core/dictionary/offline_translate.dart` (google_mlkit_translation, model onayla iner). Akış `features/dictionary/translate_flow.dart`: önce Apple Çeviri, olmazsa ML Kit. Gereken `MLKitTranslate_resource.bundle` ve `MLKitXenoResources.bundle` de `ios/mlkit_bundles` içinde.
+- Kart anlamı düzenleme ve çeviri: `features/cards/card_meaning_editor.dart` (çalışma ekranı ve kart ayrıntısından).
+- Tarama ayarları: çekim hassasiyeti (`ScanSteadiness`), `keepPageImages` kapalıysa fotoğraf OCR'dan sonra silinir (`imagePath` null olur).
 
 ## Dil
 

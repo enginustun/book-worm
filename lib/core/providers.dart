@@ -166,6 +166,14 @@ final pageCountsProvider = StreamProvider<Map<int, int>>(
   (ref) => ref.watch(databaseProvider).watchPageCounts(),
 );
 
+final cardCountsProvider = StreamProvider<Map<int, int>>(
+  (ref) => ref.watch(databaseProvider).watchCardCounts(),
+);
+
+final highlightCountsProvider = StreamProvider<Map<int, int>>(
+  (ref) => ref.watch(databaseProvider).watchHighlightCounts(),
+);
+
 final ocrQueueProvider = Provider<PageOcrQueue>(
   (ref) =>
       PageOcrQueue(ref.watch(databaseProvider), ref.watch(appFilesProvider)),

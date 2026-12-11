@@ -99,6 +99,8 @@ class _BookMeta extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scanned = ref.watch(pageCountsProvider).value?[book.id] ?? 0;
+    final words = ref.watch(cardCountsProvider).value?[book.id] ?? 0;
+    final marks = ref.watch(highlightCountsProvider).value?[book.id] ?? 0;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final small = theme.textTheme.bodySmall?.copyWith(
@@ -128,6 +130,16 @@ class _BookMeta extends ConsumerWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
+        if (words > 0 || marks > 0)
+          Text(
+            [
+              if (words > 0) l10n.wordCount(words),
+              if (marks > 0) l10n.highlightCount(marks),
+            ].join(' · '),
+            style: small,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         Text(
           book.lastReadAt == null
               ? l10n.neverRead

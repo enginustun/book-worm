@@ -15,6 +15,7 @@ import '../../core/languages/languages.dart';
 import '../../core/reminder/reminder.dart';
 import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
+import '../reader/reader_sheets.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -77,6 +78,52 @@ class SettingsScreen extends ConsumerWidget {
               selected: settings.targetLanguage,
               onSelected: controller.setTargetLanguage,
             ),
+          ),
+          const Divider(),
+          _SectionTitle(l10n.readingSection),
+          ListTile(
+            leading: const Icon(Icons.text_format),
+            title: Text(l10n.appearance),
+            subtitle: Text(l10n.readingDefaultsHelp),
+            onTap: () => showAppearanceSheet(context),
+          ),
+          const Divider(),
+          _SectionTitle(l10n.scanSection),
+          SwitchListTile(
+            secondary: const Icon(Icons.auto_mode),
+            title: Text(l10n.autoCaptureSetting),
+            value: settings.autoScan,
+            onChanged: controller.setAutoScan,
+          ),
+          ListTile(
+            enabled: settings.autoScan,
+            leading: const Icon(Icons.timer_outlined),
+            title: Text(l10n.scanSteadiness),
+            subtitle: Text(_steadinessLabel(l10n, settings.scanSteadiness)),
+            onTap: () => _pick(
+              context,
+              title: l10n.scanSteadiness,
+              options: {
+                for (final s in ScanSteadiness.values)
+                  s.name: _steadinessLabel(l10n, s),
+              },
+              selected: settings.scanSteadiness.name,
+              onSelected: (v) =>
+                  controller.setScanSteadiness(ScanSteadiness.values.byName(v)),
+            ),
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.auto_stories_outlined),
+            title: Text(l10n.spreadScanSetting),
+            value: settings.spreadScan,
+            onChanged: controller.setSpreadScan,
+          ),
+          SwitchListTile(
+            secondary: const Icon(Icons.photo_library_outlined),
+            title: Text(l10n.keepPageImages),
+            subtitle: Text(l10n.keepPageImagesHelp),
+            value: settings.keepPageImages,
+            onChanged: controller.setKeepPageImages,
           ),
           const Divider(),
           _SectionTitle(l10n.cardsSection),
@@ -317,6 +364,12 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 }
+
+String _steadinessLabel(AppLocalizations l10n, ScanSteadiness s) => switch (s) {
+  ScanSteadiness.fast => l10n.steadinessFast,
+  ScanSteadiness.normal => l10n.steadinessNormal,
+  ScanSteadiness.careful => l10n.steadinessCareful,
+};
 
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.text);

@@ -495,6 +495,33 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  /// Kitap başına kaydedilen kelime sayısı.
+  Stream<Map<int, int>> watchCardCounts() {
+    final count = cards.id.count();
+    final query = selectOnly(cards)
+      ..addColumns([cards.bookId, count])
+      ..where(cards.bookId.isNotNull())
+      ..groupBy([cards.bookId]);
+    return query.watch().map(
+      (rows) => {
+        for (final r in rows) r.read(cards.bookId)!: r.read(count) ?? 0,
+      },
+    );
+  }
+
+  /// Kitap başına vurgu sayısı.
+  Stream<Map<int, int>> watchHighlightCounts() {
+    final count = highlights.id.count();
+    final query = selectOnly(highlights)
+      ..addColumns([highlights.bookId, count])
+      ..groupBy([highlights.bookId]);
+    return query.watch().map(
+      (rows) => {
+        for (final r in rows) r.read(highlights.bookId)!: r.read(count) ?? 0,
+      },
+    );
+  }
+
   // --- Ayarlar ---
 
   Future<Map<String, String>> readSettings() async {

@@ -1,5 +1,4 @@
 import 'package:drift/drift.dart' show Value;
-import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +11,7 @@ import '../../core/languages/languages.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import 'sentence_sheet.dart';
+import 'translate_flow.dart';
 
 /// Kelimeye dokununca açılan anlam penceresi: kök, sözcük türü, telaffuz,
 /// anlamlar ve örnek cümleler. Anlamlara ve bir örneğe dokunup seçerek
@@ -197,14 +197,11 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
     );
   }
 
-  Uri _webDictionary(String word) =>
-      widget.sourceLanguage == 'en' && widget.targetLanguage == 'tr'
-      ? Uri.https('tureng.com', '/tr/turkce-ingilizce/$word')
-      : Uri.https('translate.google.com', '/', {
-          'sl': widget.sourceLanguage,
-          'tl': widget.targetLanguage,
-          'text': word,
-        });
+  Uri _webDictionary(String word) => webDictionaryUri(
+    word,
+    source: widget.sourceLanguage,
+    target: widget.targetLanguage,
+  );
 
   /// İnternetten çeviri önerisi alır; kullanıcı düzeltip ekler.
   Future<void> _onlineAndAdd(String word) async {
@@ -236,47 +233,16 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
     );
   }
 
-  /// Apple Çeviri ile (cihazda) anlam önerisi alır; kullanıcı düzeltip ekler.
+  /// Cihazda (Apple Çeviri, olmazsa ML Kit) anlam önerisi alır; kullanıcı
+  /// düzeltip ekler.
   Future<void> _translateAndAdd(String word) async {
-    final l10n = AppLocalizations.of(context);
-    final messenger = ScaffoldMessenger.of(context);
-    final source = widget.sourceLanguage;
-    final target = widget.targetLanguage;
-    String? translated;
-    try {
-      translated = await Speech.translate(word, source: source, target: target);
-    } on PlatformException catch (e) {
-      if (e.code == 'notInstalled') {
-        // Dil paketi indirilmemiş: sistem izin penceresini açar.
-        final ok = await Speech.prepareTranslation(
-          source: source,
-          target: target,
-        );
-        if (ok) {
-          try {
-            translated = await Speech.translate(
-              word,
-              source: source,
-              target: target,
-            );
-          } on PlatformException {
-            translated = null;
-          }
-        }
-        if (translated == null) {
-          messenger.showSnackBar(
-            SnackBar(content: Text(l10n.translationNeedsDownload)),
-          );
-          return;
-        }
-      } else {
-        messenger.showSnackBar(
-          SnackBar(content: Text(l10n.translationUnavailable)),
-        );
-        return;
-      }
-    }
-    if (!mounted) return;
+    final translated = await translateOnDevice(
+      context,
+      word,
+      source: widget.sourceLanguage,
+      target: widget.targetLanguage,
+    );
+    if (!mounted || translated == null) return;
     await _addMeaning(word, null, suggestion: translated);
   }
 

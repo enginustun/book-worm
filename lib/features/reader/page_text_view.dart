@@ -6,6 +6,7 @@ import '../../core/dictionary/lemmatizer.dart';
 import '../../l10n/app_localizations.dart';
 import '../highlights/highlight_ranges.dart';
 import '../highlights/highlights_ui.dart';
+import 'book_search.dart' show searchMatchColor;
 
 /// Seçimden yeni vurgu isteği.
 class HighlightRequest {
@@ -43,6 +44,7 @@ class PageTextView extends StatefulWidget {
     this.clearSelection,
     this.onLookUpSelection,
     this.headingLength = 0,
+    this.searchTerm,
   });
 
   final List<String> paragraphs;
@@ -75,6 +77,9 @@ class PageTextView extends StatefulWidget {
 
   /// Sayfa metninin başındaki bölüm başlığının uzunluğu; büyük yazılır.
   final int headingLength;
+
+  /// Kitapta aranan söz: geçtiği yerler işaretlenir.
+  final String? searchTerm;
 
   @override
   State<PageTextView> createState() => _PageTextViewState();
@@ -278,6 +283,22 @@ class _PageTextViewState extends State<PageTextView> {
         ..add(r.start)
         ..add(r.end);
     }
+    // Aranan sözün geçtiği yerler.
+    final found = <(int, int)>[];
+    final term = widget.searchTerm?.trim().toLowerCase().replaceAll('’', "'");
+    if (term != null && term.length >= 2) {
+      final folded = text.toLowerCase().replaceAll('’', "'");
+      for (
+        var at = folded.indexOf(term);
+        at >= 0;
+        at = folded.indexOf(term, at + term.length)
+      ) {
+        found.add((at, at + term.length));
+        points
+          ..add(at)
+          ..add(at + term.length);
+      }
+    }
     final headingEnd = widget.headingLength.clamp(0, text.length);
     points.add(headingEnd);
     for (final (a, b, _) in saved) {
@@ -303,10 +324,13 @@ class _PageTextViewState extends State<PageTextView> {
           ?.$3;
       final isSaved = underline != null;
       final heading = b <= headingEnd;
+      final isFound = found.any((f) => f.$1 <= a && b <= f.$2);
       final style = TextStyle(
         fontSize: heading ? (widget.style.fontSize ?? 18) * 1.35 : null,
         fontWeight: heading ? FontWeight.w700 : null,
-        backgroundColor: hl == null
+        backgroundColor: isFound
+            ? searchMatchColor.withAlpha(widget.dark ? 140 : 170)
+            : hl == null
             ? null
             : highlightBackground(widget.colorOf(hl.id), dark: widget.dark),
         decoration: isSaved ? TextDecoration.underline : null,

@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../core/srs/sm2.dart';
 import '../../l10n/app_localizations.dart';
 import 'card_list.dart';
+import 'card_meaning_editor.dart';
 
 /// Kart çalışma: ön yüzde kelime ve kitaptaki cümle, "Cevabı göster" ile
 /// arka yüzde anlam ve örnek. Bilemedim / Zorlandım / Bildim ile SM-2 bir
@@ -87,6 +88,16 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
       g,
     );
     return next.interval == 0 ? l10n.againSoon : l10n.inDays(next.interval);
+  }
+
+  Future<void> _editMeaning(VocabCard card) async {
+    final updated = await editCardMeaning(context, ref, card);
+    if (updated == null || !mounted) return;
+    setState(() {
+      final queue = _queue!;
+      final i = queue.indexWhere((c) => c.id == card.id);
+      if (i >= 0) queue[i] = updated;
+    });
   }
 
   @override
@@ -178,6 +189,17 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                       card.meaning,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineSmall,
+                    ),
+                    // Anlamı eksik ya da yalnızca İngilizce açıklamaysa
+                    // buradan çeviri eklenir.
+                    const SizedBox(height: 12),
+                    Center(
+                      child: FilledButton.tonalIcon(
+                        key: const ValueKey('study_translate'),
+                        icon: const Icon(Icons.translate),
+                        label: Text(l10n.translateCard),
+                        onPressed: () => _editMeaning(card),
+                      ),
                     ),
                     if (card.exampleSource != null) ...[
                       const SizedBox(height: 20),

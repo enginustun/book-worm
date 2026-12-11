@@ -9,6 +9,19 @@ enum ReaderMode { paged, scroll }
 
 enum ReaderTheme { light, sepia, dark }
 
+/// Otomatik çekimin ne kadar beklediği: hızlı daha çabuk çeker, dikkatli
+/// sayfanın tam durmasını bekler (bulanık çekimleri azaltır).
+enum ScanSteadiness {
+  fast(stableFrames: 2, stillDiff: 9),
+  normal(stableFrames: 3, stillDiff: 7),
+  careful(stableFrames: 5, stillDiff: 5);
+
+  const ScanSteadiness({required this.stableFrames, required this.stillDiff});
+
+  final int stableFrames;
+  final double stillDiff;
+}
+
 /// Okuma ekranı yazı tipleri; iOS'ta kurulu gelir.
 enum ReaderFont {
   serif('Georgia'),
@@ -36,6 +49,8 @@ class AppSettings {
     this.dailyGoal = 20,
     this.reminderEnabled = false,
     this.reminderMinutes = 20 * 60,
+    this.scanSteadiness = ScanSteadiness.normal,
+    this.keepPageImages = true,
   });
 
   /// 'system' (cihaz dili), 'tr' ya da 'en'.
@@ -63,6 +78,12 @@ class AppSettings {
   final bool reminderEnabled;
   final int reminderMinutes;
 
+  final ScanSteadiness scanSteadiness;
+
+  /// Okunan sayfanın fotoğrafı saklansın mı; kapalıysa metin okunduktan
+  /// sonra fotoğraf silinir (yer açar, görüntüyle karşılaştırma olmaz).
+  final bool keepPageImages;
+
   factory AppSettings.fromMap(Map<String, String> m) => AppSettings(
     uiLanguage: m['ui_language'] ?? 'system',
     defaultBookLanguage: m['default_book_language'] ?? 'en',
@@ -84,6 +105,12 @@ class AppSettings {
     dailyGoal: int.tryParse(m['daily_goal'] ?? '') ?? 20,
     reminderEnabled: m['reminder_enabled'] == 'true',
     reminderMinutes: int.tryParse(m['reminder_minutes'] ?? '') ?? 20 * 60,
+    scanSteadiness: _enum(
+      ScanSteadiness.values,
+      m['scan_steadiness'],
+      ScanSteadiness.normal,
+    ),
+    keepPageImages: m['keep_page_images'] != 'false',
   );
 
   static T _enum<T extends Enum>(List<T> values, String? name, T fallback) =>
@@ -104,6 +131,8 @@ class AppSettings {
     int? dailyGoal,
     bool? reminderEnabled,
     int? reminderMinutes,
+    ScanSteadiness? scanSteadiness,
+    bool? keepPageImages,
   }) => AppSettings(
     uiLanguage: uiLanguage ?? this.uiLanguage,
     defaultBookLanguage: defaultBookLanguage ?? this.defaultBookLanguage,
@@ -119,6 +148,8 @@ class AppSettings {
     dailyGoal: dailyGoal ?? this.dailyGoal,
     reminderEnabled: reminderEnabled ?? this.reminderEnabled,
     reminderMinutes: reminderMinutes ?? this.reminderMinutes,
+    scanSteadiness: scanSteadiness ?? this.scanSteadiness,
+    keepPageImages: keepPageImages ?? this.keepPageImages,
   );
 }
 
@@ -193,6 +224,16 @@ class SettingsController extends Notifier<AppSettings> {
     state = state.copyWith(reminderEnabled: enabled, reminderMinutes: minutes);
     await _save('reminder_enabled', '${state.reminderEnabled}');
     await _save('reminder_minutes', '${state.reminderMinutes}');
+  }
+
+  Future<void> setScanSteadiness(ScanSteadiness v) async {
+    state = state.copyWith(scanSteadiness: v);
+    await _save('scan_steadiness', v.name);
+  }
+
+  Future<void> setKeepPageImages(bool v) async {
+    state = state.copyWith(keepPageImages: v);
+    await _save('keep_page_images', '$v');
   }
 
   Future<void> setLibraryView(LibraryView v) async {

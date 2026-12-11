@@ -516,5 +516,51 @@
   "translatedOnDevice": "Apple Çeviri ile cihazda çevrildi",
   "translationNeedsDownloadShort": "Cihazda çeviri için dil paketi indirilmeli.",
   "downloadLanguage": "Dil paketini indir",
-  "translateOnline": "İnternetten çevir"
+  "translateOnline": "İnternetten çevir",
+  "searchInBook": "Kitapta ara",
+  "noSearchResults": "Sonuç yok",
+  "searchResults": "{count} sonuç",
+  "@searchResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readingSection": "Okuma",
+  "readingDefaultsHelp": "Yazı tipi, boyut, tema ve okuma biçimi; tüm kitaplarda geçerli",
+  "scanSection": "Tarama",
+  "autoCaptureSetting": "Otomatik çekim",
+  "scanSteadiness": "Çekim hassasiyeti",
+  "steadinessFast": "Hızlı",
+  "steadinessNormal": "Normal",
+  "steadinessCareful": "Dikkatli (sayfa tam durunca)",
+  "spreadScanSetting": "Açık kitabı iki sayfa birden çek",
+  "keepPageImages": "Sayfa fotoğraflarını sakla",
+  "keepPageImagesHelp": "Kapalıysa metin okununca fotoğraf silinir; yer açar ama görüntüyle karşılaştırma yapılamaz",
+  "wordCount": "{count} kelime",
+  "highlightCount": "{count} vurgu",
+  "@wordCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@highlightCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "download": "İndir",
+  "offlineModelTitle": "İnternetsiz çeviri",
+  "offlineModelBody": "Apple Çeviri bu cihazda kullanılamıyor. Google'ın cihaz içi çeviri modelini indirebilirsin (dil başına yaklaşık 30 MB, bir kez internet gerekir). Sonra çeviri internetsiz çalışır.",
+  "offlineModelDownloading": "Çeviri modeli indiriliyor…",
+  "cardMeaningTitle": "Çeviri ve anlam",
+  "cardMeaningHelp": "Önerilere dokununca anlamın başına eklenir.",
+  "translateOnDevice": "Cihazda çevir",
+  "alsoAddToDictionary": "Seçtiğim çevirileri sözlüğüme de ekle",
+  "translateCard": "Çeviri ekle"
 }

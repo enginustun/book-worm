@@ -18,6 +18,7 @@ import '../../core/dictionary/lemmatizer.dart';
 import '../dictionary/meaning_sheet.dart';
 import '../cards/card_list.dart';
 import '../cards/cards_screen.dart';
+import 'book_search.dart';
 import 'chapter_drawer.dart';
 import 'page_image_view.dart';
 import 'page_text_view.dart';
@@ -107,6 +108,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   /// Metin seçiliyken ortaya dokunmak çubukları açmaz.
   bool _selectionActive = false;
+
+  /// Kitapta aranan söz: sonuca gidilince sayfada işaretlenir.
+  String? _searchTerm;
+  String _lastQuery = '';
 
   /// Boş yere dokununca sayfalardaki seçimi kaldırır.
   final _clearSelection = ValueNotifier(0);
@@ -311,6 +316,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       onLookUpSelection: (text, offset) => openMeaning(i, text, offset),
       savedWords: savedWords,
       headingParagraphs: headings[i],
+      searchTerm: _searchTerm,
       clearSelection: _clearSelection,
       onSelectionActive: (active) {
         if (_selectionActive && !active) _selectionClearedAt = DateTime.now();
@@ -439,6 +445,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               current: _current,
               pages: pages,
               titleOf: (i) => pageTitle(l10n, numbers[pages[i].id], i),
+              onSearch: () => showBookSearch(
+                context,
+                pages: readerPages,
+                initialQuery: _lastQuery,
+                titleOf: (i) => pageTitle(l10n, numbers[pages[i].id], i),
+                onSelect: (i, query) {
+                  setState(() {
+                    _searchTerm = query;
+                    _lastQuery = query;
+                    _controls = false;
+                  });
+                  goTo(i);
+                },
+              ),
             ),
             _BottomBar(
               visible: _controls,
@@ -508,7 +528,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       if (d.globalPosition.dx < width * 0.22) return goTo(_current.value - 1);
       if (d.globalPosition.dx > width * 0.78) return goTo(_current.value + 1);
     }
-    setState(() => _controls = !_controls);
+    // Arama işaretleri ilk dokunuşta kalkar.
+    setState(() {
+      _searchTerm = null;
+      _controls = !_controls;
+    });
   }
 }
 
@@ -530,6 +554,7 @@ class _PageBody extends StatelessWidget {
     required this.onSelectionActive,
     required this.onEntry,
     this.headingParagraphs = 0,
+    this.searchTerm,
     this.clearSelection,
   });
 
@@ -548,6 +573,7 @@ class _PageBody extends StatelessWidget {
   final Map<String, Color> savedWords;
   final ValueChanged<bool> onSelectionActive;
   final int headingParagraphs;
+  final String? searchTerm;
   final Listenable? clearSelection;
 
   /// İçindekiler satırına dokununca o sayfa numarasına gider.
@@ -627,6 +653,7 @@ class _PageBody extends StatelessWidget {
               savedWords: savedWords,
               onSelectionActive: onSelectionActive,
               clearSelection: clearSelection,
+              searchTerm: searchTerm,
               headingLength: headingParagraphs == 0
                   ? 0
                   : pageString(page.paragraphs.take(headingParagraphs).toList())
@@ -646,6 +673,7 @@ class _TopBar extends ConsumerWidget {
     required this.current,
     required this.pages,
     required this.titleOf,
+    required this.onSearch,
   });
 
   final bool visible;
@@ -654,6 +682,7 @@ class _TopBar extends ConsumerWidget {
   final ValueNotifier<int> current;
   final List<BookPage> pages;
   final String Function(int index) titleOf;
+  final VoidCallback onSearch;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -694,6 +723,12 @@ class _TopBar extends ConsumerWidget {
                     return Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        IconButton(
+                          tooltip: l10n.searchInBook,
+                          color: colors.text,
+                          icon: const Icon(Icons.search),
+                          onPressed: onSearch,
+                        ),
                         // Metni sayfanın çekilen görüntüsüyle karşılaştır.
                         IconButton(
                           tooltip: l10n.comparePageImage,

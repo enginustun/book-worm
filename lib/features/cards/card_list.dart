@@ -8,6 +8,7 @@ import '../../core/languages/languages.dart';
 import '../../core/providers.dart';
 import '../../core/srs/sm2.dart';
 import '../../l10n/app_localizations.dart';
+import 'card_meaning_editor.dart';
 import '../../widgets/empty_state.dart';
 
 CardStatus cardStatus(VocabCard c) => statusOf(
@@ -211,99 +212,121 @@ class _StatusDot extends StatelessWidget {
 /// Kartın ayrıntısı: anlam, kitaptaki cümle, örnek, sayfaya git, sil.
 Future<void> showCardDetail(
   BuildContext context,
-  VocabCard card, {
+  VocabCard initial, {
   void Function(int bookId, int pageId)? onOpenPage,
-}) => showModalBottomSheet<void>(
-  context: context,
-  showDragHandle: true,
-  isScrollControlled: true,
-  builder: (sheet) => Consumer(
-    builder: (sheet, ref, _) {
-      final l10n = AppLocalizations.of(sheet);
-      final theme = Theme.of(sheet);
-      final speech = languageByCode(card.sourceLanguage).visionCode;
-      final status = cardStatus(card);
-      return SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+}) {
+  var card = initial;
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (sheet) => StatefulBuilder(
+      builder: (sheet, setSheet) => Consumer(
+        builder: (sheet, ref, _) {
+          final l10n = AppLocalizations.of(sheet);
+          final theme = Theme.of(sheet);
+          final speech = languageByCode(card.sourceLanguage).visionCode;
+          final status = cardStatus(card);
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Text(
-                      card.lemma,
-                      style: theme.textTheme.headlineMedium,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          card.lemma,
+                          style: theme.textTheme.headlineMedium,
+                        ),
+                      ),
+                      IconButton.filledTonal(
+                        tooltip: l10n.pronounce,
+                        icon: const Icon(Icons.volume_up),
+                        onPressed: () =>
+                            Speech.speak(card.lemma, language: speech),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    '${statusLabel(l10n, status)}'
+                    '${card.dueAt == null ? '' : ' · ${l10n.nextReview(MaterialLocalizations.of(sheet).formatMediumDate(card.dueAt!))}'}',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.outline,
                     ),
                   ),
-                  IconButton.filledTonal(
-                    tooltip: l10n.pronounce,
-                    icon: const Icon(Icons.volume_up),
-                    onPressed: () => Speech.speak(card.lemma, language: speech),
-                  ),
-                ],
-              ),
-              Text(
-                '${statusLabel(l10n, status)}'
-                '${card.dueAt == null ? '' : ' · ${l10n.nextReview(MaterialLocalizations.of(sheet).formatMediumDate(card.dueAt!))}'}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.outline,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(card.meaning, style: theme.textTheme.titleMedium),
-              if (card.contextSentence != null) ...[
-                const SizedBox(height: 12),
-                Text.rich(
-                  sentenceWithWord(
-                    card.contextSentence!,
-                    card.surfaceForm,
-                    theme.textTheme.bodyMedium?.copyWith(
-                      fontStyle: FontStyle.italic,
-                    ),
-                  ),
-                ),
-              ],
-              if (card.exampleSource != null) ...[
-                const SizedBox(height: 12),
-                Text(card.exampleSource!),
-                if (card.exampleTarget != null)
-                  Text(card.exampleTarget!, style: theme.textTheme.bodySmall),
-              ],
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  TextButton.icon(
-                    icon: const Icon(Icons.delete_outline),
-                    label: Text(l10n.delete),
-                    onPressed: () {
-                      Navigator.pop(sheet);
-                      ref.read(databaseProvider).deleteCard(card.id);
-                    },
-                  ),
-                  const Spacer(),
-                  if (card.bookId != null && card.pageId != null)
-                    FilledButton.tonalIcon(
-                      icon: const Icon(Icons.menu_book_outlined),
-                      label: Text(l10n.goToPage),
-                      onPressed: () {
-                        Navigator.pop(sheet);
-                        if (onOpenPage != null) {
-                          onOpenPage(card.bookId!, card.pageId!);
-                        } else {
-                          context.push(
-                            '/read/${card.bookId}?page=${card.pageId}',
-                          );
-                        }
+                  const SizedBox(height: 12),
+                  Text(card.meaning, style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.tonalIcon(
+                      key: const ValueKey('card_edit_meaning'),
+                      icon: const Icon(Icons.translate),
+                      label: Text(l10n.translateCard),
+                      onPressed: () async {
+                        final updated = await editCardMeaning(sheet, ref, card);
+                        if (updated != null) setSheet(() => card = updated);
                       },
                     ),
+                  ),
+                  if (card.contextSentence != null) ...[
+                    const SizedBox(height: 12),
+                    Text.rich(
+                      sentenceWithWord(
+                        card.contextSentence!,
+                        card.surfaceForm,
+                        theme.textTheme.bodyMedium?.copyWith(
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (card.exampleSource != null) ...[
+                    const SizedBox(height: 12),
+                    Text(card.exampleSource!),
+                    if (card.exampleTarget != null)
+                      Text(
+                        card.exampleTarget!,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                  ],
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      TextButton.icon(
+                        icon: const Icon(Icons.delete_outline),
+                        label: Text(l10n.delete),
+                        onPressed: () {
+                          Navigator.pop(sheet);
+                          ref.read(databaseProvider).deleteCard(card.id);
+                        },
+                      ),
+                      const Spacer(),
+                      if (card.bookId != null && card.pageId != null)
+                        FilledButton.tonalIcon(
+                          icon: const Icon(Icons.menu_book_outlined),
+                          label: Text(l10n.goToPage),
+                          onPressed: () {
+                            Navigator.pop(sheet);
+                            if (onOpenPage != null) {
+                              onOpenPage(card.bookId!, card.pageId!);
+                            } else {
+                              context.push(
+                                '/read/${card.bookId}?page=${card.pageId}',
+                              );
+                            }
+                          },
+                        ),
+                    ],
+                  ),
                 ],
               ),
-            ],
-          ),
-        ),
-      );
-    },
-  ),
-);
+            ),
+          );
+        },
+      ),
+    ),
+  );
+}

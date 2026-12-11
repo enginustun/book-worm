@@ -20,6 +20,8 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		C5D07405E7B012FD5A3ACB36 /* MLKitXenoResources.bundle in Resources */ = {isa = PBXBuildFile; fileRef = EC4F3F5E1C0F47222F6C5BAE /* MLKitXenoResources.bundle */; };
+		D301EA8AF9EA705901DC3D45 /* MLKitTranslate_resource.bundle in Resources */ = {isa = PBXBuildFile; fileRef = D812AC184852BBCC5B7A75B6 /* MLKitTranslate_resource.bundle */; };
 		DD24A0C69A1E5E63864516B6 /* SpeechPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5673D6CECCABA720C5E57659 /* SpeechPlugin.swift */; };
 		F27C9C37469E27562E992EBE /* FilesPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE38DCB2124059EEBB78A73F /* FilesPlugin.swift */; };
 /* End PBXBuildFile section */
@@ -71,6 +73,8 @@
 		B9FD5CA32B3D41416D034BDA /* OcrWordFixer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OcrWordFixer.swift; sourceTree = "<group>"; };
 		C3382D28F1C2B5864E10DF56 /* VisionOcrPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VisionOcrPlugin.swift; sourceTree = "<group>"; };
 		CE38DCB2124059EEBB78A73F /* FilesPlugin.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FilesPlugin.swift; sourceTree = "<group>"; };
+		D812AC184852BBCC5B7A75B6 /* MLKitTranslate_resource.bundle */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = "wrapper.plug-in"; path = MLKitTranslate_resource.bundle; sourceTree = "<group>"; };
+		EC4F3F5E1C0F47222F6C5BAE /* MLKitXenoResources.bundle */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = "wrapper.plug-in"; path = MLKitXenoResources.bundle; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -150,6 +154,8 @@
 			isa = PBXGroup;
 			children = (
 				1C788D594B0DE8455E8093EF /* LatinOCRResources.bundle */,
+				D812AC184852BBCC5B7A75B6 /* MLKitTranslate_resource.bundle */,
+				EC4F3F5E1C0F47222F6C5BAE /* MLKitXenoResources.bundle */,
 			);
 			path = mlkit_bundles;
 			sourceTree = "<group>";
@@ -256,6 +262,8 @@
 				97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */,
 				97C146FC1CF9000F007C117D /* Main.storyboard in Resources */,
 				3F9880CC2E5E47E0D00F453C /* LatinOCRResources.bundle in Resources */,
+				D301EA8AF9EA705901DC3D45 /* MLKitTranslate_resource.bundle in Resources */,
+				C5D07405E7B012FD5A3ACB36 /* MLKitXenoResources.bundle in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

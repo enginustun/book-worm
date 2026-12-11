@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ocr/vision_ocr.dart';
+import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Canlı kamera; sayfa ya da kapak kenarlarını bulup yeşil çerçeveyle
@@ -23,6 +24,7 @@ class PageCamera extends StatefulWidget {
     this.autoCapture = true,
     this.splitSpread = false,
     this.hint,
+    this.steadiness = ScanSteadiness.normal,
   });
 
   /// Düzleştirilmiş görüntü yolları: tek sayfada bir, açık kitapta iki.
@@ -30,6 +32,7 @@ class PageCamera extends StatefulWidget {
   final bool autoCapture;
   final bool splitSpread;
   final String? hint;
+  final ScanSteadiness steadiness;
 
   @override
   State<PageCamera> createState() => _PageCameraState();
@@ -39,15 +42,16 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
   /// Kenar arama sıklığı.
   static const _detectGap = Duration(milliseconds: 300);
 
-  /// Köşeler bu kadar art arda (yaklaşık 0,9 sn) yerinde kalınca çekilir.
-  static const _stableFramesNeeded = 3;
+  /// Köşeler bu kadar art arda (normalde yaklaşık 0,9 sn) yerinde kalınca
+  /// çekilir (Ayarlar > Çekim hassasiyeti).
+  int get _stableFramesNeeded => widget.steadiness.stableFrames;
 
   /// Köşelerin "yerinde" sayılması için en çok kayma (görüntünün oranı).
   static const _maxDrift = 0.02;
 
   /// Küçük gri önizlemede iki kare arasındaki ortalama fark (0-255).
   /// Bunun altı "sabit", [_changeDiff] üstü "sayfa çevriliyor" sayılır.
-  static const _stillDiff = 7.0;
+  double get _stillDiff => widget.steadiness.stillDiff;
   static const _changeDiff = 20.0;
 
   /// Çekimden sonra aynı sayfayı yeniden çekmemek için otomatik çekim,

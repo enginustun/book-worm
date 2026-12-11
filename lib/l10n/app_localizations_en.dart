@@ -912,4 +912,102 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get translateOnline => 'Translate online';
+
+  @override
+  String get searchInBook => 'Search in book';
+
+  @override
+  String get noSearchResults => 'No results';
+
+  @override
+  String searchResults(int count) {
+    return '$count results';
+  }
+
+  @override
+  String get readingSection => 'Reading';
+
+  @override
+  String get readingDefaultsHelp =>
+      'Font, size, theme and reading mode for all books';
+
+  @override
+  String get scanSection => 'Scanning';
+
+  @override
+  String get autoCaptureSetting => 'Auto capture';
+
+  @override
+  String get scanSteadiness => 'Capture sensitivity';
+
+  @override
+  String get steadinessFast => 'Fast';
+
+  @override
+  String get steadinessNormal => 'Normal';
+
+  @override
+  String get steadinessCareful => 'Careful (waits until the page is still)';
+
+  @override
+  String get spreadScanSetting => 'Capture two pages of an open book';
+
+  @override
+  String get keepPageImages => 'Keep page photos';
+
+  @override
+  String get keepPageImagesHelp =>
+      'When off, photos are deleted once the text is read; saves space but you can\'t compare with the image';
+
+  @override
+  String wordCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count words',
+      one: '1 word',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String highlightCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count highlights',
+      one: '1 highlight',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get download => 'Download';
+
+  @override
+  String get offlineModelTitle => 'Offline translation';
+
+  @override
+  String get offlineModelBody =>
+      'Apple Translate isn\'t available on this device. You can download Google\'s on-device translation model (about 30 MB per language, internet needed once). Translation then works offline.';
+
+  @override
+  String get offlineModelDownloading => 'Downloading translation model…';
+
+  @override
+  String get cardMeaningTitle => 'Translation and meaning';
+
+  @override
+  String get cardMeaningHelp =>
+      'Tap a suggestion to add it to the start of the meaning.';
+
+  @override
+  String get translateOnDevice => 'Translate on device';
+
+  @override
+  String get alsoAddToDictionary =>
+      'Also add the chosen translations to my dictionary';
+
+  @override
+  String get translateCard => 'Add translation';
 }

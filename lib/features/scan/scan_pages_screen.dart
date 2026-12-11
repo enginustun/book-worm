@@ -198,6 +198,9 @@ class _ScanPagesScreenState extends ConsumerState<ScanPagesScreen>
               key: ValueKey(spread),
               splitSpread: spread,
               autoCapture: autoScan,
+              steadiness: ref.watch(
+                settingsProvider.select((s) => s.scanSteadiness),
+              ),
               hint: l10n.pointAtPage,
               onCaptured: _onCaptured,
             ),
@@ -231,11 +234,16 @@ class _ScanPagesScreenState extends ConsumerState<ScanPagesScreen>
                             borderRadius: BorderRadius.circular(6),
                           ),
                           clipBehavior: Clip.antiAlias,
-                          child: Image.file(
-                            File(files.resolve(last!.imagePath!)),
-                            fit: BoxFit.cover,
-                            cacheWidth: 168,
-                          ),
+                          // Fotoğraf saklanmıyorsa okunduktan sonra silinir.
+                          child: last!.imagePath == null
+                              ? const ColoredBox(color: Colors.black26)
+                              : Image.file(
+                                  File(files.resolve(last.imagePath!)),
+                                  fit: BoxFit.cover,
+                                  cacheWidth: 168,
+                                  errorBuilder: (_, _, _) =>
+                                      const ColoredBox(color: Colors.black26),
+                                ),
                         ),
                         const Positioned(
                           right: -8,
