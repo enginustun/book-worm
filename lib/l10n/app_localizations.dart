@@ -2374,6 +2374,30 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Kelimelerin %95\'i bu seviyede ya da altında'**
   String get bookLevelHint;
+
+  /// No description provided for @goalDoneToday.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugünkü hedef tamam'**
+  String get goalDoneToday;
+
+  /// No description provided for @goalCardsLeft.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedefe {count} kart kaldı'**
+  String goalCardsLeft(int count);
+
+  /// No description provided for @goalDays.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedef tutan gün'**
+  String get goalDays;
+
+  /// No description provided for @goalReached.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günlük hedefe ulaştın!'**
+  String get goalReached;
 }
 
 class _AppLocalizationsDelegate

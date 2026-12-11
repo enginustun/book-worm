@@ -379,5 +379,9 @@
   "wordLevels": "Word levels",
   "wordLevelsHint": "Words at the chosen level and above are coloured",
   "bookLevel": "Book level",
-  "bookLevelHint": "95% of the words are at this level or below"
+  "bookLevelHint": "95% of the words are at this level or below",
+  "goalDoneToday": "Today's goal done",
+  "goalCardsLeft": "{count} cards to today's goal",
+  "goalDays": "Goal days",
+  "goalReached": "Daily goal reached!"
 }

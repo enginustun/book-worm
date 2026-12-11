@@ -638,6 +638,40 @@ void main() {
     expect(find.text('1 gün seri'), findsWidgets);
     expect(find.text('Bu hafta'), findsOneWidget);
     expect(find.text('5'), findsWidgets);
+    // Günlük hedef (20 kart) halkası.
+    expect(find.byKey(const ValueKey('summary_goal_ring')), findsOneWidget);
+    expect(find.text('Hedefe 16 kart kaldı'), findsOneWidget);
+  });
+
+  testWidgets('günlük hedef dolunca kutlanır, özette görünür', (tester) async {
+    await tester.runAsync(() async {
+      for (final w in ['run', 'robot']) {
+        await db.addCard(
+          CardsCompanion.insert(surfaceForm: w, lemma: w, meaning: 'm_$w'),
+        );
+      }
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(
+      app(settings: const AppSettings(uiLanguage: 'tr', dailyGoal: 2)),
+    );
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('nav_1')));
+    await settle(tester);
+    await tester.tap(find.text('Çalış'));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('study_goal_ring')), findsOneWidget);
+    await tester.tap(find.text('Cevabı göster'));
+    await settle(tester);
+    await tester.tap(find.text('Bildim'));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('goal_reached')), findsNothing);
+    await tester.tap(find.text('Cevabı göster'));
+    await settle(tester);
+    await tester.tap(find.text('Bildim'));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('goal_reached')), findsOneWidget);
+    expect(find.text('Bugünkü hedef tamam'), findsOneWidget);
   });
 
   testWidgets('boşluk doldurma kartı: cümlede kelime gizli, cevapta görünür', (

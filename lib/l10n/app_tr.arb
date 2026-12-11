@@ -736,5 +736,16 @@
   "wordLevels": "Kelime seviyeleri",
   "wordLevelsHint": "Seçilen ve üstündeki seviyelerdeki kelimeler renklenir",
   "bookLevel": "Kitabın seviyesi",
-  "bookLevelHint": "Kelimelerin %95'i bu seviyede ya da altında"
+  "bookLevelHint": "Kelimelerin %95'i bu seviyede ya da altında",
+  "goalDoneToday": "Bugünkü hedef tamam",
+  "goalCardsLeft": "Hedefe {count} kart kaldı",
+  "goalDays": "Hedef tutan gün",
+  "goalReached": "Günlük hedefe ulaştın!",
+  "@goalCardsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
+import '../../core/settings/app_settings.dart';
+import '../bookshelf/shelf_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/books_icon.dart';
 
@@ -16,7 +18,12 @@ class HomeShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final due = ref.watch(dueCountProvider).value ?? 0;
-    final scheme = Theme.of(context).colorScheme;
+    // Kitaplık raf görünümündeyken alt menü rafın ahşabından.
+    final (view, shelfTheme) = ref.watch(
+      settingsProvider.select((s) => (s.libraryView, s.shelfTheme)),
+    );
+    final onShelf = shell.currentIndex == 0 && view == LibraryView.shelf;
+    final base = Theme.of(context);
     void go(int i) =>
         shell.goBranch(i, initialLocation: i == shell.currentIndex);
     Widget badge(Widget icon) =>
@@ -41,6 +48,24 @@ class HomeShell extends ConsumerWidget {
         false,
       ),
     ];
+    final navRow = SizedBox(
+      height: 60,
+      child: Row(
+        children: [
+          for (var i = 0; i < items.length; i++)
+            Expanded(
+              child: _NavItem(
+                key: ValueKey('nav_$i'),
+                icon: items[i].$4 ? badge(items[i].$1) : items[i].$1,
+                selectedIcon: items[i].$4 ? badge(items[i].$2) : items[i].$2,
+                label: items[i].$3,
+                selected: shell.currentIndex == i,
+                onTap: () => go(i),
+              ),
+            ),
+        ],
+      ),
+    );
     return Scaffold(
       // İçerik menünün arkasına uzanır (raf menünün arkasından görünür);
       // kaydırılan listeler alttan menü kadar boşluk bırakır.
@@ -48,35 +73,27 @@ class HomeShell extends ConsumerWidget {
       body: shell,
       // Yüzen, ince alt menü: ev çubuğunun hemen üstünde, simgeler normal
       // boyda, seçilinin adı simgenin yanında.
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.only(bottom: 8),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
-          child: Material(
-            elevation: 3,
-            shadowColor: Colors.black45,
-            color: scheme.surfaceContainer,
-            shape: const StadiumBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: SizedBox(
-              height: 60,
-              child: Row(
-                children: [
-                  for (var i = 0; i < items.length; i++)
-                    Expanded(
-                      child: _NavItem(
-                        key: ValueKey('nav_$i'),
-                        icon: items[i].$4 ? badge(items[i].$1) : items[i].$1,
-                        selectedIcon: items[i].$4
-                            ? badge(items[i].$2)
-                            : items[i].$2,
-                        label: items[i].$3,
-                        selected: shell.currentIndex == i,
-                        onTap: () => go(i),
-                      ),
-                    ),
-                ],
-              ),
+      bottomNavigationBar: AnimatedTheme(
+        data: onShelf ? shelfUiTheme(base, shelfTheme) : base,
+        child: SafeArea(
+          minimum: const EdgeInsets.only(bottom: 8),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 4, 24, 0),
+            child: Material(
+              elevation: onShelf ? 6 : 3,
+              shadowColor: Colors.black45,
+              color: (onShelf ? shelfUiTheme(base, shelfTheme) : base)
+                  .colorScheme
+                  .surfaceContainer,
+              shape: const StadiumBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: onShelf
+                  ? ShelfWood(
+                      key: const ValueKey('shelf_nav_bar'),
+                      style: shelfStyle(shelfTheme),
+                      child: navRow,
+                    )
+                  : navRow,
             ),
           ),
         ),

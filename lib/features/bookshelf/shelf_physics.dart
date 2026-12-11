@@ -85,7 +85,8 @@ double bookWeight(ShelfItem it) => it.width * it.height;
 /// sürdürür (dayanağı alınınca aynı yana devrilmeye devam eder); dik duran
 /// her seferinde yeniden bakılır (yanı açıldıysa uygun yana düşer). Yönü bilinmeyen (yeni bırakılan) kitap en yakın
 /// dayanağa yatar; ondan uzaklaşan bir komşu o yanda daha uzak sayılır.
-/// [random] verilirse iki yanı da açık yeni kitap rastgele bir yana düşer.
+/// [random] verilirse iki yanı da açık yeni kitap çoğunlukla yakın yana,
+/// bazen öbür yana düşer (yakınlıkla ağırlıklı).
 ///
 /// Birbirine doğru yatan iki kitap grubu ortada buluşmaz: ağır basan grup
 /// hafif olanı kendi yönüne iter, hepsi aynı yana yatar. Kitaplar sırayla
@@ -158,8 +159,11 @@ List<ItemPose> restPoses(
     } else if (r <= 1) {
       s = l < h * 0.08 ? -1 : 0;
     } else if (random != null && fresh.contains(i)) {
-      // Yeni bırakılan kitap iki yanı da açıksa rastgele bir yana düşer.
-      s = random.nextBool() ? -1 : 1;
+      // Yeni bırakılan kitap iki yanı da açıksa çoğunlukla yakın yana
+      // düşer; yakınlık farkı azaldıkça öbür yana düşme şansı artar.
+      final dl = effective(-1), dr = effective(1);
+      final pLeft = dr * dr / (dl * dl + dr * dr);
+      s = random.nextDouble() < pLeft ? -1 : 1;
     } else {
       s = effective(-1) <= effective(1) ? -1 : 1;
     }

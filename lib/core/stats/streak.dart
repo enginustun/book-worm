@@ -52,3 +52,11 @@ List<(DateTime, int, int)> lastWeek(
 ];
 
 String todayKey() => AppDatabase.dayKey(DateTime.now());
+
+/// O gün çalışılan kart sayısı (tekrarlar dahil).
+int cardsOn(Map<String, ActivityDay> days, DateTime d) =>
+    days[AppDatabase.dayKey(d)]?.cardsReviewed ?? 0;
+
+/// Günlük kart hedefine ulaşıldı mı.
+bool goalMet(ActivityDay? a, int goal) =>
+    goal > 0 && a != null && a.cardsReviewed >= goal;

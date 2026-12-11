@@ -1337,4 +1337,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookLevelHint => '95% of the words are at this level or below';
+
+  @override
+  String get goalDoneToday => 'Today\'s goal done';
+
+  @override
+  String goalCardsLeft(int count) {
+    return '$count cards to today\'s goal';
+  }
+
+  @override
+  String get goalDays => 'Goal days';
+
+  @override
+  String get goalReached => 'Daily goal reached!';
 }

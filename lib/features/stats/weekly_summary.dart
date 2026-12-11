@@ -2,10 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
+import '../../core/settings/app_settings.dart';
 import '../../core/stats/streak.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/goal_ring.dart';
 
-/// Seri düğmesi: alev ve aralıksız gün sayısı; dokununca haftalık özet.
+/// Seri düğmesi: alev ve aralıksız gün sayısı; alevin çevresinde günlük
+/// kart hedefi halkası. Dokununca haftalık özet.
 class StreakButton extends ConsumerWidget {
   const StreakButton({super.key});
 
@@ -15,13 +18,24 @@ class StreakButton extends ConsumerWidget {
     final days = ref.watch(activityProvider).value ?? const {};
     final streak = currentStreak(days, DateTime.now());
     final todayDone = isActiveDay(days[todayKey()]);
+    final goal = ref.watch(settingsProvider.select((s) => s.dailyGoal));
+    final cards = cardsOn(days, DateTime.now());
     final color = todayDone
         ? Colors.deepOrange
         : Theme.of(context).disabledColor;
     return TextButton.icon(
       key: const ValueKey('streak_button'),
       style: TextButton.styleFrom(foregroundColor: color),
-      icon: Icon(Icons.local_fire_department, color: color),
+      icon: goal > 0
+          ? GoalRing(
+              key: const ValueKey('streak_goal_ring'),
+              progress: cards / goal,
+              size: 30,
+              stroke: 2.5,
+              color: Colors.deepOrange,
+              child: Icon(Icons.local_fire_department, color: color, size: 18),
+            )
+          : Icon(Icons.local_fire_department, color: color),
       label: Text('$streak'),
       onPressed: () => showWeeklySummary(context),
     ).withTooltip(l10n.streakDays(streak));
@@ -56,7 +70,10 @@ class _WeeklySummary extends ConsumerWidget {
     final cards = week.fold(0, (s, d) => s + d.$3);
     final activeDays = week.where((d) => d.$2 >= 60 || d.$3 > 0).length;
     final maxMinutes = week.fold(1, (m, d) => d.$2 ~/ 60 > m ? d.$2 ~/ 60 : m);
-    final maxCards = week.fold(1, (m, d) => d.$3 > m ? d.$3 : m);
+    final goal = ref.watch(settingsProvider.select((s) => s.dailyGoal));
+    final maxCards = week.fold(goal, (m, d) => d.$3 > m ? d.$3 : m);
+    final today = cardsOn(days, now);
+    final goalDays = goal > 0 ? week.where((d) => d.$3 >= goal).length : 0;
     final weekday = MaterialLocalizations.of(context);
 
     Widget stat(String value, String label) => Expanded(
@@ -76,8 +93,9 @@ class _WeeklySummary extends ConsumerWidget {
       String title,
       Color color,
       int Function((DateTime, int, int)) v,
-      int max,
-    ) => Column(
+      int max, {
+      int goal = 0,
+    }) => Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: theme.textTheme.titleSmall),
@@ -92,6 +110,13 @@ class _WeeklySummary extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
+                      // Hedefin tuttuğu gün işaretli.
+                      if (goal > 0 && v(d) >= goal)
+                        const Icon(
+                          Icons.check_circle,
+                          size: 14,
+                          color: Color(0xFF2E7D32),
+                        ),
                       if (v(d) > 0)
                         Text('${v(d)}', style: theme.textTheme.labelSmall),
                       Container(
@@ -145,6 +170,46 @@ class _WeeklySummary extends ConsumerWidget {
               color: theme.colorScheme.outline,
             ),
           ),
+          if (goal > 0) ...[
+            const SizedBox(height: 20),
+            // Bugünkü kart hedefi.
+            Row(
+              children: [
+                GoalRing(
+                  key: const ValueKey('summary_goal_ring'),
+                  progress: today / goal,
+                  size: 64,
+                  stroke: 6,
+                  child: Text(
+                    '$today',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        today >= goal
+                            ? l10n.goalDoneToday
+                            : l10n.goalCardsLeft(goal - today),
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      Text(
+                        l10n.goalProgress(today, goal),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.outline,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 20),
           Text(l10n.thisWeek, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
@@ -153,6 +218,7 @@ class _WeeklySummary extends ConsumerWidget {
               stat('$minutes', l10n.minutesRead),
               stat('$cards', l10n.cardsStudied),
               stat('$activeDays / 7', l10n.activeDays),
+              if (goal > 0) stat('$goalDays / 7', l10n.goalDays),
             ],
           ),
           const SizedBox(height: 20),
@@ -163,7 +229,13 @@ class _WeeklySummary extends ConsumerWidget {
             maxMinutes,
           ),
           const SizedBox(height: 16),
-          bars(l10n.cardsStudied, Colors.teal, (d) => d.$3, maxCards),
+          bars(
+            l10n.cardsStudied,
+            Colors.teal,
+            (d) => d.$3,
+            maxCards,
+            goal: goal,
+          ),
         ],
       ),
     );

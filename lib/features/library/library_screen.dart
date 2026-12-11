@@ -25,145 +25,170 @@ class LibraryScreen extends ConsumerWidget {
     final view = ref.watch(settingsProvider.select((s) => s.libraryView));
     final hasBooks = books.value?.isNotEmpty ?? false;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.navLibrary),
-        actions: [
-          const StreakButton(),
-          if (hasBooks)
-            // Görünüm: ızgara, liste ya da raf.
-            PopupMenuButton<LibraryView>(
-              key: const ValueKey('library_view_menu'),
-              tooltip: l10n.libraryViewMode,
-              icon: Icon(viewIcon(view)),
-              initialValue: view,
-              onSelected: ref.read(settingsProvider.notifier).setLibraryView,
-              itemBuilder: (_) => [
-                for (final v in LibraryView.values)
-                  PopupMenuItem(
-                    value: v,
-                    // ListTile menünün dar genişliğinde yazıyı sıkıştırıyordu.
-                    child: Row(
-                      children: [
-                        Icon(viewIcon(v)),
-                        const SizedBox(width: 16),
-                        Text(viewLabel(l10n, v)),
-                        const SizedBox(width: 24),
-                        Icon(
-                          Icons.check,
-                          color: v == view ? null : Colors.transparent,
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          if (hasBooks && view == LibraryView.shelf)
-            IconButton(
-              key: const ValueKey('shelf_scan'),
-              tooltip: l10n.shelfScan,
-              icon: const Icon(Icons.document_scanner_outlined),
-              onPressed: () => context.push('/shelf-scan'),
-            ),
-          if (hasBooks && view == LibraryView.shelf)
-            PopupMenuButton<String>(
-              key: const ValueKey('shelf_menu'),
-              onSelected: (v) => switch (v) {
-                'add' =>
-                  ref
+    // Raf görünümünde üst çubuk, düğmeler ve menüler rafın ahşabına uyar.
+    final shelfTheme = ref.watch(settingsProvider.select((s) => s.shelfTheme));
+    final onShelf = view == LibraryView.shelf;
+    final base = Theme.of(context);
+    return AnimatedTheme(
+      data: onShelf ? shelfUiTheme(base, shelfTheme) : base,
+      // İçerideki menüler ve pencereler raf temasını alsın diye yeni bağlam.
+      child: Builder(
+        builder: (context) => Scaffold(
+          appBar: AppBar(
+            title: Text(l10n.navLibrary),
+            flexibleSpace: onShelf
+                ? ShelfWood(
+                    key: const ValueKey('shelf_app_bar'),
+                    style: shelfStyle(shelfTheme),
+                  )
+                : null,
+            actions: [
+              const StreakButton(),
+              if (hasBooks)
+                // Görünüm: ızgara, liste ya da raf.
+                PopupMenuButton<LibraryView>(
+                  key: const ValueKey('library_view_menu'),
+                  tooltip: l10n.libraryViewMode,
+                  icon: Icon(viewIcon(view)),
+                  initialValue: view,
+                  onSelected: ref
                       .read(settingsProvider.notifier)
-                      .setShelfCount(ref.read(settingsProvider).shelfCount + 1),
-                'sort' => _sortShelves(context, ref, books.value ?? const []),
-                _ => _pickTheme(context, ref),
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'add',
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.add_box_outlined),
-                    title: Text(l10n.addShelf),
-                  ),
+                      .setLibraryView,
+                  itemBuilder: (_) => [
+                    for (final v in LibraryView.values)
+                      PopupMenuItem(
+                        value: v,
+                        // ListTile menünün dar genişliğinde yazıyı sıkıştırıyordu.
+                        child: Row(
+                          children: [
+                            Icon(viewIcon(v)),
+                            const SizedBox(width: 16),
+                            Text(viewLabel(l10n, v)),
+                            const SizedBox(width: 24),
+                            Icon(
+                              Icons.check,
+                              color: v == view ? null : Colors.transparent,
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
                 ),
-                PopupMenuItem(
-                  value: 'sort',
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.sort),
-                    title: Text(l10n.sortShelves),
-                  ),
+              if (hasBooks && view == LibraryView.shelf)
+                IconButton(
+                  key: const ValueKey('shelf_scan'),
+                  tooltip: l10n.shelfScan,
+                  icon: const Icon(Icons.document_scanner_outlined),
+                  onPressed: () => context.push('/shelf-scan'),
                 ),
-                PopupMenuItem(
-                  value: 'theme',
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.palette_outlined),
-                    title: Text(l10n.shelfTheme),
-                  ),
+              if (hasBooks && view == LibraryView.shelf)
+                PopupMenuButton<String>(
+                  key: const ValueKey('shelf_menu'),
+                  onSelected: (v) => switch (v) {
+                    'add' =>
+                      ref
+                          .read(settingsProvider.notifier)
+                          .setShelfCount(
+                            ref.read(settingsProvider).shelfCount + 1,
+                          ),
+                    'sort' => _sortShelves(
+                      context,
+                      ref,
+                      books.value ?? const [],
+                    ),
+                    _ => _pickTheme(context, ref),
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'add',
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.add_box_outlined),
+                        title: Text(l10n.addShelf),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'sort',
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.sort),
+                        title: Text(l10n.sortShelves),
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'theme',
+                      child: ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.palette_outlined),
+                        title: Text(l10n.shelfTheme),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-        ],
-      ),
-      // Alt menünün üstünde dursun (gövde menünün arkasına uzanıyor).
-      floatingActionButton: hasBooks
-          ? Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom,
-              ),
-              child: FloatingActionButton(
-                tooltip: l10n.addBook,
-                onPressed: () => context.push('/add-book'),
-                child: const Icon(Icons.add),
-              ),
-            )
-          : null,
-      body: books.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
-        data: (list) {
-          if (list.isEmpty) {
-            return EmptyState(
-              icon: Icons.auto_stories_outlined,
-              title: l10n.libraryEmptyTitle,
-              message: l10n.libraryEmptyMessage,
-              action: FilledButton.icon(
-                onPressed: () => context.push('/add-book'),
-                icon: const Icon(Icons.add),
-                label: Text(l10n.addBook),
-              ),
-            );
-          }
-          if (view == LibraryView.shelf) return BookshelfView(books: list);
-          return view == LibraryView.grid
-              ? GridView.builder(
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    8,
-                    16,
-                    96 + MediaQuery.paddingOf(context).bottom,
+            ],
+          ),
+          // Alt menünün üstünde dursun (gövde menünün arkasına uzanıyor).
+          floatingActionButton: hasBooks
+              ? Padding(
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.paddingOf(context).bottom,
                   ),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                    maxCrossAxisExtent: 180,
-                    mainAxisSpacing: 16,
-                    crossAxisSpacing: 16,
-                    childAspectRatio: 0.45,
+                  child: FloatingActionButton(
+                    tooltip: l10n.addBook,
+                    onPressed: () => context.push('/add-book'),
+                    child: const Icon(Icons.add),
                   ),
-                  itemCount: list.length,
-                  itemBuilder: (context, i) => _BookGridTile(book: list[i]),
                 )
-              : ListView.separated(
-                  padding: EdgeInsets.fromLTRB(
-                    0,
-                    8,
-                    0,
-                    96 + MediaQuery.paddingOf(context).bottom,
+              : null,
+          body: books.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => Center(child: Text('$e')),
+            data: (list) {
+              if (list.isEmpty) {
+                return EmptyState(
+                  icon: Icons.auto_stories_outlined,
+                  title: l10n.libraryEmptyTitle,
+                  message: l10n.libraryEmptyMessage,
+                  action: FilledButton.icon(
+                    onPressed: () => context.push('/add-book'),
+                    icon: const Icon(Icons.add),
+                    label: Text(l10n.addBook),
                   ),
-                  itemCount: list.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
-                  itemBuilder: (context, i) => _BookListTile(book: list[i]),
                 );
-        },
+              }
+              if (view == LibraryView.shelf) return BookshelfView(books: list);
+              return view == LibraryView.grid
+                  ? GridView.builder(
+                      padding: EdgeInsets.fromLTRB(
+                        16,
+                        8,
+                        16,
+                        96 + MediaQuery.paddingOf(context).bottom,
+                      ),
+                      gridDelegate:
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 180,
+                            mainAxisSpacing: 16,
+                            crossAxisSpacing: 16,
+                            childAspectRatio: 0.45,
+                          ),
+                      itemCount: list.length,
+                      itemBuilder: (context, i) => _BookGridTile(book: list[i]),
+                    )
+                  : ListView.separated(
+                      padding: EdgeInsets.fromLTRB(
+                        0,
+                        8,
+                        0,
+                        96 + MediaQuery.paddingOf(context).bottom,
+                      ),
+                      itemCount: list.length,
+                      separatorBuilder: (_, _) => const Divider(height: 1),
+                      itemBuilder: (context, i) => _BookListTile(book: list[i]),
+                    );
+            },
+          ),
+        ),
       ),
     );
   }

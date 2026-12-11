@@ -19,6 +19,8 @@ import 'card_meaning_editor.dart';
 import 'study_session.dart';
 import 'swipe_deck.dart';
 import '../../widgets/confetti.dart';
+import '../../widgets/goal_ring.dart';
+import '../../core/stats/streak.dart';
 
 /// Kart çalışma: üst üste duran bir deste. Ön yüzde kelime ve kitaptaki
 /// cümle; dokununca (ya da "Cevabı göster") kart döner, arka yüzde anlam ve
@@ -401,15 +403,65 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
   /// Kaçıncı gösterim: aynı kart yeniden sorulunca yine okunsun.
   int _shown = 0;
 
+  /// Bu oturumda günlük hedefe ulaşıldı (kutlama bir kez).
+  bool _goalCelebrated = false;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final queue = _queue;
+    final goal = ref.watch(settingsProvider.select((s) => s.dailyGoal));
+    final today = cardsOn(
+      ref.watch(activityProvider).value ?? const {},
+      DateTime.now(),
+    );
+    // Hedef bu oturumda dolunca: titreşim ve kısa bir not.
+    ref.listen(activityProvider, (prev, next) {
+      if (goal <= 0 || _goalCelebrated || _session.answered == 0) return;
+      final before = cardsOn(prev?.value ?? const {}, DateTime.now());
+      final after = cardsOn(next.value ?? const {}, DateTime.now());
+      if (before < goal && after >= goal) {
+        _goalCelebrated = true;
+        HapticFeedback.mediumImpact();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            key: const ValueKey('goal_reached'),
+            content: Row(
+              children: [
+                const Icon(Icons.emoji_events, color: Color(0xFFFFB300)),
+                const SizedBox(width: 12),
+                Text(l10n.goalReached),
+              ],
+            ),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    });
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.study),
         actions: [
+          if (goal > 0)
+            Tooltip(
+              message: l10n.goalProgress(today, goal),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: GoalRing(
+                  key: const ValueKey('study_goal_ring'),
+                  progress: today / goal,
+                  size: 32,
+                  child: Text(
+                    '$today',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           IconButton(
             key: const ValueKey('study_undo'),
             tooltip: l10n.undo,
@@ -429,7 +481,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
       body: queue == null
           ? const Center(child: CircularProgressIndicator())
           : queue.isEmpty
-          ? _Finished(session: _session)
+          ? _Finished(session: _session, goal: goal, today: today)
           : _buildCard(context, l10n, theme, queue.first),
     );
   }
@@ -637,9 +689,17 @@ class ComboBadge extends StatelessWidget {
 /// Oturum sonu: cevap sayıları, en uzun kombo, süre, öğrenilen kelimeler;
 /// kart çalışıldıysa konfeti.
 class _Finished extends StatelessWidget {
-  const _Finished({required this.session});
+  const _Finished({
+    required this.session,
+    required this.goal,
+    required this.today,
+  });
 
   final StudySession session;
+
+  /// Günlük kart hedefi (0 kapalı) ve bugün çalışılan kart.
+  final int goal;
+  final int today;
 
   @override
   Widget build(BuildContext context) {
@@ -753,6 +813,36 @@ class _Finished extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (goal > 0) ...[
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      GoalRing(
+                        progress: today / goal,
+                        size: 40,
+                        stroke: 4,
+                        child: today >= goal
+                            ? const Icon(
+                                Icons.check,
+                                size: 20,
+                                color: Color(0xFF2E7D32),
+                              )
+                            : Text(
+                                '$today',
+                                style: theme.textTheme.labelMedium,
+                              ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        today >= goal
+                            ? l10n.goalDoneToday
+                            : l10n.goalCardsLeft(goal - today),
+                        key: const ValueKey('summary_goal'),
+                      ),
+                    ],
+                  ),
+                ],
                 if (s.learned.isNotEmpty) ...[
                   const SizedBox(height: 24),
                   Text(

@@ -1301,4 +1301,18 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get bookLevelHint => 'Kelimelerin %95\'i bu seviyede ya da altında';
+
+  @override
+  String get goalDoneToday => 'Bugünkü hedef tamam';
+
+  @override
+  String goalCardsLeft(int count) {
+    return 'Hedefe $count kart kaldı';
+  }
+
+  @override
+  String get goalDays => 'Hedef tutan gün';
+
+  @override
+  String get goalReached => 'Günlük hedefe ulaştın!';
 }

@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
-import '../../core/reminder/reminder.dart';
+import '../../core/stats/streak.dart';
 import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import 'card_list.dart';
@@ -38,10 +38,8 @@ class StudyHeader extends ConsumerWidget {
     final endOfDay = DateTime(now.year, now.month, now.day + 1);
     final cards = ref.watch(cardsProvider).value ?? const [];
     final goal = ref.watch(settingsProvider.select((s) => s.dailyGoal));
-    final done = reviewedToday([
-      for (final c in cards)
-        if (bookId == null || c.bookId == bookId) c,
-    ], now);
+    // Halka ve seri düğmesiyle aynı sayı: bugünkü tekrarlar.
+    final done = cardsOn(ref.watch(activityProvider).value ?? const {}, now);
     final due = cards
         .where(
           (c) =>
