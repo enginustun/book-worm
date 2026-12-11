@@ -684,11 +684,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get studyDone => 'Bugünlük bitti!';
 
   @override
-  String studySummary(int done, int again) {
-    return '$done kart çalıştın, $again kez bilemedin.';
-  }
-
-  @override
   String dueToday(int count) {
     return 'Bugün $count kart';
   }
@@ -1262,4 +1257,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get swipeHint => 'Sağa: bildim · Sola: bilemedim · Yukarı: zorlandım';
+
+  @override
+  String bestCombo(int count) {
+    return 'En uzun kombo ×$count';
+  }
+
+  @override
+  String learnedThisSession(int count) {
+    return 'Öğrendiğin kelimeler ($count)';
+  }
 }

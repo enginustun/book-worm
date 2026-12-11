@@ -254,18 +254,14 @@ class _BookGridTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Kapak kalan alanı doldurur; metinler altta sabit kalır.
-          Expanded(
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: AspectRatio(
-                aspectRatio: 2 / 3,
-                child: Material(
-                  elevation: 2,
-                  borderRadius: BorderRadius.circular(8),
-                  child: BookCover(path: book.coverPath, title: book.title),
-                ),
-              ),
+          // Kapaklar hep aynı boyda ve satırda aynı hizada; bilgiler altında,
+          // uzunluğu ne olursa olsun kapağı kaydırmaz.
+          AspectRatio(
+            aspectRatio: 2 / 3,
+            child: Material(
+              elevation: 2,
+              borderRadius: BorderRadius.circular(8),
+              child: BookCover(path: book.coverPath, title: book.title),
             ),
           ),
           const SizedBox(height: 8),
@@ -283,7 +279,16 @@ class _BookGridTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           const SizedBox(height: 4),
-          BookMeta(book: book),
+          // Sığmayan bilgi kesilir, taşmaz.
+          Expanded(
+            child: ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.topLeft,
+                maxHeight: double.infinity,
+                child: BookMeta(book: book),
+              ),
+            ),
+          ),
         ],
       ),
     );

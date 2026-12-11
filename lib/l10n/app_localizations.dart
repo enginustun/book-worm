@@ -1283,12 +1283,6 @@ abstract class AppLocalizations {
   /// **'Bugünlük bitti!'**
   String get studyDone;
 
-  /// No description provided for @studySummary.
-  ///
-  /// In tr, this message translates to:
-  /// **'{done} kart çalıştın, {again} kez bilemedin.'**
-  String studySummary(int done, int again);
-
   /// No description provided for @dueToday.
   ///
   /// In tr, this message translates to:
@@ -2302,6 +2296,18 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Sağa: bildim · Sola: bilemedim · Yukarı: zorlandım'**
   String get swipeHint;
+
+  /// No description provided for @bestCombo.
+  ///
+  /// In tr, this message translates to:
+  /// **'En uzun kombo ×{count}'**
+  String bestCombo(int count);
+
+  /// No description provided for @learnedThisSession.
+  ///
+  /// In tr, this message translates to:
+  /// **'Öğrendiğin kelimeler ({count})'**
+  String learnedThisSession(int count);
 }
 
 class _AppLocalizationsDelegate

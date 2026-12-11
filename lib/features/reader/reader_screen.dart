@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
+import 'page_turn.dart';
 import '../../core/ocr/page_numbering.dart';
 import '../../core/providers.dart';
 import '../../core/settings/app_settings.dart';
@@ -103,6 +104,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   // --- Sesli okuma ---
   /// Okunan kelime: (sayfa, başlangıç, bitiş).
   final _spoken = ValueNotifier<(int, int, int)?>(null);
+
+  /// Anlamına bakılan kelime (sayfa sırası, başı, sonu): pencere kapanınca
+  /// da birkaç saniye ya da bir sonraki dokunuşa kadar işaretli kalır.
+  final _lookedUp = ValueNotifier<(int, int, int)?>(null);
+  Timer? _lookedUpTimer;
+
+  void _clearLookedUp() {
+    _lookedUpTimer?.cancel();
+    _lookedUp.value = null;
+  }
+
   bool _reading = false;
   bool _readPaused = false;
   int _readId = 0;
@@ -235,6 +247,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     Speech.onRange = null;
     Speech.onDone = null;
     _spoken.dispose();
+    _lookedUpTimer?.cancel();
+    _lookedUp.dispose();
     _current.dispose();
     _pageController?.dispose();
     _scroll.dispose();
@@ -296,12 +310,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     });
   }
 
-  void goTo(int index) {
+  void goTo(int index, {bool turn = false}) {
     if (index < 0 || index >= _pages.length) return;
     _current.value = index;
     final controller = _pageController;
     if (controller != null && controller.hasClients) {
-      controller.jumpToPage(index);
+      // Komşu sayfaya düğmeyle geçince sayfa çevrilir.
+      if (turn && (index - (controller.page ?? index)).abs() <= 1) {
+        controller.animateToPage(
+          index,
+          duration: const Duration(milliseconds: 520),
+          curve: Curves.easeInOut,
+        );
+      } else {
+        controller.jumpToPage(index);
+      }
     } else {
       setState(() => _anchor = index);
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -424,6 +447,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       // Okurken bir kelimeye bakılınca okuma duraklar.
       if (_reading && !_readPaused) _togglePause();
       final text = pageString(readerPages[i].paragraphs);
+      _lookedUpTimer?.cancel();
+      _lookedUp.value = (i, offset, offset + word.length);
       return showMeaningSheet(
         context,
         word: word,
@@ -432,7 +457,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         pageId: pages[i].id,
         sourceLanguage: book.language,
         targetLanguage: settings.targetLanguage,
-      );
+      ).whenComplete(() {
+        // Dönünce işaret biraz daha kalır, sonra kendiliğinden kalkar.
+        _lookedUpTimer = Timer(const Duration(seconds: 8), () {
+          if (mounted) _lookedUp.value = null;
+        });
+      });
     }
 
     Widget pageBodyFor(int i, (int, int, int)? spoken) => _PageBody(
@@ -448,6 +478,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       spokenRange: spoken != null && spoken.$1 == i
           ? (spoken.$2, spoken.$3)
           : null,
+      markedRange: switch (_lookedUp.value) {
+        (final p, final a, final b) when p == i => (a, b),
+        _ => null,
+      },
       page: readerPages[i],
       title: pageTitle(l10n, numbers[pages[i].id], i),
       style: style,
@@ -476,12 +510,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         onLookUp: word == null ? null : () => openMeaning(i, word, offset),
       ),
       onTapWord: (word, offset, global) {
-        // Sayfa sayfa modunda kenarlar yine sayfa çevirir.
-        final width = MediaQuery.sizeOf(context).width;
-        if (paged && !_controls && global != Offset.zero) {
-          if (global.dx < width * 0.22) return goTo(_current.value - 1);
-          if (global.dx > width * 0.78) return goTo(_current.value + 1);
-        }
         // Çubuklar açıksa önce onlar kapanır.
         if (_controls) return setState(() => _controls = false);
         openMeaning(i, word, offset);
@@ -501,9 +529,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         if (target >= 0) goTo(target);
       },
     );
-    Widget pageBody(int i) => ValueListenableBuilder(
-      valueListenable: _spoken,
-      builder: (context, spoken, _) => pageBodyFor(i, spoken),
+    Widget pageBody(int i) => ListenableBuilder(
+      listenable: Listenable.merge([_spoken, _lookedUp]),
+      builder: (context, _) => pageBodyFor(i, _spoken.value),
     );
 
     // Sağdaki bölüm şeridi metne binmesin.
@@ -516,9 +544,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             controller: _pageController,
             itemCount: pages.length,
             onPageChanged: (i) => _current.value = i,
-            itemBuilder: (context, i) => SingleChildScrollView(
-              padding: textPadding.copyWith(top: 16, bottom: 48),
-              child: pageBody(i),
+            // Sayfa kaymaz, kitap sayfası gibi sol kenarı üstünde çevrilir.
+            itemBuilder: (context, i) => PageTurn(
+              controller: _pageController!,
+              index: i,
+              background: colors.background,
+              child: SingleChildScrollView(
+                padding: textPadding.copyWith(top: 16, bottom: 48),
+                child: pageBody(i),
+              ),
             ),
           )
         : NotificationListener<ScrollNotification>(
@@ -787,6 +821,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 pages: pages,
                 numbers: numbers,
                 onGoTo: goTo,
+                onTurn: (i) => goTo(i, turn: true),
                 onContents: () => chapters.isEmpty
                     ? showNoChapters(context)
                     : _scaffoldKey.currentState?.openEndDrawer(),
@@ -829,9 +864,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         child: Padding(padding: padding, child: build(i)),
       );
 
-  /// Sayfa sayfa modunda kenarlara dokunmak sayfa çevirir; ortaya
-  /// dokunmak çubukları açıp kapatır.
+  /// Dokunmak çubukları açıp kapatır (sayfa çevirmez).
   void _onTap(TapUpDetails d, BuildContext context, bool paged) {
+    // Bir sonraki dokunuşta anlamına bakılan kelimenin işareti kalkar.
+    if (_lookedUp.value != null) {
+      _clearLookedUp();
+      return;
+    }
     // Seçim varken dokunmak yalnızca seçimi kaldırır.
     if (_selectionActive) {
       _clearSelection.value++;
@@ -843,11 +882,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             const Duration(milliseconds: 600)) {
       return;
     }
-    final width = MediaQuery.sizeOf(context).width;
-    if (paged && !_controls) {
-      if (d.globalPosition.dx < width * 0.22) return goTo(_current.value - 1);
-      if (d.globalPosition.dx > width * 0.78) return goTo(_current.value + 1);
-    }
+    // Sayfalar yalnız kaydırarak çevrilir; dokunmak çubukları açıp kapatır.
     // Arama işaretleri ilk dokunuşta kalkar.
     setState(() {
       _searchTerm = null;
@@ -877,6 +912,7 @@ class _PageBody extends StatelessWidget {
     this.searchTerm,
     this.clearSelection,
     this.spokenRange,
+    this.markedRange,
     this.onReadFrom,
     this.onPractice,
   });
@@ -899,6 +935,7 @@ class _PageBody extends StatelessWidget {
   final String? searchTerm;
   final Listenable? clearSelection;
   final (int, int)? spokenRange;
+  final (int, int)? markedRange;
   final ValueChanged<int>? onReadFrom;
   final ValueChanged<String>? onPractice;
 
@@ -981,6 +1018,7 @@ class _PageBody extends StatelessWidget {
               clearSelection: clearSelection,
               searchTerm: searchTerm,
               spokenRange: spokenRange,
+              markedRange: markedRange,
               onReadFrom: onReadFrom,
               onPractice: onPractice,
               headingLength: headingParagraphs == 0
@@ -1134,6 +1172,7 @@ class _BottomBar extends StatelessWidget {
     required this.pages,
     required this.numbers,
     required this.onGoTo,
+    required this.onTurn,
     required this.onContents,
     required this.onBookmarks,
     required this.onHighlights,
@@ -1148,6 +1187,9 @@ class _BottomBar extends StatelessWidget {
   final List<BookPage> pages;
   final Map<int, PageNo> numbers;
   final ValueChanged<int> onGoTo;
+
+  /// Komşu sayfaya çevirerek geçer (alttaki oklar).
+  final ValueChanged<int> onTurn;
   final VoidCallback onContents;
   final VoidCallback onBookmarks;
   final VoidCallback onHighlights;
@@ -1203,7 +1245,7 @@ class _BottomBar extends StatelessWidget {
                         IconButton(
                           tooltip: l10n.previousPage,
                           color: colors.text,
-                          onPressed: index > 0 ? () => onGoTo(index - 1) : null,
+                          onPressed: index > 0 ? () => onTurn(index - 1) : null,
                           icon: const Icon(Icons.chevron_left),
                         ),
                       IconButton(
@@ -1241,7 +1283,7 @@ class _BottomBar extends StatelessWidget {
                           tooltip: l10n.nextPage,
                           color: colors.text,
                           onPressed: index < pages.length - 1
-                              ? () => onGoTo(index + 1)
+                              ? () => onTurn(index + 1)
                               : null,
                           icon: const Icon(Icons.chevron_right),
                         ),

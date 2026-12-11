@@ -391,7 +391,6 @@
   "gradeGood": "Bildim",
   "nothingDue": "Bugünlük tekrar yok",
   "studyDone": "Bugünlük bitti!",
-  "studySummary": "{done} kart çalıştın, {again} kez bilemedin.",
   "dueToday": "Bugün {count} kart",
   "@nextReview": {
     "placeholders": {
@@ -410,16 +409,6 @@
   "@cardsLeft": {
     "placeholders": {
       "count": {
-        "type": "int"
-      }
-    }
-  },
-  "@studySummary": {
-    "placeholders": {
-      "done": {
-        "type": "int"
-      },
-      "again": {
         "type": "int"
       }
     }
@@ -720,5 +709,21 @@
   "sortByAdded": "Eklenme sırasına göre",
   "shelvesSorted": "Raflar sıralandı",
   "aboutSection": "Hakkında",
-  "swipeHint": "Sağa: bildim · Sola: bilemedim · Yukarı: zorlandım"
+  "swipeHint": "Sağa: bildim · Sola: bilemedim · Yukarı: zorlandım",
+  "bestCombo": "En uzun kombo ×{count}",
+  "learnedThisSession": "Öğrendiğin kelimeler ({count})",
+  "@bestCombo": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@learnedThisSession": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

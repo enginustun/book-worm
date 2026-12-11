@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:bookworm/app/router.dart';
 import 'package:bookworm/core/db/database.dart';
 import 'package:bookworm/core/dictionary/dictionary.dart';
@@ -5,6 +7,8 @@ import 'package:bookworm/core/files/app_files.dart';
 import 'package:bookworm/core/providers.dart';
 import 'package:bookworm/core/settings/app_settings.dart';
 import 'package:bookworm/app/app.dart';
+import 'package:bookworm/features/reader/page_text_view.dart';
+import 'package:bookworm/features/reader/page_turn.dart';
 import 'package:bookworm/features/reader/book_search.dart';
 import 'package:bookworm/features/reader/reader_content.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
@@ -216,14 +220,32 @@ void main() {
       await tester.pump(const Duration(seconds: 7));
     });
 
-    testWidgets('sayfa sayfa modunda kenara dokununca sonraki sayfa', (
+    testWidgets('sayfa sayfa modunda kaydırınca sayfa çevrilir', (
       tester,
     ) async {
       await open(tester, ReaderMode.paged);
       expect(find.text('Paragraph of page 1.'), findsOneWidget);
+      // Kenara dokunmak sayfa çevirmez (yalnız çubukları açar).
       await tester.tapAt(const Offset(380, 400));
       await settle(tester);
+      expect(find.text('Paragraph of page 2.'), findsNothing);
+      await tester.tapAt(const Offset(200, 400));
+      await settle(tester);
+      // Sayfa çevrilirken yarıda: çevrilen sayfa döner, alttaki görünür.
+      final g = await tester.startGesture(const Offset(300, 400));
+      for (var i = 0; i < 6; i++) {
+        await g.moveBy(const Offset(-20, 0));
+        await tester.pump();
+      }
+      expect(find.byType(PageTurn), findsNWidgets(2));
+      await g.moveBy(const Offset(-120, 0));
+      await g.up();
+      await settle(tester);
       expect(find.text('Paragraph of page 2.'), findsOneWidget);
+      // Çevrilen sayfanın kenarı parmakla gider.
+      final a = turnAngle(0.5, 400);
+      final edge = 400 * math.cos(a) / (1 - 0.0009 * 400 * math.sin(a));
+      expect(edge, closeTo(200, 1));
       // Kalınan yer kaydedilir.
       // Kaydetme zamanlayıcısı sahte saatte çalışır.
       await tester.pump(const Duration(seconds: 2));
@@ -509,7 +531,26 @@ void main() {
           return true;
         });
         expect(spans.map((s) => s.text).join(), 'Paragraph');
-        await tester.pump(const Duration(seconds: 2));
+        // Bakılan kelime pencere kapanınca da işaretli: okunan yer belli.
+        String marked() {
+          final out = StringBuffer();
+          richOf('Paragraph of page 1.').text.visitChildren((s) {
+            if (s is TextSpan &&
+                s.style?.backgroundColor?.toARGB32() ==
+                    lookedUpColor.withAlpha(90).toARGB32()) {
+              out.write(s.text);
+            }
+            return true;
+          });
+          return out.toString();
+        }
+
+        expect(marked(), 'Paragraph');
+        // Bir sonraki dokunuşta kalkar.
+        await tester.tapAt(const Offset(200, 600));
+        await settle(tester);
+        expect(marked(), isEmpty);
+        await tester.pump(const Duration(seconds: 9));
       },
     );
   });

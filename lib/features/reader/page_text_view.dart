@@ -48,6 +48,7 @@ class PageTextView extends StatefulWidget {
     this.headingLength = 0,
     this.searchTerm,
     this.spokenRange,
+    this.markedRange,
   });
 
   final List<String> paragraphs;
@@ -92,6 +93,9 @@ class PageTextView extends StatefulWidget {
 
   /// Sesli okumada şu an okunan kelimenin aralığı.
   final (int, int)? spokenRange;
+
+  /// Anlamına bakılan kelime: pencere kapanınca da okunan yer belli olsun.
+  final (int, int)? markedRange;
 
   @override
   State<PageTextView> createState() => _PageTextViewState();
@@ -371,6 +375,12 @@ class _PageTextViewState extends State<PageTextView> {
         ..add(spoken.$1)
         ..add(spoken.$2);
     }
+    final marked = widget.markedRange;
+    if (marked != null && marked.$2 <= text.length && marked.$1 < marked.$2) {
+      points
+        ..add(marked.$1)
+        ..add(marked.$2);
+    }
     final headingEnd = widget.headingLength.clamp(0, text.length);
     points.add(headingEnd);
     for (final (a, b, _) in saved) {
@@ -398,10 +408,13 @@ class _PageTextViewState extends State<PageTextView> {
       final heading = b <= headingEnd;
       final isFound = found.any((f) => f.$1 <= a && b <= f.$2);
       final isSpoken = spoken != null && spoken.$1 <= a && b <= spoken.$2;
+      final isMarked = marked != null && marked.$1 <= a && b <= marked.$2;
       final style = TextStyle(
         fontSize: heading ? (widget.style.fontSize ?? 18) * 1.35 : null,
         fontWeight: heading ? FontWeight.w700 : null,
-        backgroundColor: isSpoken
+        backgroundColor: isMarked
+            ? lookedUpColor.withAlpha(widget.dark ? 150 : 90)
+            : isSpoken
             ? spokenWordColor.withAlpha(widget.dark ? 150 : 110)
             : isFound
             ? searchMatchColor.withAlpha(widget.dark ? 140 : 170)
@@ -534,6 +547,9 @@ class _PageTextViewState extends State<PageTextView> {
 
 /// Sesli okumada okunan kelimenin rengi.
 const spokenWordColor = Color(0xFF42A5F5);
+
+/// Anlamına son bakılan kelimenin işareti (mor).
+const lookedUpColor = Color(0xFFAB47BC);
 
 /// Seçim tutamacı metnin soluna (ya da sağına) taşınınca Flutter seçimi
 /// paragrafın en başına (sonuna) atlatır. Noktayı metin kutusunun içine

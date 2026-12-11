@@ -695,11 +695,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get studyDone => 'Done for today!';
 
   @override
-  String studySummary(int done, int again) {
-    return 'You studied $done cards and missed $again times.';
-  }
-
-  @override
   String dueToday(int count) {
     return '$count cards today';
   }
@@ -1298,4 +1293,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get swipeHint => 'Right: knew it · Left: didn\'t · Up: hard';
+
+  @override
+  String bestCombo(int count) {
+    return 'Best combo ×$count';
+  }
+
+  @override
+  String learnedThisSession(int count) {
+    return 'Words learned ($count)';
+  }
 }

@@ -431,6 +431,13 @@ void main() {
     await tester.tap(find.text('Bildim'));
     await settle(tester);
     expect(find.text('Bugünlük bitti!'), findsOneWidget);
+    // Oturum özeti: 2 bildim, 0 zorlandım, 1 bilemedim; en uzun kombo 1.
+    final summary = find.byKey(const ValueKey('study_summary'));
+    expect(
+      find.descendant(of: summary, matching: find.text('2')),
+      findsOneWidget,
+    );
+    expect(find.text('En uzun kombo ×1'), findsOneWidget);
     final cards = await tester.runAsync(() => db.watchCards().first);
     final run = cards!.firstWhere((c) => c.lemma == 'run');
     expect(run.interval, 1);

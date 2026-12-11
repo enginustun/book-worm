@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,7 +16,9 @@ import '../../core/settings/app_settings.dart';
 import '../../core/srs/card_type.dart';
 import 'card_list.dart';
 import 'card_meaning_editor.dart';
+import 'study_session.dart';
 import 'swipe_deck.dart';
+import '../../widgets/confetti.dart';
 
 /// Kart çalışma: üst üste duran bir deste. Ön yüzde kelime ve kitaptaki
 /// cümle; dokununca (ya da "Cevabı göster") kart döner, arka yüzde anlam ve
@@ -36,7 +39,9 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
   List<VocabCard>? _queue;
   bool _revealed = false;
   int _done = 0;
-  int _again = 0;
+
+  /// Kombo, oturum özeti için sayılar.
+  final _session = StudySession();
 
   @override
   void initState() {
@@ -99,11 +104,11 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
     await db.addActivity(DateTime.now(), cards: -1);
     if (!mounted) return;
     setState(() {
+      _session.undo();
       final queue = _queue!;
       if (grade == ReviewGrade.again) {
         final i = queue.lastIndexWhere((c) => c.id == card.id);
         if (i >= 0) queue.removeAt(i);
-        _again--;
       } else {
         _done--;
       }
@@ -120,6 +125,29 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
     _history.add((card, grade));
     await ref.read(databaseProvider).reviewCard(card, grade);
     if (!mounted) return;
+    // Bu cevapla "öğrendim"e geçtiyse özet için.
+    final after = review(
+      SrsState(
+        ease: card.ease,
+        interval: card.interval,
+        repetitions: card.repetitions,
+        lapses: card.lapses,
+      ),
+      grade,
+    );
+    final learned =
+        card.status != CardStatus.known.name &&
+        statusOf(
+              repetitions: after.repetitions,
+              interval: after.interval,
+              lastReviewedAt: DateTime.now(),
+            ) ==
+            CardStatus.known;
+    final milestone = _session.record(
+      grade,
+      learnedWord: learned ? card.lemma : null,
+    );
+    if (milestone) HapticFeedback.heavyImpact();
     setState(() {
       queue.removeAt(0);
       if (grade == ReviewGrade.again) {
@@ -142,7 +170,6 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
             lastReviewedAt: Value(DateTime.now()),
           ),
         );
-        _again++;
       } else {
         _done++;
       }
@@ -402,7 +429,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
       body: queue == null
           ? const Center(child: CircularProgressIndicator())
           : queue.isEmpty
-          ? _Finished(done: _done, again: _again)
+          ? _Finished(session: _session)
           : _buildCard(context, l10n, theme, queue.first),
     );
   }
@@ -419,12 +446,29 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              '${l10n.cardsLeft(_queue!.length)} · ${l10n.swipeHint}',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.outline,
-              ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    '${l10n.cardsLeft(_queue!.length)} · ${l10n.swipeHint}',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.outline,
+                    ),
+                  ),
+                ),
+                // Art arda bilinen kartlar.
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 200),
+                  child: _session.combo >= 2
+                      ? Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: ComboBadge(combo: _session.combo),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
             ),
           ),
           Expanded(
@@ -550,45 +594,190 @@ Widget _surface(ThemeData theme, Widget child) => Material(
   child: child,
 );
 
-class _Finished extends StatelessWidget {
-  const _Finished({required this.done, required this.again});
+/// Kombo rozeti: sayı her arttığında hafifçe zıplar, eşiklerde (3, 5,
+/// 10...) daha büyük.
+class ComboBadge extends StatelessWidget {
+  const ComboBadge({super.key, required this.combo});
 
-  final int done;
-  final int again;
+  final int combo;
+
+  @override
+  Widget build(BuildContext context) {
+    final big = isComboMilestone(combo);
+    const color = Color(0xFFF57C00);
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(combo),
+      tween: Tween(begin: big ? 1.6 : 1.25, end: 1),
+      duration: const Duration(milliseconds: 450),
+      curve: Curves.elasticOut,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+      child: Container(
+        key: const ValueKey('combo_badge'),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.local_fire_department, size: 16, color: color),
+            Text(
+              '×$combo',
+              style: const TextStyle(color: color, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Oturum sonu: cevap sayıları, en uzun kombo, süre, öğrenilen kelimeler;
+/// kart çalışıldıysa konfeti.
+class _Finished extends StatelessWidget {
+  const _Finished({required this.session});
+
+  final StudySession session;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.celebration_outlined,
-              size: 64,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              done == 0 ? l10n.nothingDue : l10n.studyDone,
-              style: theme.textTheme.headlineSmall,
-              textAlign: TextAlign.center,
-            ),
-            if (done > 0) ...[
-              const SizedBox(height: 8),
-              Text(l10n.studySummary(done, again), textAlign: TextAlign.center),
+    final s = session;
+    if (s.answered == 0) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.check_circle_outline,
+                size: 64,
+                color: theme.colorScheme.primary,
+              ),
+              const SizedBox(height: 16),
+              Text(l10n.nothingDue, style: theme.textTheme.headlineSmall),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(l10n.ok),
+              ),
             ],
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(l10n.ok),
-            ),
-          ],
+          ),
         ),
+      );
+    }
+    final elapsed = DateTime.now().difference(s.startedAt);
+    final time =
+        '${elapsed.inMinutes}:${(elapsed.inSeconds % 60).toString().padLeft(2, '0')}';
+    Widget stat(String label, int value, Color color) => Expanded(
+      child: Column(
+        children: [
+          Text(
+            '$value',
+            style: theme.textTheme.headlineMedium?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          Text(label, style: theme.textTheme.bodySmall),
+        ],
       ),
+    );
+    return Stack(
+      children: [
+        Center(
+          child: SingleChildScrollView(
+            key: const ValueKey('study_summary'),
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.celebration_outlined,
+                  size: 56,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.studyDone,
+                  style: theme.textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  children: [
+                    stat(
+                      l10n.gradeGood,
+                      s.good,
+                      swipeColor(SwipeDirection.right),
+                    ),
+                    stat(l10n.gradeHard, s.hard, swipeColor(SwipeDirection.up)),
+                    stat(
+                      l10n.gradeAgain,
+                      s.again,
+                      swipeColor(SwipeDirection.left),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  spacing: 20,
+                  runSpacing: 8,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.local_fire_department,
+                          color: Color(0xFFF57C00),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(l10n.bestCombo(s.bestCombo)),
+                      ],
+                    ),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.timer_outlined,
+                          color: theme.colorScheme.outline,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(time),
+                      ],
+                    ),
+                  ],
+                ),
+                if (s.learned.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  Text(
+                    l10n.learnedThisSession(s.learned.length),
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    alignment: WrapAlignment.center,
+                    children: [for (final w in s.learned) Chip(label: Text(w))],
+                  ),
+                ],
+                const SizedBox(height: 28),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(l10n.ok),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const Positioned.fill(child: ConfettiBurst()),
+      ],
     );
   }
 }
