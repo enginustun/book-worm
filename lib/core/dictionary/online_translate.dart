@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'meanings.dart';
+
 /// İnternetten kelime çevirisi (MyMemory, anahtarsız ücretsiz servis).
 /// Yalnızca kullanıcı "İnternetten bul" deyince çağrılır; gönderilen tek
 /// şey kelimenin kendisi.
@@ -28,7 +30,8 @@ class OnlineTranslator {
     String word, {
     String source = 'en',
     String target = 'tr',
-  }) async => parseTranslations(word, await _get(word, source, target));
+  }) async =>
+      parseTranslations(word, await _get(word, source, target), target: target);
 
   Future<Map<String, dynamic>> _get(
     String word,
@@ -58,7 +61,11 @@ class OnlineTranslator {
 
 /// Yanıttaki makine çevirisi ve kelimenin tam kendisi için kayıtlı
 /// çeviriler; tekrarlar ve kelimenin aynısı atılır.
-List<String> parseTranslations(String word, Map<String, dynamic> json) {
+List<String> parseTranslations(
+  String word,
+  Map<String, dynamic> json, {
+  String target = 'tr',
+}) {
   final candidates = <String>[
     if (json['responseData'] case {'translatedText': final String t}) t,
     for (final m in (json['matches'] as List? ?? const []))
@@ -71,23 +78,12 @@ List<String> parseTranslations(String word, Map<String, dynamic> json) {
   for (var c in candidates) {
     c = c.trim().replaceAll(RegExp(r'[.!?]+$'), '');
     if (c.isEmpty || c.length > 60) continue;
-    // Cihazdaki çeviriyle tutarlı: baş harf hep büyük.
-    c = capitalizeFirst(c);
+    // Sözlükteki anlamlar gibi küçük harfle başlar.
+    c = lowercaseFirst(c, language: target);
     final key = c.toLowerCase();
     if (key == word.toLowerCase() || !seen.add(key)) continue;
     result.add(c);
     if (result.length == 5) break;
   }
   return result;
-}
-
-/// Baş harfi büyütür; Türkçede i → İ, ı → I.
-String capitalizeFirst(String s) {
-  if (s.isEmpty) return s;
-  final first = switch (s[0]) {
-    'i' => 'İ',
-    'ı' => 'I',
-    final c => c.toUpperCase(),
-  };
-  return first + s.substring(1);
 }

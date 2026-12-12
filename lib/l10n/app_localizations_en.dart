@@ -614,7 +614,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pickMeaningHint =>
-      'Tap the meanings and an example you want to save.';
+      'Tap the meanings and an example you want on the card. The ones you added come first.';
 
   @override
   String get removeSaved => 'Remove';
@@ -703,14 +703,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addOwnMeaning => 'Add your own meaning';
 
   @override
-  String get editOwnMeaning => 'Edit your meaning';
-
-  @override
   String get meaningLabel => 'Meaning';
 
   @override
-  String get meaningHelper =>
-      'Separate meanings with commas. Leave empty to remove your meaning.';
+  String get meaningHelper => 'Separate meanings with commas.';
 
   @override
   String get addToDictionary => 'Add to dictionary';
@@ -842,9 +838,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get imageMissing => 'This page has no image.';
-
-  @override
-  String get searchingOnline => 'Searching online…';
 
   @override
   String get onlineFailed => 'Could not connect to the internet.';
@@ -1361,4 +1354,151 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get appThemeHint =>
       'The shelf theme sets the colours of the whole app';
+
+  @override
+  String get badgesTitle => 'Badges';
+
+  @override
+  String badgesSummary(int earned, int total) {
+    return 'Badges · $earned / $total';
+  }
+
+  @override
+  String badgeEarnedOn(String date) {
+    return 'Earned · $date';
+  }
+
+  @override
+  String get newBadge => 'New badge!';
+
+  @override
+  String newBadges(int count) {
+    return '$count new badges!';
+  }
+
+  @override
+  String get seeBadges => 'See badges';
+
+  @override
+  String get badgeStreak7 => 'One week';
+
+  @override
+  String get badgeStreak7Desc => 'Read or study 7 days in a row';
+
+  @override
+  String get badgeStreak30 => 'One month';
+
+  @override
+  String get badgeStreak30Desc => 'Read or study 30 days in a row';
+
+  @override
+  String get badgeLearned100 => 'A hundred words';
+
+  @override
+  String get badgeLearned100Desc => 'Learn 100 words';
+
+  @override
+  String get badgeLearned500 => 'Five hundred words';
+
+  @override
+  String get badgeLearned500Desc => 'Learn 500 words';
+
+  @override
+  String get badgeGoal7 => 'Goal getter';
+
+  @override
+  String get badgeGoal7Desc => 'Meet your daily card goal on 7 days';
+
+  @override
+  String get badgeRead10h => 'Bookworm';
+
+  @override
+  String get badgeRead10hDesc => 'Read for 10 hours in total';
+
+  @override
+  String get badgeBookFinished => 'Last page';
+
+  @override
+  String get badgeBookFinishedDesc => 'Read a book to the end';
+
+  @override
+  String get badgeBookMastered => 'Every word';
+
+  @override
+  String get badgeBookMasteredDesc =>
+      'Learn all of a book\'s cards (at least 10)';
+
+  @override
+  String get badgeCombo20 => 'Combo of twenty';
+
+  @override
+  String get badgeCombo20Desc => 'Know 20 cards in a row in one session';
+
+  @override
+  String get badgeShelfScan => 'Shelf explorer';
+
+  @override
+  String get badgeShelfScanDesc => 'Add books from a shelf photo';
+
+  @override
+  String get quickRound => 'Quick round';
+
+  @override
+  String quickRoundCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cards',
+      one: '1 card',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickRoundOver => 'Time\'s up!';
+
+  @override
+  String get quickRoundCards => 'Cards';
+
+  @override
+  String get quickRoundCombo => 'Best combo';
+
+  @override
+  String get quickRoundAccuracy => 'Accuracy';
+
+  @override
+  String get quickRoundAgain => 'Again';
+
+  @override
+  String get addMeaning => 'Add a meaning';
+
+  @override
+  String meaningRemoved(String meaning) {
+    return '“$meaning” removed';
+  }
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get yourHint => 'Your hint';
+
+  @override
+  String get addHint => 'Write your own hint';
+
+  @override
+  String get hintHelper =>
+      'A note that reminds you of the word: a comparison, an association, a tiny story.';
+
+  @override
+  String get showHint => 'Show hint';
+
+  @override
+  String get translating => 'Looking for a translation…';
+
+  @override
+  String get correctText => 'Correct the text';
+
+  @override
+  String get textCorrected => 'Text corrected';
 }

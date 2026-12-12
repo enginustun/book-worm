@@ -98,7 +98,7 @@ void main() {
       txt,
       contains(
         '<b>run</b><br><br><i>He was <b>running</b>, "fast".</i>\t'
-        'koşmak; çalıştırmak<br><br>I run.<br><small>Koşarım.</small>\tLingoWorm',
+        'koşmak<br><br>çalıştırmak<br><br>I run.<br><small>Koşarım.</small>\tLingoWorm',
       ),
     );
   });

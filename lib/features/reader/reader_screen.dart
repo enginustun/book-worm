@@ -28,6 +28,7 @@ import '../settings/voice_picker.dart';
 import '../chapter_words/chapter_words_screen.dart';
 import 'book_search.dart';
 import 'chapter_drawer.dart';
+import 'page_edit.dart';
 import 'page_image_view.dart';
 import 'page_text_view.dart';
 import 'reader_content.dart';
@@ -114,6 +115,82 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   void _clearLookedUp() {
     _lookedUpTimer?.cancel();
     _lookedUp.value = null;
+  }
+
+  // --- Metni yerinde düzeltme ---
+  /// Düzeltilen yer: sayfa kimliği, o andaki metni ve aralık.
+  ({int pageId, String text, int start, int end})? _edit;
+  final _editText = TextEditingController();
+
+  void _startEdit(int page, int start, int end) {
+    final text = pageString(_readerPages[page].paragraphs);
+    if (start < 0 || end > text.length || start >= end) return;
+    // Okunan metin değişeceği için sesli okuma durur (yeri saklanır).
+    if (_reading) _stopReading();
+    _clearLookedUp();
+    final selected = text.substring(start, end);
+    _editText.value = TextEditingValue(
+      text: selected,
+      selection: TextSelection.collapsed(offset: selected.length),
+    );
+    setState(() {
+      _controls = false;
+      _edit = (
+        pageId: _readerPages[page].page.id,
+        text: text,
+        start: start,
+        end: end,
+      );
+    });
+  }
+
+  void _cancelEdit() => setState(() => _edit = null);
+
+  Future<void> _saveEdit() async {
+    final edit = _edit;
+    if (edit == null) return;
+    final i = _readerPages.indexWhere((p) => p.page.id == edit.pageId);
+    final change = PageEdit.typed(
+      edit.text,
+      edit.start,
+      edit.end,
+      _editText.text,
+    );
+    setState(() => _edit = null);
+    // Sayfa bu arada yeniden okunduysa yerler tutmaz: dokunulmaz.
+    if (i < 0 || pageString(_readerPages[i].paragraphs) != edit.text) return;
+    final updated = change.apply(edit.text);
+    if (updated == edit.text) return;
+    final previous = i > 0 ? _readerPages[i - 1].page.id : null;
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    await applyPageEdit(
+      _db,
+      bookId: widget.bookId,
+      pageId: edit.pageId,
+      previousPageId: previous,
+      text: edit.text,
+      edit: change,
+    );
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(l10n.textCorrected),
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.undo,
+            onPressed: () => applyPageEdit(
+              _db,
+              bookId: widget.bookId,
+              pageId: edit.pageId,
+              previousPageId: previous,
+              text: updated,
+              edit: change.inverse(edit.text),
+            ),
+          ),
+        ),
+      );
   }
 
   bool _reading = false;
@@ -254,6 +331,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _pageController?.dispose();
     _scroll.dispose();
     _clearSelection.dispose();
+    _editText.dispose();
     super.dispose();
   }
 
@@ -452,7 +530,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       if (_reading && !_readPaused) _togglePause();
       final text = pageString(readerPages[i].paragraphs);
       _lookedUpTimer?.cancel();
-      _lookedUp.value = (i, offset, offset + word.length);
+      final end = offset + word.length;
+      _lookedUp.value = (i, offset, end);
+      var correct = false;
       return showMeaningSheet(
         context,
         word: word,
@@ -461,7 +541,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         pageId: pages[i].id,
         sourceLanguage: book.language,
         targetLanguage: settings.targetLanguage,
+        // Kelime yanlış okunmuşsa pencere kapanır, sayfada düzeltilir.
+        onCorrect: end <= text.length && text.substring(offset, end) == word
+            ? () => correct = true
+            : null,
       ).whenComplete(() {
+        if (correct && mounted) return _startEdit(i, offset, end);
         // Dönünce işaret biraz daha kalır, sonra kendiliğinden kalkar.
         _lookedUpTimer = Timer(const Duration(seconds: 8), () {
           if (mounted) _lookedUp.value = null;
@@ -482,6 +567,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       spokenRange: spoken != null && spoken.$1 == i
           ? (spoken.$2, spoken.$3)
           : null,
+      onCorrect: (start, end) => _startEdit(i, start, end),
+      editing: switch (_edit) {
+        final e? when e.pageId == pages[i].id => InlineEdit(
+          start: e.start,
+          end: e.end,
+          controller: _editText,
+          onSubmitted: _saveEdit,
+        ),
+        _ => null,
+      },
       wordLevel: wordLevel,
       minLevel: book.language == 'en' ? settings.readerLevel : 0,
       markedRange: switch (_lookedUp.value) {
@@ -548,6 +643,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final content = paged
         ? PageView.builder(
             controller: _pageController,
+            // Düzeltirken sayfa çevrilmez.
+            physics: _edit == null
+                ? null
+                : const NeverScrollableScrollPhysics(),
             itemCount: pages.length,
             onPageChanged: (i) => _current.value = i,
             // Sayfa kaymaz, kitap sayfası gibi sol kenarı üstünde çevrilir.
@@ -857,6 +956,22 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 ),
                 onAppearance: () => showAppearanceSheet(context),
               ),
+              if (_edit case final edit?)
+                _EditBar(
+                  colors: colors,
+                  onPhoto: () {
+                    final i = pages.indexWhere((p) => p.id == edit.pageId);
+                    showPageImage(
+                      context,
+                      pageId: edit.pageId,
+                      title: i < 0
+                          ? ''
+                          : pageTitle(l10n, numbers[edit.pageId], i),
+                    );
+                  },
+                  onCancel: _cancelEdit,
+                  onSave: _saveEdit,
+                ),
             ],
           ),
         ),
@@ -872,6 +987,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   /// Dokunmak çubukları açıp kapatır (sayfa çevirmez).
   void _onTap(TapUpDetails d, BuildContext context, bool paged) {
+    if (_edit != null) return;
     // Bir sonraki dokunuşta anlamına bakılan kelimenin işareti kalkar.
     if (_lookedUp.value != null) {
       _clearLookedUp();
@@ -894,6 +1010,64 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _searchTerm = null;
       _controls = !_controls;
     });
+  }
+}
+
+/// Düzeltirken klavyenin hemen üstünde: sayfanın fotoğrafı, vazgeç, kaydet.
+class _EditBar extends StatelessWidget {
+  const _EditBar({
+    required this.colors,
+    required this.onPhoto,
+    required this.onCancel,
+    required this.onSave,
+  });
+
+  final ReaderColors colors;
+  final VoidCallback onPhoto;
+  final VoidCallback onCancel;
+  final VoidCallback onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: Material(
+        color: colors.bar,
+        elevation: 8,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Row(
+              children: [
+                IconButton(
+                  key: const ValueKey('edit_photo'),
+                  tooltip: l10n.comparePageImage,
+                  color: colors.text,
+                  icon: const Icon(Icons.image_outlined),
+                  onPressed: onPhoto,
+                ),
+                const Spacer(),
+                TextButton(
+                  key: const ValueKey('edit_cancel'),
+                  onPressed: onCancel,
+                  child: Text(l10n.cancel),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  key: const ValueKey('edit_save'),
+                  onPressed: onSave,
+                  child: Text(l10n.save),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -923,6 +1097,8 @@ class _PageBody extends StatelessWidget {
     this.minLevel = 0,
     this.onReadFrom,
     this.onPractice,
+    this.onCorrect,
+    this.editing,
   });
 
   final ReaderPage page;
@@ -948,6 +1124,8 @@ class _PageBody extends StatelessWidget {
   final int minLevel;
   final ValueChanged<int>? onReadFrom;
   final ValueChanged<String>? onPractice;
+  final void Function(int start, int end)? onCorrect;
+  final InlineEdit? editing;
 
   /// İçindekiler satırına dokununca o sayfa numarasına gider.
   final ValueChanged<int> onEntry;
@@ -1033,6 +1211,8 @@ class _PageBody extends StatelessWidget {
               minLevel: minLevel,
               onReadFrom: onReadFrom,
               onPractice: onPractice,
+              onCorrect: onCorrect,
+              editing: editing,
               headingLength: headingParagraphs == 0
                   ? 0
                   : pageString(page.paragraphs.take(headingParagraphs).toList())
@@ -1103,7 +1283,10 @@ class _TopBar extends ConsumerWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (book.language == 'en')
-                          ReaderLevelButton(color: colors.text),
+                          ReaderLevelButton(
+                            color: colors.text,
+                            page: colors.background,
+                          ),
                         // Okuma biçimi tek dokunuşla: kaydırmalı / sayfa sayfa.
                         Consumer(
                           builder: (context, ref, _) {

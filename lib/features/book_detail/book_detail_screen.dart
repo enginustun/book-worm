@@ -492,8 +492,12 @@ class _LevelSheet extends StatelessWidget {
                         child: LinearProgressIndicator(
                           value: level.shares[v - 1],
                           minHeight: 10,
-                          color: cefrColor(v),
-                          backgroundColor: cefrColor(v).withAlpha(30),
+                          color: cefrColor(
+                            v,
+                            dark: theme.brightness == Brightness.dark,
+                          ),
+                          backgroundColor: theme.colorScheme.onSurface
+                              .withValues(alpha: 0.06),
                         ),
                       ),
                     ),

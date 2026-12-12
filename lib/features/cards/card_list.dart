@@ -8,6 +8,7 @@ import '../../core/languages/languages.dart';
 import '../../core/providers.dart';
 import '../../core/srs/sm2.dart';
 import '../../l10n/app_localizations.dart';
+import 'card_answer.dart';
 import 'card_meaning_editor.dart';
 import '../../widgets/empty_state.dart';
 
@@ -262,8 +263,8 @@ Future<void> showCardDetail(
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text(card.meaning, style: theme.textTheme.titleMedium),
-                  const SizedBox(height: 8),
+                  CardAnswer(card: card),
+                  const SizedBox(height: 12),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: FilledButton.tonalIcon(
@@ -276,27 +277,6 @@ Future<void> showCardDetail(
                       },
                     ),
                   ),
-                  if (card.contextSentence != null) ...[
-                    const SizedBox(height: 12),
-                    Text.rich(
-                      sentenceWithWord(
-                        card.contextSentence!,
-                        card.surfaceForm,
-                        theme.textTheme.bodyMedium?.copyWith(
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (card.exampleSource != null) ...[
-                    const SizedBox(height: 12),
-                    Text(card.exampleSource!),
-                    if (card.exampleTarget != null)
-                      Text(
-                        card.exampleTarget!,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                  ],
                   const SizedBox(height: 16),
                   Row(
                     children: [

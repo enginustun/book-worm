@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
+import '../../core/dictionary/meanings.dart';
 import '../../core/dictionary/online_translate.dart';
 import '../../core/files/system_files.dart';
 import '../../core/providers.dart';
@@ -19,30 +20,37 @@ Future<VocabCard?> editCardMeaning(
   WidgetRef ref,
   VocabCard card,
 ) async {
-  final result = await showModalBottomSheet<(String, List<String>, bool)>(
-    context: context,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (sheet) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheet).bottom),
-      child: _CardMeaningEditor(card: card),
-    ),
-  );
+  final result =
+      await showModalBottomSheet<(String, String, List<String>, bool)>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (sheet) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(sheet).bottom,
+          ),
+          child: _CardMeaningEditor(card: card),
+        ),
+      );
   if (result == null) return null;
-  final (text, picked, addToDictionary) = result;
+  final (text, hintText, picked, addToDictionary) = result;
   final meaning = text.trim();
   if (meaning.isEmpty) return null;
+  final hint = hintText.trim().isEmpty ? null : hintText.trim();
   final db = ref.read(databaseProvider);
-  await db.updateCard(card.id, CardsCompanion(meaning: Value(meaning)));
+  await db.updateCard(
+    card.id,
+    CardsCompanion(meaning: Value(meaning), hint: Value(hint)),
+  );
   if (addToDictionary && picked.isNotEmpty) {
-    await db.saveUserWord(
+    await db.addUserMeanings(
       card.lemma,
-      picked.join('; '),
+      picked,
       source: card.sourceLanguage,
       target: card.targetLanguage,
     );
   }
-  return card.copyWith(meaning: meaning);
+  return card.copyWith(meaning: meaning, hint: Value(hint));
 }
 
 class _CardMeaningEditor extends StatefulWidget {
@@ -56,6 +64,7 @@ class _CardMeaningEditor extends StatefulWidget {
 
 class _CardMeaningEditorState extends State<_CardMeaningEditor> {
   late final _controller = TextEditingController(text: widget.card.meaning);
+  late final _hint = TextEditingController(text: widget.card.hint ?? '');
   final _suggestions = <String>[];
   final _picked = <String>[];
   bool _busy = false;
@@ -66,14 +75,14 @@ class _CardMeaningEditorState extends State<_CardMeaningEditor> {
   @override
   void dispose() {
     _controller.dispose();
+    _hint.dispose();
     super.dispose();
   }
 
   void _addSuggestions(Iterable<String> found) => setState(() {
     for (final f in found) {
-      final t = f.trim();
-      // Virgülle bölünen çevirilerde de baş harf büyük.
-      final c = capitalizeFirst(t);
+      // Virgülle bölünen çevirilerde de baş harf küçük.
+      final c = lowercaseFirst(f.trim(), language: card.targetLanguage);
       if (c.isNotEmpty && !_suggestions.contains(c)) _suggestions.add(c);
     }
   });
@@ -212,6 +221,19 @@ class _CardMeaningEditorState extends State<_CardMeaningEditor> {
                 border: const OutlineInputBorder(),
               ),
             ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('card_hint_field'),
+              controller: _hint,
+              minLines: 1,
+              maxLines: 4,
+              decoration: InputDecoration(
+                labelText: l10n.yourHint,
+                helperText: l10n.hintHelper,
+                helperMaxLines: 2,
+                border: const OutlineInputBorder(),
+              ),
+            ),
             if (_picked.isNotEmpty)
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
@@ -232,6 +254,7 @@ class _CardMeaningEditorState extends State<_CardMeaningEditor> {
                   key: const ValueKey('card_meaning_save'),
                   onPressed: () => Navigator.pop(context, (
                     _controller.text,
+                    _hint.text,
                     List<String>.of(_picked),
                     _addToDictionary,
                   )),

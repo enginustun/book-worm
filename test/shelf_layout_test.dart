@@ -134,10 +134,12 @@ void main() {
       book(4, on: 9), // altındaki yok
       book(5, on: 6),
       book(6, on: 5), // döngü
+      book(7, on: 7), // tek başına yatıyor
     ];
     final piles = pilesOf(books);
     expect(piles, {
       1: [2, 3],
+      7: <int>[],
     });
     expect(stackedIds(piles), {2, 3});
   });
@@ -165,11 +167,68 @@ void main() {
     expect(p, {
       2: [3],
     });
-    // Tek kalan yığın dik kitaba döner.
+    // Yığında tek kalan kitap yatık durur.
     (l, p) = liftBook(layout, {
       1: [2],
     }, 2);
+    expect(p, {1: <int>[]});
+    // Yatan tek kitap kaldırılınca yığın biter.
+    (l, p) = liftBook(layout, {1: []}, 1);
+    expect(l, [
+      [4],
+    ]);
     expect(p, isEmpty);
+  });
+
+  test('kitap tabana yatırılır, yığında sırası değişir', () {
+    var (l, p) = layBook(
+      [
+        [1, 2, 3],
+        [],
+      ],
+      const {},
+      1,
+      toShelf: 1,
+      toIndex: 0,
+    );
+    expect(l, [
+      [2, 3],
+      [1],
+    ]);
+    expect(p, {1: <int>[]});
+    (l, p) = stackBook(l, p, 2, baseId: 1);
+    (l, p) = stackBook(l, p, 3, baseId: 1, level: 1);
+    expect(p, {
+      1: [3, 2],
+    });
+    // Üstteki en alta: yığının tabanı değişir.
+    (l, p) = stackBook(l, p, 2, baseId: 1, level: 0);
+    expect(l, [
+      <int>[],
+      [2],
+    ]);
+    expect(p, {
+      2: [1, 3],
+    });
+    // Alttaki en üste.
+    (l, p) = stackBook(l, p, 2, baseId: 2, level: 2);
+    expect(l[1], [1]);
+    expect(p, {
+      1: [3, 2],
+    });
+    // Kendi yerine bırakmak bir şey değiştirmez.
+    (l, p) = stackBook(l, p, 3, baseId: 1, level: 1);
+    expect(p, {
+      1: [3, 2],
+    });
+  });
+
+  test('yığındaki sıra kitabın altına en yakın sınırdan bulunur', () {
+    expect(pileLevel([20, 30], -5), 0);
+    expect(pileLevel([20, 30], 12), 1);
+    expect(pileLevel([20, 30], 34), 1);
+    expect(pileLevel([20, 30], 36), 2);
+    expect(pileLevel([20, 30], 200), 2);
   });
 
   test('kitap yığına yatırılır ve yığından rafa dikilir', () {

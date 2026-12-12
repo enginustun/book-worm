@@ -1,4 +1,5 @@
 import '../db/database.dart';
+import '../dictionary/meanings.dart';
 
 /// Kartları CSV olarak (Excel / Numbers). Başta UTF-8 BOM var ki Türkçe
 /// harfler doğru açılsın.
@@ -19,6 +20,7 @@ String cardsToCsv(List<VocabCard> cards, Map<int, String> bookTitles) {
       'book',
       'status',
       'next_review',
+      'hint',
     ],
     for (final c in cards)
       [
@@ -31,6 +33,7 @@ String cardsToCsv(List<VocabCard> cards, Map<int, String> bookTitles) {
         bookTitles[c.bookId],
         c.status,
         c.dueAt?.toIso8601String().substring(0, 10),
+        c.hint,
       ],
   ];
   return '﻿${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n';
@@ -63,11 +66,14 @@ String cardsToAnki(List<VocabCard> cards) {
       '<b>${clean(c.lemma)}</b>',
       if (c.contextSentence != null) '<i>${sentence(c)}</i>',
     ].join('<br><br>');
+    final meanings = splitMeanings(c.meaning).map(clean).toList();
     final back = [
-      clean(c.meaning),
+      ?meanings.firstOrNull,
+      if (meanings.length > 1) meanings.skip(1).join('<br>'),
       if (c.exampleSource != null)
         '${clean(c.exampleSource!)}'
             '${c.exampleTarget == null ? '' : '<br><small>${clean(c.exampleTarget!)}</small>'}',
+      if (c.hint != null) '💡 ${clean(c.hint!)}',
     ].join('<br><br>');
     b.writeln('$front\t$back\tLingoWorm');
   }

@@ -3,6 +3,8 @@ import 'package:drift_flutter/drift_flutter.dart';
 
 import '../srs/sm2.dart';
 
+import '../dictionary/meanings.dart';
+
 part 'database.g.dart';
 
 /// Tarama durumu: henüz sayfa yok, taranıyor (sayfa var), tamamlandı.
@@ -147,6 +149,9 @@ class Cards extends Table {
   TextColumn get exampleSource => text().nullable()();
   TextColumn get exampleTarget => text().nullable()();
 
+  /// Kullanıcının kendi ipucu (çağrışım, benzetme).
+  TextColumn get hint => text().nullable()();
+
   /// new, learning, known (eski alan; durum tekrar bilgisinden çıkarılır).
   TextColumn get status => text().withDefault(const Constant('new'))();
 
@@ -214,7 +219,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'bookworm'));
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -257,6 +262,8 @@ class AppDatabase extends _$AppDatabase {
       if (from < 13) await m.addColumn(books, books.stackedOn);
       if (from < 14) await m.addColumn(books, books.shelfX);
       if (from < 15) await m.addColumn(books, books.shelfLean);
+      if (from >= 8 && from < 16) await m.addColumn(cards, cards.hint);
+      if (from >= 10 && from < 16) await _lowercaseUserMeanings();
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -328,7 +335,8 @@ class AppDatabase extends _$AppDatabase {
           BooksCompanion(
             shelf: Value(s),
             shelfOrder: Value(i),
-            stackedOn: const Value(null),
+            // Kendine bağlı: rafta tek başına yatıyor.
+            stackedOn: Value(piles[base]?.isEmpty ?? false ? base : null),
             shelfX: Value(positions[base]),
           ),
         );
@@ -434,6 +442,89 @@ class AppDatabase extends _$AppDatabase {
       await (update(userWords)..where((u) => u.id.equals(existing.id))).write(
         UserWordsCompanion(meaning: Value(meaning.trim())),
       );
+    }
+  }
+
+  /// Kelimenin eklenen anlamlarını verilen listeyle değiştirir; liste boşsa
+  /// kelime kullanıcı sözlüğünden kalkar.
+  Future<void> setUserMeanings(
+    String word,
+    List<String> meanings, {
+    String source = 'en',
+    String target = 'tr',
+  }) async {
+    if (meanings.isNotEmpty) {
+      return saveUserWord(
+        word,
+        meanings.join('; '),
+        source: source,
+        target: target,
+      );
+    }
+    await (delete(userWords)..where(
+          (u) =>
+              u.word.equals(word.trim().toLowerCase()) &
+              u.sourceLanguage.equals(source) &
+              u.targetLanguage.equals(target),
+        ))
+        .go();
+  }
+
+  /// Var olanları koruyarak yeni anlamlar ekler (aynısı varsa atlar).
+  Future<void> addUserMeanings(
+    String word,
+    List<String> meanings, {
+    String source = 'en',
+    String target = 'tr',
+  }) => transaction(() async {
+    final row =
+        await (select(userWords)..where(
+              (u) =>
+                  u.word.equals(word.trim().toLowerCase()) &
+                  u.sourceLanguage.equals(source) &
+                  u.targetLanguage.equals(target),
+            ))
+            .getSingleOrNull();
+    await setUserMeanings(
+      word,
+      mergeMeanings(splitMeanings(row?.meaning ?? ''), meanings),
+      source: source,
+      target: target,
+    );
+  });
+
+  /// Şema 16: çeviriden gelen anlamlar eskiden büyük harfle başlıyordu;
+  /// sözlüktekiler gibi küçük harfe çevrilir, kartlardaki aynı anlamlar da.
+  Future<void> _lowercaseUserMeanings() async {
+    final rows = await customSelect(
+      'SELECT id, word, source_language AS s, target_language AS t, meaning '
+      'FROM user_words',
+    ).get();
+    for (final r in rows) {
+      final target = r.read<String>('t');
+      final old = splitMeanings(r.read<String>('meaning'));
+      String lower(String m) => lowercaseFirst(m, language: target);
+      await customStatement('UPDATE user_words SET meaning = ? WHERE id = ?', [
+        old.map(lower).join('; '),
+        r.read<int>('id'),
+      ]);
+      final saved = await customSelect(
+        'SELECT id, meaning FROM cards WHERE lower(lemma) = ? '
+        'AND source_language = ? AND target_language = ?',
+        variables: [
+          Variable.withString(r.read<String>('word')),
+          Variable.withString(r.read<String>('s')),
+          Variable.withString(target),
+        ],
+      ).get();
+      for (final c in saved) {
+        await customStatement('UPDATE cards SET meaning = ? WHERE id = ?', [
+          splitMeanings(c.read<String>('meaning'))
+              .map((m) => old.contains(m) ? lower(m) : m)
+              .join('; '),
+          c.read<int>('id'),
+        ]);
+      }
     }
   }
 

@@ -368,7 +368,7 @@
     }
   },
   "savedMeaning": "Kaydettiğin anlam",
-  "pickMeaningHint": "Kaydetmek istediğin anlamlara ve bir örneğe dokunarak seç.",
+  "pickMeaningHint": "Kartta görmek istediğin anlamlara ve bir örneğe dokunarak seç. Kendi eklediklerin kartta en üstte durur.",
   "removeSaved": "Kaydı kaldır",
   "saveWord": "Kartlara ekle",
   "updateSaved": "Kaydı güncelle",
@@ -421,9 +421,8 @@
     }
   },
   "addOwnMeaning": "Anlamı kendin ekle",
-  "editOwnMeaning": "Eklediğin anlamı düzenle",
   "meaningLabel": "Anlam",
-  "meaningHelper": "Birden çok anlamı virgülle ayır. Boş bırakırsan eklediğin anlam silinir.",
+  "meaningHelper": "Birden çok anlamı virgülle ayır.",
   "addToDictionary": "Sözlüğe ekle",
   "translationNeedsDownload": "Çeviri için dil paketi indirilmeli (Ayarlar › Uygulamalar › Çeviri › İndirilen Diller).",
   "translationUnavailable": "Bu cihazda çeviri yapılamadı.",
@@ -485,7 +484,6 @@
   "comparePageImage": "Sayfanın görüntüsü",
   "close": "Kapat",
   "imageMissing": "Bu sayfanın görüntüsü yok.",
-  "searchingOnline": "İnternette aranıyor…",
   "onlineFailed": "İnternete bağlanılamadı.",
   "onlineNothing": "İnternette çeviri bulunamadı; anlamı kendin yazabilirsin.",
   "searchWeb": "Web'de bak",
@@ -756,5 +754,87 @@
   "@appTheme": {
     "description": "Ayarlar: raf teması uygulamanın genel temasını belirler"
   },
-  "appThemeHint": "Raf teması bütün uygulamanın renklerini belirler"
+  "appThemeHint": "Raf teması bütün uygulamanın renklerini belirler",
+  "badgesTitle": "Rozetler",
+  "badgesSummary": "Rozetler · {earned} / {total}",
+  "@badgesSummary": {
+    "placeholders": {
+      "earned": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "badgeEarnedOn": "Kazanıldı · {date}",
+  "@badgeEarnedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "newBadge": "Yeni rozet!",
+  "newBadges": "{count} yeni rozet!",
+  "@newBadges": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "seeBadges": "Rozetlere bak",
+  "badgeStreak7": "Bir hafta",
+  "badgeStreak7Desc": "7 gün üst üste oku ya da kart çalış",
+  "badgeStreak30": "Bir ay",
+  "badgeStreak30Desc": "30 gün üst üste oku ya da kart çalış",
+  "badgeLearned100": "Yüz kelime",
+  "badgeLearned100Desc": "100 kelimeyi öğren",
+  "badgeLearned500": "Beş yüz kelime",
+  "badgeLearned500Desc": "500 kelimeyi öğren",
+  "badgeGoal7": "Hedef avcısı",
+  "badgeGoal7Desc": "Günlük kart hedefini 7 gün tuttur",
+  "badgeRead10h": "Kitap kurdu",
+  "badgeRead10hDesc": "Toplam 10 saat oku",
+  "badgeBookFinished": "Son sayfa",
+  "badgeBookFinishedDesc": "Bir kitabı sonuna kadar oku",
+  "badgeBookMastered": "Kitabın kelimeleri",
+  "badgeBookMasteredDesc": "Bir kitabın bütün kartlarını öğren (en az 10 kart)",
+  "badgeCombo20": "Yirmilik kombo",
+  "badgeCombo20Desc": "Tek oturumda 20 kartı art arda bil",
+  "badgeShelfScan": "Raf kaşifi",
+  "badgeShelfScanDesc": "Raf fotoğrafından kitap ekle",
+  "quickRound": "Hızlı tur",
+  "quickRoundCount": "{count} kart",
+  "quickRoundOver": "Süre doldu!",
+  "quickRoundCards": "Kart",
+  "quickRoundCombo": "En uzun kombo",
+  "quickRoundAccuracy": "İsabet",
+  "quickRoundAgain": "Tekrar",
+  "@quickRoundCount": {
+    "description": "Hızlı turda cevaplanan kart sayısı",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addMeaning": "Anlam ekle",
+  "meaningRemoved": "“{meaning}” silindi",
+  "@meaningRemoved": {
+    "placeholders": {
+      "meaning": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Düzenle",
+  "yourHint": "İpucun",
+  "addHint": "Kendi ipucunu yaz",
+  "hintHelper": "Kelimeyi sana hatırlatacak bir not: benzetme, çağrışım, küçük bir hikâye.",
+  "showHint": "İpucunu göster",
+  "translating": "Çeviri aranıyor…",
+  "correctText": "Metni düzelt",
+  "textCorrected": "Metin düzeltildi"
 }

@@ -66,6 +66,9 @@ class AppSettings {
     this.studyCardTypes = defaultStudyCardTypes,
     this.voiceId,
     this.readingRate = 0.9,
+    this.bestCombo = 0,
+    this.shelfScanned = false,
+    this.badgesEarned,
   });
 
   /// 'system' (cihaz dili), 'tr' ya da 'en'.
@@ -117,6 +120,16 @@ class AppSettings {
   /// Sesli okuma hızı (iOS varsayılanına göre çarpan).
   final double readingRate;
 
+  /// Bir oturumdaki en uzun kombo (bütün zamanlar; rozet için).
+  final int bestCombo;
+
+  /// Raftan ekle ile en az bir kez kitap eklendi mi (rozet için).
+  final bool shelfScanned;
+
+  /// Kazanılıp kutlanan rozetler ve kazanıldıkları gün (yyyy-mm-dd);
+  /// null: rozetlere henüz hiç bakılmadı.
+  final Map<String, String>? badgesEarned;
+
   factory AppSettings.fromMap(Map<String, String> m) => AppSettings(
     uiLanguage: m['ui_language'] ?? 'system',
     defaultBookLanguage: m['default_book_language'] ?? 'en',
@@ -155,6 +168,14 @@ class AppSettings {
     studyCardTypes: _cardTypes(m['study_card_types']),
     voiceId: (m['voice_id'] ?? '').isEmpty ? null : m['voice_id'],
     readingRate: double.tryParse(m['reading_rate'] ?? '') ?? 0.9,
+    bestCombo: int.tryParse(m['best_combo'] ?? '') ?? 0,
+    shelfScanned: m['shelf_scanned'] == 'true',
+    badgesEarned: m['badges_earned'] == null
+        ? null
+        : {
+            for (final e in m['badges_earned']!.split(','))
+              if (e.contains('@')) e.split('@')[0]: e.split('@')[1],
+          },
   );
 
   static Set<StudyCardType> _cardTypes(String? raw) {
@@ -192,6 +213,9 @@ class AppSettings {
     Set<StudyCardType>? studyCardTypes,
     String? Function()? voiceId,
     double? readingRate,
+    int? bestCombo,
+    bool? shelfScanned,
+    Map<String, String>? badgesEarned,
   }) => AppSettings(
     uiLanguage: uiLanguage ?? this.uiLanguage,
     defaultBookLanguage: defaultBookLanguage ?? this.defaultBookLanguage,
@@ -215,6 +239,9 @@ class AppSettings {
     studyCardTypes: studyCardTypes ?? this.studyCardTypes,
     voiceId: voiceId == null ? this.voiceId : voiceId(),
     readingRate: readingRate ?? this.readingRate,
+    bestCombo: bestCombo ?? this.bestCombo,
+    shelfScanned: shelfScanned ?? this.shelfScanned,
+    badgesEarned: badgesEarned ?? this.badgesEarned,
   );
 }
 
@@ -328,6 +355,29 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setShelfTheme(ShelfTheme v) async {
     state = state.copyWith(shelfTheme: v);
     await _save('shelf_theme', v.name);
+  }
+
+  /// Oturumdaki kombo bütün zamanların en uzunuysa saklar.
+  Future<void> recordCombo(int combo) async {
+    if (combo <= state.bestCombo) return;
+    state = state.copyWith(bestCombo: combo);
+    await _save('best_combo', '$combo');
+  }
+
+  Future<void> setShelfScanned() async {
+    if (state.shelfScanned) return;
+    state = state.copyWith(shelfScanned: true);
+    await _save('shelf_scanned', 'true');
+  }
+
+  /// Yeni kazanılan rozetleri bugünün tarihiyle ekler.
+  Future<void> addEarnedBadges(Map<String, String> earned) async {
+    final all = {...?state.badgesEarned, ...earned};
+    state = state.copyWith(badgesEarned: all);
+    await _save(
+      'badges_earned',
+      [for (final e in all.entries) '${e.key}@${e.value}'].join(','),
+    );
   }
 
   Future<void> setShelfCount(int v) async {

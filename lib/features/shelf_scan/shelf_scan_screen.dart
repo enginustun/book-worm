@@ -189,6 +189,7 @@ class _ShelfScanScreenState extends ConsumerState<ShelfScanScreen> {
         ),
       );
     }
+    await ref.read(settingsProvider.notifier).setShelfScanned();
     if (target >= settings.shelfCount) {
       await ref.read(settingsProvider.notifier).setShelfCount(target + 1);
     }

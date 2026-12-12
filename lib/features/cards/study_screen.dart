@@ -15,6 +15,8 @@ import '../../core/theme/app_mood.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/srs/card_type.dart';
+import '../../core/dictionary/meanings.dart';
+import 'card_answer.dart';
 import 'card_list.dart';
 import 'card_meaning_editor.dart';
 import 'study_session.dart';
@@ -151,6 +153,7 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
       learnedWord: learned ? card.lemma : null,
     );
     if (milestone) HapticFeedback.heavyImpact();
+    ref.read(settingsProvider.notifier).recordCombo(_session.combo);
     setState(() {
       queue.removeAt(0);
       if (grade == ReviewGrade.again) {
@@ -264,15 +267,13 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
             ),
             textAlign: TextAlign.center,
           );
-    final meaning = Text(
-      card.meaning,
-      textAlign: TextAlign.center,
-      style: theme.textTheme.headlineSmall,
-    );
-    final details = [
+    final meanings = splitMeanings(card.meaning);
+    // Cevap bütün türlerde aynı sırada (bkz. CardAnswer).
+    List<Widget> answer({bool showMeaning = true}) => [
+      CardAnswer(card: card, centered: true, showMeaning: showMeaning),
       // Anlamı eksik ya da yalnızca İngilizce açıklamaysa buradan çeviri
       // eklenir.
-      const SizedBox(height: 12),
+      const SizedBox(height: 20),
       Center(
         child: FilledButton.tonalIcon(
           key: const ValueKey('study_translate'),
@@ -281,22 +282,6 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
           onPressed: () => _editMeaning(card),
         ),
       ),
-      if (card.exampleSource != null) ...[
-        const SizedBox(height: 20),
-        Text(
-          card.exampleSource!,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.bodyLarge,
-        ),
-        if (card.exampleTarget != null)
-          Text(
-            card.exampleTarget!,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.outline,
-            ),
-          ),
-      ],
     ];
     const divider = [SizedBox(height: 24), Divider(), SizedBox(height: 16)];
 
@@ -325,16 +310,30 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
       ...switch (type) {
         StudyCardType.classic => [
           lemma,
-          if (sentence != null) ...[const SizedBox(height: 16), sentence],
-          if (_revealed) ...[...divider, meaning, ...details],
+          if (_revealed) ...[
+            ...divider,
+            ...answer(),
+          ] else if (sentence != null) ...[
+            const SizedBox(height: 16),
+            sentence,
+          ],
         ],
         StudyCardType.reverse => [
-          meaning,
+          if (meanings.isNotEmpty)
+            Text(
+              meanings.first,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall,
+            ),
+          if (meanings.length > 1) ...[
+            const SizedBox(height: 12),
+            OtherMeanings(meanings: meanings.skip(1), centered: true),
+          ],
           if (_revealed) ...[
             ...divider,
             lemma,
-            if (sentence != null) ...[const SizedBox(height: 16), sentence],
-            ...details,
+            const SizedBox(height: 16),
+            ...answer(showMeaning: false),
           ],
         ],
         StudyCardType.cloze => [
@@ -344,12 +343,9 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
               textAlign: TextAlign.center,
             )
           else ...[
-            sentence!,
-            ...divider,
             lemma,
-            const SizedBox(height: 8),
-            meaning,
-            ...details,
+            ...divider,
+            ...answer(),
           ],
         ],
         StudyCardType.listening => [
@@ -366,13 +362,13 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
             )
           else ...[
             lemma,
-            if (sentence != null) ...[const SizedBox(height: 16), sentence],
             ...divider,
-            meaning,
-            ...details,
+            ...answer(),
           ],
         ],
       },
+      if (!_revealed && (card.hint?.isNotEmpty ?? false))
+        HintReveal(key: ValueKey('hint_${card.id}_$_shown'), hint: card.hint!),
     ];
   }
 

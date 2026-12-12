@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/reminder/reminder.dart';
 import '../core/settings/app_settings.dart';
 import '../core/theme/app_mood.dart';
+import '../features/badges/badge_watcher.dart';
 import '../l10n/app_localizations.dart';
 import 'router.dart';
 
@@ -22,7 +23,8 @@ class BookWormApp extends ConsumerWidget {
       theme: moodTheme(mood),
       themeAnimationDuration: const Duration(milliseconds: 350),
       routerConfig: ref.watch(routerProvider),
-      builder: (context, child) => ReminderSync(child: child!),
+      builder: (context, child) =>
+          ReminderSync(child: BadgeWatcher(child: child!)),
       // 'system' iken cihaz dili izlenir (tr/en, diğerlerinde tr).
       locale: uiLanguage == 'system' ? null : Locale(uiLanguage),
       localizationsDelegates: AppLocalizations.localizationsDelegates,

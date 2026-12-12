@@ -1,3 +1,4 @@
+import 'package:bookworm/core/dictionary/meanings.dart';
 import 'package:bookworm/core/dictionary/online_translate.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,17 +12,19 @@ void main() {
         {'segment': 'Primal scramble', 'translation': 'İlkel yumurta'},
       ],
     });
-    expect(r, ['Karıştırma', 'İtişip kakışmak']);
+    expect(r, ['karıştırma', 'itişip kakışmak']);
   });
 
-  test('baş harf Türkçe kurallarıyla büyür', () {
+  test('baş harf Türkçe kurallarıyla küçülür', () {
     expect(
       parseTranslations('cold', {
-        'responseData': {'translatedText': 'ısık'},
+        'responseData': {'translatedText': 'Isık'},
       }),
-      ['Isık'],
+      ['ısık'],
     );
-    expect(capitalizeFirst('iyi'), 'İyi');
-    expect(capitalizeFirst('cesur'), 'Cesur');
+    expect(lowercaseFirst('İyi'), 'iyi');
+    expect(lowercaseFirst('Cesur'), 'cesur');
+    expect(lowercaseFirst('Ice', language: 'en'), 'ice');
+    expect(lowercaseFirst('NATO'), 'NATO');
   });
 }

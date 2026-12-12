@@ -18,16 +18,36 @@ String cefrName(AppLocalizations l10n, int level) => switch (level) {
   _ => l10n.levelC2,
 };
 
-/// Seviyenin rengi: kolaydan zora yeşilden bordoya (mor, bakılan kelimenin
-/// işaretine ayrıldı).
-Color cefrColor(int level) => switch (level) {
-  1 => const Color(0xFF26A69A),
-  2 => const Color(0xFF7CB342),
-  3 => const Color(0xFFFFB300),
-  4 => const Color(0xFFFB8C00),
-  5 => const Color(0xFFE53935),
-  _ => const Color(0xFF880E4F),
-};
+/// Seviyenin zemin rengi. Açık ve koyu sayfa için ayrı altı renk: gri,
+/// turkuaz, sarı, turuncu, kırmızı, pembe. Tonlar, okuma zeminlerinin
+/// hepsinde birbirinden ve zeminden ayırt edilecek, üstündeki yazı da
+/// okunacak (en az 4,5) şekilde seçildi; test/cefr_colors_test.dart ölçer.
+/// Mor, bakılan kelimenin işaretine ayrıldı.
+Color cefrColor(int level, {required bool dark}) {
+  final colors = dark ? _darkColors : _lightColors;
+  return colors[level.clamp(1, 6) - 1].withAlpha(cefrAlpha);
+}
+
+/// Seviye renginin opaklığı (0-255).
+const cefrAlpha = 179;
+
+const _lightColors = [
+  Color(0xFFB0B4B8),
+  Color(0xFF5FF2F8),
+  Color(0xFFF9E845),
+  Color(0xFFFAA231),
+  Color(0xFFF8614D),
+  Color(0xFFE271CC),
+];
+
+const _darkColors = [
+  Color(0xFF46505F),
+  Color(0xFF0F8286),
+  Color(0xFF6E6A00),
+  Color(0xFFBF640F),
+  Color(0xFFA01414),
+  Color(0xFFE8218F),
+];
 
 /// Kitabın seviyesi ve kelimelerin seviyelere dağılımı.
 class BookLevel {
@@ -100,27 +120,40 @@ BookLevel? _result(List<int> counts) {
   return BookLevel(level, [for (final c in counts) c / total], total);
 }
 
-/// Seviye rozeti: "B1" renkli küçük etiket.
+/// Seviye rozeti: "B1", metindeki işaretle aynı zemin renginde. Okuma
+/// ekranında [page] ve [text] verilir: sayfadaki görünümün aynısı olur.
 class CefrBadge extends StatelessWidget {
-  const CefrBadge({super.key, required this.level, this.size = 12});
+  const CefrBadge({
+    super.key,
+    required this.level,
+    this.size = 12,
+    this.page,
+    this.text,
+  });
 
   final int level;
   final double size;
+  final Color? page;
+  final Color? text;
 
   @override
   Widget build(BuildContext context) {
-    final color = cefrColor(level);
+    final scheme = Theme.of(context).colorScheme;
+    final background = page ?? scheme.surface;
+    final foreground = text ?? scheme.onSurface;
+    final dark =
+        ThemeData.estimateBrightnessForColor(background) == Brightness.dark;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: size * 0.5, vertical: 1),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.16),
+        color: Color.alphaBlend(cefrColor(level, dark: dark), background),
         borderRadius: BorderRadius.circular(size),
-        border: Border.all(color: color.withValues(alpha: 0.6)),
+        border: Border.all(color: foreground.withValues(alpha: 0.35)),
       ),
       child: Text(
         cefrCode(level),
         style: TextStyle(
-          color: color,
+          color: foreground,
           fontSize: size,
           fontWeight: FontWeight.w800,
         ),

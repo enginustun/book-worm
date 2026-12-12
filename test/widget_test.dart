@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bookworm/app/app.dart';
 import 'package:bookworm/core/db/database.dart';
 import 'package:bookworm/core/srs/card_type.dart';
@@ -8,6 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:bookworm/core/files/app_files.dart';
 import 'package:bookworm/core/providers.dart';
 import 'package:bookworm/core/settings/app_settings.dart';
+import 'package:bookworm/features/bookshelf/shelf_drag.dart';
+import 'package:bookworm/widgets/book_spine.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -129,7 +133,7 @@ void main() {
     );
   });
 
-  testWidgets('raf görünümü: kitap başka kitabın üstüne yatırılır', (
+  testWidgets('raf görünümü: tabana yatırma, yığın, sıra değiştirme, dikme', (
     tester,
   ) async {
     await tester.runAsync(() async {
@@ -146,36 +150,239 @@ void main() {
       ),
     );
     await settle(tester);
-    final from = tester.getCenter(find.byKey(const ValueKey('shelf_book_2')));
     final shelf = tester.getRect(find.byKey(const ValueKey('shelf_0')));
-    final target = tester.getRect(find.byKey(const ValueKey('shelf_book_1')));
-    // Rafın üst yarısında, kitabın üstünde bırakılır.
-    final to = Offset(target.center.dx, shelf.top + shelf.height * 0.2);
-    final g = await tester.startGesture(from);
-    await tester.pump(const Duration(milliseconds: 600));
-    await g.moveTo(to);
-    await tester.pump();
-    await g.moveTo(to + const Offset(1, 0));
-    await tester.pump();
-    await g.up();
-    await settle(tester);
-    final stacked = await tester.runAsync(() => db.getBook(2));
-    expect(stacked?.stackedOn, 1);
-    // Rafın alt yarısına bırakılınca yeniden dikilir.
-    final lying = tester.getCenter(find.byKey(const ValueKey('shelf_book_2')));
-    final g2 = await tester.startGesture(lying);
-    await tester.pump(const Duration(milliseconds: 600));
-    final low = Offset(shelf.right - 40, shelf.bottom - 30);
-    await g2.moveTo(low);
-    await tester.pump();
-    await g2.moveTo(low + const Offset(1, 0));
-    await tester.pump();
-    await g2.up();
-    await settle(tester);
-    final standing = await tester.runAsync(() => db.getBook(2));
-    expect(standing?.stackedOn, isNull);
-    expect(standing?.shelf, 0);
+    Offset centerOf(int id) =>
+        tester.getCenter(find.byKey(ValueKey('shelf_book_$id')));
+    // Elde sürüklenirken kitap yatık mı görünüyor.
+    late bool flat;
+    Future<void> drag(int id, Offset to) async {
+      final g = await tester.startGesture(centerOf(id));
+      await tester.pump(const Duration(milliseconds: 600));
+      await g.moveTo(to);
+      await tester.pump();
+      await g.moveTo(to + const Offset(1, 0));
+      await tester.pump();
+      final held = tester.widget<DraggedBook>(
+        find.byKey(const ValueKey('drag_book')),
+      );
+      flat = held.lying.value;
+      await g.up();
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    Future<int?> on(int id) async =>
+        (await tester.runAsync(() => db.getBook(id)))!.stackedOn;
+
+    // Dik kitabın üstünde, rafın üst yarısında: yatmaz, dik kalır.
+    await drag(2, Offset(centerOf(1).dx, shelf.top + shelf.height * 0.2));
+    expect(flat, isFalse);
+    expect(await on(2), isNull);
+    // Ortası tabanın altına inince (alttaki rafın üst kısmında) yatar.
+    final middle = shelf.center.dx;
+    await drag(2, Offset(middle, shelf.bottom + 12));
+    expect(flat, isTrue);
+    expect(await on(2), 2);
+    expect((await tester.runAsync(() => db.getBook(2)))!.shelf, 0);
+    // Yatık kitabın üstüne, yüksekten: yığının üstüne yatar.
+    await drag(1, Offset(centerOf(2).dx, shelf.center.dy));
+    expect(flat, isTrue);
+    expect(await on(1), 2);
+    // Yığının içinde en alta: sıraları değişir.
+    await drag(1, Offset(centerOf(2).dx, shelf.bottom - 12));
+    expect(await on(1), isNull);
+    expect(await on(2), 1);
+    expect(centerOf(2).dy, lessThan(centerOf(1).dy));
+    // Yığının dışında, rafın ortasında: yeniden dikilir; kalan yatık durur.
+    await drag(2, Offset(shelf.left + 22, shelf.center.dy));
+    expect(flat, isFalse);
+    expect(await on(2), isNull);
+    expect(await on(1), 1);
   });
+
+  testWidgets('raf: kitap tutulan yerden taşınır, dörtte biri inince yatar', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      for (final t in ['Bir', 'İki', 'Üç']) {
+        await db.addBook(BooksCompanion.insert(title: t));
+      }
+      // 3 tek başına yatık, ikinci rafta.
+      await db.saveShelfLayout(
+        [
+          [1, 2],
+          [3],
+        ],
+        {3: []},
+        {1: 0, 2: 330, 3: 20},
+      );
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(
+      app(
+        settings: const AppSettings(
+          uiLanguage: 'tr',
+          libraryView: LibraryView.shelf,
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 2));
+    final shelf = tester.getRect(find.byKey(const ValueKey('shelf_0')));
+    final floor = shelf.bottom - 16;
+    RenderBox spine(Finder of) => tester.renderObject<RenderBox>(
+      find.descendant(of: of, matching: find.byType(BookSpine)),
+    );
+    final held = find.byKey(const ValueKey('drag_book'));
+    // Ucundan (üstten %10) tutulan kitap: dik, eğik ve yatık.
+    for (final id in [1, 2, 3]) {
+      if (id > 1) {
+        // 2: sağında boşluk, belirgin eğik. 3: üst rafta yatık.
+        await tester.runAsync(
+          () => db.saveShelfLayout(
+            id == 2
+                ? [
+                    [1, 2],
+                    [3],
+                  ]
+                : [
+                    [3],
+                    [1, 2],
+                  ],
+            {3: []},
+            {1: 0, 2: 200, 3: 20},
+          ),
+        );
+        await settle(tester);
+        await tester.pump(const Duration(seconds: 2));
+      }
+      final book = spine(find.byKey(ValueKey('shelf_book_$id')));
+      final size = book.size;
+      final grab = Offset(size.width * 0.7, size.height * 0.1);
+      final finger = book.localToGlobal(grab);
+      final middle = book.localToGlobal(size.center(Offset.zero));
+      final g = await tester.startGesture(finger);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump();
+      // İlk anda kitap raftaki yerinde: sıçrama yok.
+      var box = spine(held);
+      expect(
+        (box.localToGlobal(size.center(Offset.zero)) - middle).distance,
+        lessThan(1),
+        reason: 'kitap $id tutulunca yerinden oynadı',
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      if (id == 1) {
+        // Dik kitabın alt ucu tabanın altına iner: dörtte birine kadar dik.
+        Future<bool> sunk(double share) async {
+          final foot = finger.dy + size.height * 0.9;
+          final to = finger + Offset(150, floor - foot + size.height * share);
+          await g.moveTo(to);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+          box = spine(held);
+          // Parmak hep kitabın aynı noktasında.
+          expect((box.localToGlobal(grab) - to).distance, lessThan(1));
+          return tester.widget<DraggedBook>(held).lying.value;
+        }
+
+        expect(await sunk(0.15), isFalse);
+        expect(await sunk(0.32), isTrue);
+        expect(await sunk(0), isFalse);
+      }
+      await g.moveTo(finger);
+      await g.up();
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 2));
+    }
+  });
+
+  testWidgets(
+    'raf: başka rafa taşınan kitap bırakıldığı yerden düşüp devrilir',
+    (tester) async {
+      await tester.runAsync(() async {
+        for (final t in ['Bir', 'İki', 'Üç', 'Dört']) {
+          await db.addBook(BooksCompanion.insert(title: t));
+        }
+        await db.saveShelfLayout(
+          [
+            [1, 2, 3],
+            [4],
+          ],
+          const {},
+          {4: 0, 1: 0, 2: 28, 3: 56},
+        );
+      });
+      phoneSize(tester);
+      await tester.pumpWidget(
+        app(
+          settings: const AppSettings(
+            uiLanguage: 'tr',
+            libraryView: LibraryView.shelf,
+          ),
+        ),
+      );
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 2));
+      final target = tester.getRect(find.byKey(const ValueKey('shelf_1')));
+      final moved = find.descendant(
+        of: find.byKey(const ValueKey('shelf_1')),
+        matching: find.byKey(const ValueKey('shelf_book_2')),
+      );
+      // Kitabın üst köşesinin yeri: hem düşme hem devrilme onu oynatır.
+      Offset top() => tester
+          .renderObject<RenderBox>(
+            find.descendant(of: moved, matching: find.byType(BookSpine)),
+          )
+          .localToGlobal(Offset.zero);
+      final g = await tester.startGesture(
+        tester.getCenter(find.byKey(const ValueKey('shelf_book_2'))),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      final to = Offset(target.left + 200, target.center.dy - 20);
+      await g.moveTo(to);
+      await tester.pump();
+      await g.moveTo(to + const Offset(1, 0));
+      await tester.pump();
+      // Telefonda veritabanı yazılana kadar birkaç kare çizilir: yazma bekletilir.
+      final gate = Completer<void>();
+      late Future<void> blocked;
+      await tester.runAsync(() async {
+        final started = Completer<void>();
+        blocked = db.transaction(() async {
+          started.complete();
+          await gate.future;
+        });
+        await started.future;
+      });
+      await g.up();
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(moved, findsNothing);
+      await tester.runAsync(() async {
+        gate.complete();
+        await blocked;
+      });
+      final path = <Offset>[];
+      for (var i = 0; i < 120; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 2)),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+        if (moved.evaluate().isNotEmpty) path.add(top());
+      }
+      // Yerine birden değil, kare kare iner ve devrilir.
+      expect({for (final p in path) p.dx.round()}.length, greaterThan(10));
+      expect(
+        path
+            .skip(1)
+            .map((p) => (p - path.last).distance)
+            .reduce((a, b) => a > b ? a : b),
+        greaterThan(30),
+      );
+    },
+  );
 
   testWidgets('raftaki kitaba dokununca 3B önizleme açılır', (tester) async {
     await tester.runAsync(() async {
@@ -195,6 +402,8 @@ void main() {
         settings: const AppSettings(
           uiLanguage: 'tr',
           libraryView: LibraryView.shelf,
+          // Tek sayfalık kitap okununca "Son sayfa" rozeti kutlanmasın.
+          badgesEarned: {'bookFinished': '2026-01-01'},
         ),
       ),
     );
@@ -577,7 +786,7 @@ void main() {
   ) async {
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('bookworm/speech'),
-      (call) async => call.method == 'translate' ? 'koşmak' : null,
+      (call) async => call.method == 'translate' ? 'Koşmak' : null,
     );
     addTearDown(
       () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
@@ -607,16 +816,17 @@ void main() {
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('card_translate_device')));
     await settle(tester);
-    await tester.tap(find.widgetWithText(ActionChip, 'Koşmak'));
+    await tester.tap(find.widgetWithText(ActionChip, 'koşmak'));
     await tester.pump();
     expect(find.text('Seçtiğin çevirileri sözlüğe de ekle'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('card_meaning_save')));
     await settle(tester);
-    expect(find.text('Koşmak; to move quickly on foot'), findsOneWidget);
+    expect(find.text('koşmak'), findsOneWidget);
+    expect(find.text('to move quickly on foot'), findsOneWidget);
     final cards = await tester.runAsync(() => db.watchCards().first);
-    expect(cards!.single.meaning, 'Koşmak; to move quickly on foot');
+    expect(cards!.single.meaning, 'koşmak; to move quickly on foot');
     final words = await tester.runAsync(() => db.watchUserWords().first);
-    expect(words!.single.meaning, 'Koşmak');
+    expect(words!.single.meaning, 'koşmak');
   });
 
   testWidgets('seri düğmesi haftalık özeti açar', (tester) async {

@@ -28,6 +28,21 @@ class HighlightRequest {
 /// - Kaydedilen kelimelerin (aynı kökten bütün biçimleri) altı çizilir.
 /// - Kelimeye dokununca [onTapWord], boşluğa dokununca [onTapBlank].
 /// - Metin seçilince menüde renkler, Sözlük ve Kopyala çıkar.
+/// Metnin içinde düzeltilen aralık ve yazı alanının denetleyicisi.
+class InlineEdit {
+  const InlineEdit({
+    required this.start,
+    required this.end,
+    required this.controller,
+    required this.onSubmitted,
+  });
+
+  final int start;
+  final int end;
+  final TextEditingController controller;
+  final VoidCallback onSubmitted;
+}
+
 class PageTextView extends StatefulWidget {
   const PageTextView({
     super.key,
@@ -53,6 +68,8 @@ class PageTextView extends StatefulWidget {
     this.markedRange,
     this.wordLevel,
     this.minLevel = 0,
+    this.onCorrect,
+    this.editing,
   });
 
   final List<String> paragraphs;
@@ -106,6 +123,13 @@ class PageTextView extends StatefulWidget {
   final int? Function(String word)? wordLevel;
   final int minLevel;
 
+  /// Seçilen yeri (sayfa metnindeki aralık) düzeltmeye başlar.
+  final void Function(int start, int end)? onCorrect;
+
+  /// Şu an düzeltilen yer: o aralığın yerinde, satırın içinde yazı alanı
+  /// durur.
+  final InlineEdit? editing;
+
   @override
   State<PageTextView> createState() => _PageTextViewState();
 }
@@ -132,6 +156,11 @@ class _PageTextViewState extends State<PageTextView> {
     final spoken = widget.spokenRange;
     if (spoken != null && spoken != old.spokenRange) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _revealSpoken());
+    }
+    if (widget.editing != null && old.editing == null) {
+      // Düzeltirken seçim alanı yoktur.
+      _selected = '';
+      widget.onSelectionActive?.call(false);
     }
     if (old.clearSelection != widget.clearSelection) {
       old.clearSelection?.removeListener(_clearSelection);
@@ -199,13 +228,37 @@ class _PageTextViewState extends State<PageTextView> {
     );
   }
 
+  /// Seçimin (baştaki boşluksuz) sayfa metnindeki yeri. Aynı kelime sayfada
+  /// birden çok geçebilir: önce seçim alanının bildirdiği konuma bakılır.
+  (int, int)? _selectedRange() {
+    final content = _selected.trim();
+    if (content.isEmpty) return null;
+    final range = _delegate.getSelection();
+    var at = -1;
+    if (range != null) {
+      final from = range.startOffset < range.endOffset
+          ? range.startOffset
+          : range.endOffset;
+      at = _text.indexOf(content, from.clamp(0, _text.length));
+      final lead = _selected.length - _selected.trimLeft().length;
+      if (at != from + lead) at = -1;
+    }
+    if (at < 0) at = _text.indexOf(content);
+    return at < 0 ? null : (at, at + content.length);
+  }
+
+  void _correct(SelectableRegionState region) {
+    final range = _selectedRange();
+    region.hideToolbar();
+    region.clearSelection();
+    if (range != null) widget.onCorrect?.call(range.$1, range.$2);
+  }
+
   void _readFromSelection(SelectableRegionState region) {
-    final selected = _selected;
+    var start = _selectedRange()?.$1 ?? 0;
     region.hideToolbar();
     region.clearSelection();
     final text = _text;
-    final at = text.indexOf(selected.trim());
-    var start = at < 0 ? 0 : at;
     // Kelimenin ortasından başlamasın.
     while (start > 0 && wordPattern.hasMatch(text[start - 1])) {
       start--;
@@ -215,10 +268,10 @@ class _PageTextViewState extends State<PageTextView> {
 
   void _request(SelectableRegionState region) {
     final content = _selected.trim();
+    final start = _selectedRange()?.$1 ?? -1;
     region.hideToolbar();
     region.clearSelection();
     if (content.isEmpty) return;
-    final start = _text.indexOf(content);
     widget.onHighlight(
       HighlightRequest(
         content: content,
@@ -272,7 +325,6 @@ class _PageTextViewState extends State<PageTextView> {
   }
 
   Future<void> _lookUp(SelectableRegionState region) async {
-    final text = _text;
     final selected = _selected.trim();
     final lookUp = widget.onLookUpSelection;
     // Menü ve tutamaçlar en üst katmanda çizilir; pencerenin üstünde
@@ -285,13 +337,11 @@ class _PageTextViewState extends State<PageTextView> {
     final phrase = selected
         .substring(words.first.start, words.last.end)
         .replaceAll(RegExp(r'\s+'), ' ');
-    final at = text.indexOf(selected);
+    final at = _selectedRange()?.$1 ?? -1;
     final offset = at < 0 ? 0 : at + words.first.start;
     if (lookUp == null) return widget.onTapWord(phrase, offset, Offset.zero);
     final saved = _selected;
-    final start = at < 0
-        ? -1
-        : at + (_selected.length - _selected.trimLeft().length);
+    final start = at;
     await lookUp(phrase, offset);
     // Pencere kapanınca seçim, tutamaçlar ve menü geri gelir.
     if (!mounted || _selected.isEmpty || start < 0) return;
@@ -403,6 +453,12 @@ class _PageTextViewState extends State<PageTextView> {
         ..add(marked.$1)
         ..add(marked.$2);
     }
+    final editing = widget.editing;
+    if (editing != null) {
+      points
+        ..add(editing.start)
+        ..add(editing.end);
+    }
     final headingEnd = widget.headingLength.clamp(0, text.length);
     points.add(headingEnd);
     for (final (a, b, _) in saved) {
@@ -420,6 +476,26 @@ class _PageTextViewState extends State<PageTextView> {
     for (var k = 0; k + 1 < sorted.length; k++) {
       final a = sorted[k], b = sorted[k + 1];
       if (a >= b) continue;
+      if (editing != null && a >= editing.start && b <= editing.end) {
+        if (a == editing.start) {
+          spans.add(
+            WidgetSpan(
+              alignment: PlaceholderAlignment.baseline,
+              baseline: TextBaseline.alphabetic,
+              child: _InlineField(
+                edit: editing,
+                style: a < headingEnd
+                    ? widget.style.copyWith(
+                        fontSize: (widget.style.fontSize ?? 18) * 1.35,
+                        fontWeight: FontWeight.w700,
+                      )
+                    : widget.style,
+              ),
+            ),
+          );
+        }
+        continue;
+      }
       HighlightRange? hl;
       for (final r in ranges) {
         if (r.start <= a && b <= r.end) {
@@ -436,10 +512,11 @@ class _PageTextViewState extends State<PageTextView> {
       final isFound = found.any((f) => f.$1 <= a && b <= f.$2);
       final isSpoken = spoken != null && spoken.$1 <= a && b <= spoken.$2;
       final isMarked = marked != null && marked.$1 <= a && b <= marked.$2;
-      final level = leveled
-          .where((l) => l.$1 <= a && b <= l.$2)
-          .firstOrNull
-          ?.$3;
+      // Aranan kelime işaretliyken seviye renkleri susar: turuncusu B2 ile
+      // karışmasın.
+      final level = found.isNotEmpty
+          ? null
+          : leveled.where((l) => l.$1 <= a && b <= l.$2).firstOrNull?.$3;
       final style = TextStyle(
         fontSize: heading ? (widget.style.fontSize ?? 18) * 1.35 : null,
         fontWeight: heading ? FontWeight.w700 : null,
@@ -452,7 +529,7 @@ class _PageTextViewState extends State<PageTextView> {
             : hl != null
             ? highlightBackground(widget.colorOf(hl.id), dark: widget.dark)
             : level != null
-            ? cefrColor(level).withAlpha(widget.dark ? 55 : 40)
+            ? cefrColor(level, dark: widget.dark)
             : null,
         // Bakılan kelime koyu zemin üstünde beyaz: seviye renkleriyle
         // karışmaz, nerede kalındığı hemen görünür.
@@ -473,6 +550,13 @@ class _PageTextViewState extends State<PageTextView> {
           spans.add(TextSpan(text: pieces[p], style: style));
         }
       }
+    }
+
+    if (editing != null) {
+      return Text.rich(
+        key: _textKey,
+        TextSpan(style: widget.style, children: spans),
+      );
     }
 
     return SelectionArea(
@@ -520,6 +604,14 @@ class _PageTextViewState extends State<PageTextView> {
                       onPressed: () => _lookUp(region),
                       child: Text(l10n.lookUp),
                     ),
+                    if (widget.onCorrect != null)
+                      IconButton(
+                        key: const ValueKey('correct_selection'),
+                        tooltip: l10n.correctText,
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.edit_outlined),
+                        onPressed: () => _correct(region),
+                      ),
                     if (widget.onReadFrom != null)
                       IconButton(
                         key: const ValueKey('read_from_here'),
@@ -575,6 +667,44 @@ class _PageTextViewState extends State<PageTextView> {
             key: _textKey,
             TextSpan(style: widget.style, children: spans),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Düzeltilen yerin yazı alanı: metinle aynı yazı biçiminde, yazdıkça
+/// genişler; uzun seçimde satırlara bölünür.
+class _InlineField extends StatelessWidget {
+  const _InlineField({required this.edit, required this.style});
+
+  final InlineEdit edit;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.primary.withAlpha(36),
+        border: Border(bottom: BorderSide(color: scheme.primary, width: 2)),
+      ),
+      child: IntrinsicWidth(
+        child: TextField(
+          key: const ValueKey('inline_edit_field'),
+          controller: edit.controller,
+          autofocus: true,
+          autocorrect: false,
+          enableSuggestions: false,
+          maxLines: null,
+          textInputAction: TextInputAction.done,
+          textCapitalization: TextCapitalization.none,
+          style: style,
+          cursorColor: scheme.primary,
+          // Yazılan yer klavyenin ve alttaki düğmelerin üstünde kalsın.
+          scrollPadding: const EdgeInsets.fromLTRB(20, 80, 20, 120),
+          decoration: const InputDecoration.collapsed(hintText: null),
+          onSubmitted: (_) => edit.onSubmitted(),
         ),
       ),
     );

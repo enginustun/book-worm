@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers.dart';
+import '../../core/badges/badges.dart';
 import '../../core/settings/app_settings.dart';
 import '../../core/stats/streak.dart';
 import '../../core/theme/app_mood.dart';
 import '../../l10n/app_localizations.dart';
+import '../badges/badge_ui.dart';
 import '../../widgets/goal_ring.dart';
 
 /// Seri düğmesi: alev ve aralıksız gün sayısı; alevin çevresinde günlük
@@ -211,6 +214,8 @@ class _WeeklySummary extends ConsumerWidget {
               ],
             ),
           ],
+          const SizedBox(height: 16),
+          const _BadgesRow(),
           const SizedBox(height: 20),
           Text(l10n.thisWeek, style: theme.textTheme.titleMedium),
           const SizedBox(height: 8),
@@ -238,6 +243,66 @@ class _WeeklySummary extends ConsumerWidget {
             goal: goal,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Özetteki rozet satırı: kazanılanlar küçük madalyalarla, dokununca rozet
+/// ekranı açılır.
+class _BadgesRow extends ConsumerWidget {
+  const _BadgesRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final stats = ref.watch(badgeStatsProvider) ?? const BadgeStats();
+    final earned = [
+      for (final id in BadgeId.values)
+        if (stats.earned(id)) id,
+    ];
+    return Material(
+      color: theme.colorScheme.surfaceContainer,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        key: const ValueKey('badges_row'),
+        borderRadius: BorderRadius.circular(14),
+        onTap: () {
+          Navigator.pop(context);
+          context.push('/badges');
+        },
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+          child: Row(
+            children: [
+              Icon(Icons.military_tech, color: theme.colorScheme.primary),
+              const SizedBox(width: 10),
+              Text(
+                l10n.badgesSummary(earned.length, BadgeId.values.length),
+                style: theme.textTheme.titleSmall,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: SizedBox(
+                  height: 26,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    reverse: true,
+                    children: [
+                      for (final id in earned.reversed)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 4),
+                          child: BadgeMedal(id: id, earned: true, size: 26),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
+        ),
       ),
     );
   }

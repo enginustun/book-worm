@@ -6,9 +6,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/add_book/add_book_screen.dart';
+import '../features/badges/badges_screen.dart';
 import '../features/book_detail/book_detail_screen.dart';
 import '../features/cards/cards_screen.dart';
 import '../features/cards/study_screen.dart';
+import '../features/cards/quick_round.dart';
 import '../features/library/library_screen.dart';
 import '../features/pages/page_viewer_screen.dart';
 import '../features/reader/reader_screen.dart';
@@ -86,9 +88,21 @@ final routerProvider = Provider<GoRouter>((ref) {
             ScanPagesScreen(bookId: int.parse(state.pathParameters['bookId']!)),
       ),
       GoRoute(
+        path: '/badges',
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) => const BadgesScreen(),
+      ),
+      GoRoute(
         path: '/study',
         parentNavigatorKey: _rootKey,
         builder: (context, state) => StudyScreen(
+          bookId: int.tryParse(state.uri.queryParameters['book'] ?? ''),
+        ),
+      ),
+      GoRoute(
+        path: '/quick-round',
+        parentNavigatorKey: _rootKey,
+        builder: (context, state) => QuickRoundScreen(
           bookId: int.tryParse(state.uri.queryParameters['book'] ?? ''),
         ),
       ),

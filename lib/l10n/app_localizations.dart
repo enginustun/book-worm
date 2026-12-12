@@ -1148,7 +1148,7 @@ abstract class AppLocalizations {
   /// No description provided for @pickMeaningHint.
   ///
   /// In tr, this message translates to:
-  /// **'Kaydetmek istediğin anlamlara ve bir örneğe dokunarak seç.'**
+  /// **'Kartta görmek istediğin anlamlara ve bir örneğe dokunarak seç. Kendi eklediklerin kartta en üstte durur.'**
   String get pickMeaningHint;
 
   /// No description provided for @removeSaved.
@@ -1295,12 +1295,6 @@ abstract class AppLocalizations {
   /// **'Anlamı kendin ekle'**
   String get addOwnMeaning;
 
-  /// No description provided for @editOwnMeaning.
-  ///
-  /// In tr, this message translates to:
-  /// **'Eklediğin anlamı düzenle'**
-  String get editOwnMeaning;
-
   /// No description provided for @meaningLabel.
   ///
   /// In tr, this message translates to:
@@ -1310,7 +1304,7 @@ abstract class AppLocalizations {
   /// No description provided for @meaningHelper.
   ///
   /// In tr, this message translates to:
-  /// **'Birden çok anlamı virgülle ayır. Boş bırakırsan eklediğin anlam silinir.'**
+  /// **'Birden çok anlamı virgülle ayır.'**
   String get meaningHelper;
 
   /// No description provided for @addToDictionary.
@@ -1534,12 +1528,6 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Bu sayfanın görüntüsü yok.'**
   String get imageMissing;
-
-  /// No description provided for @searchingOnline.
-  ///
-  /// In tr, this message translates to:
-  /// **'İnternette aranıyor…'**
-  String get searchingOnline;
 
   /// No description provided for @onlineFailed.
   ///
@@ -2416,6 +2404,264 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Raf teması bütün uygulamanın renklerini belirler'**
   String get appThemeHint;
+
+  /// No description provided for @badgesTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Rozetler'**
+  String get badgesTitle;
+
+  /// No description provided for @badgesSummary.
+  ///
+  /// In tr, this message translates to:
+  /// **'Rozetler · {earned} / {total}'**
+  String badgesSummary(int earned, int total);
+
+  /// No description provided for @badgeEarnedOn.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kazanıldı · {date}'**
+  String badgeEarnedOn(String date);
+
+  /// No description provided for @newBadge.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni rozet!'**
+  String get newBadge;
+
+  /// No description provided for @newBadges.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} yeni rozet!'**
+  String newBadges(int count);
+
+  /// No description provided for @seeBadges.
+  ///
+  /// In tr, this message translates to:
+  /// **'Rozetlere bak'**
+  String get seeBadges;
+
+  /// No description provided for @badgeStreak7.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bir hafta'**
+  String get badgeStreak7;
+
+  /// No description provided for @badgeStreak7Desc.
+  ///
+  /// In tr, this message translates to:
+  /// **'7 gün üst üste oku ya da kart çalış'**
+  String get badgeStreak7Desc;
+
+  /// No description provided for @badgeStreak30.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bir ay'**
+  String get badgeStreak30;
+
+  /// No description provided for @badgeStreak30Desc.
+  ///
+  /// In tr, this message translates to:
+  /// **'30 gün üst üste oku ya da kart çalış'**
+  String get badgeStreak30Desc;
+
+  /// No description provided for @badgeLearned100.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yüz kelime'**
+  String get badgeLearned100;
+
+  /// No description provided for @badgeLearned100Desc.
+  ///
+  /// In tr, this message translates to:
+  /// **'100 kelimeyi öğren'**
+  String get badgeLearned100Desc;
+
+  /// No description provided for @badgeLearned500.
+  ///
+  /// In tr, this message translates to:
+  /// **'Beş yüz kelime'**
+  String get badgeLearned500;
+
+  /// No description provided for @badgeLearned500Desc.
+  ///
+  /// In tr, this message translates to:
+  /// **'500 kelimeyi öğren'**
+  String get badgeLearned500Desc;
+
+  /// No description provided for @badgeGoal7.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hedef avcısı'**
+  String get badgeGoal7;
+
+  /// No description provided for @badgeGoal7Desc.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günlük kart hedefini 7 gün tuttur'**
+  String get badgeGoal7Desc;
+
+  /// No description provided for @badgeRead10h.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitap kurdu'**
+  String get badgeRead10h;
+
+  /// No description provided for @badgeRead10hDesc.
+  ///
+  /// In tr, this message translates to:
+  /// **'Toplam 10 saat oku'**
+  String get badgeRead10hDesc;
+
+  /// No description provided for @badgeBookFinished.
+  ///
+  /// In tr, this message translates to:
+  /// **'Son sayfa'**
+  String get badgeBookFinished;
+
+  /// No description provided for @badgeBookFinishedDesc.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bir kitabı sonuna kadar oku'**
+  String get badgeBookFinishedDesc;
+
+  /// No description provided for @badgeBookMastered.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitabın kelimeleri'**
+  String get badgeBookMastered;
+
+  /// No description provided for @badgeBookMasteredDesc.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bir kitabın bütün kartlarını öğren (en az 10 kart)'**
+  String get badgeBookMasteredDesc;
+
+  /// No description provided for @badgeCombo20.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yirmilik kombo'**
+  String get badgeCombo20;
+
+  /// No description provided for @badgeCombo20Desc.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tek oturumda 20 kartı art arda bil'**
+  String get badgeCombo20Desc;
+
+  /// No description provided for @badgeShelfScan.
+  ///
+  /// In tr, this message translates to:
+  /// **'Raf kaşifi'**
+  String get badgeShelfScan;
+
+  /// No description provided for @badgeShelfScanDesc.
+  ///
+  /// In tr, this message translates to:
+  /// **'Raf fotoğrafından kitap ekle'**
+  String get badgeShelfScanDesc;
+
+  /// No description provided for @quickRound.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hızlı tur'**
+  String get quickRound;
+
+  /// Hızlı turda cevaplanan kart sayısı
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} kart'**
+  String quickRoundCount(int count);
+
+  /// No description provided for @quickRoundOver.
+  ///
+  /// In tr, this message translates to:
+  /// **'Süre doldu!'**
+  String get quickRoundOver;
+
+  /// No description provided for @quickRoundCards.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kart'**
+  String get quickRoundCards;
+
+  /// No description provided for @quickRoundCombo.
+  ///
+  /// In tr, this message translates to:
+  /// **'En uzun kombo'**
+  String get quickRoundCombo;
+
+  /// No description provided for @quickRoundAccuracy.
+  ///
+  /// In tr, this message translates to:
+  /// **'İsabet'**
+  String get quickRoundAccuracy;
+
+  /// No description provided for @quickRoundAgain.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tekrar'**
+  String get quickRoundAgain;
+
+  /// No description provided for @addMeaning.
+  ///
+  /// In tr, this message translates to:
+  /// **'Anlam ekle'**
+  String get addMeaning;
+
+  /// No description provided for @meaningRemoved.
+  ///
+  /// In tr, this message translates to:
+  /// **'“{meaning}” silindi'**
+  String meaningRemoved(String meaning);
+
+  /// No description provided for @edit.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzenle'**
+  String get edit;
+
+  /// No description provided for @yourHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'İpucun'**
+  String get yourHint;
+
+  /// No description provided for @addHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kendi ipucunu yaz'**
+  String get addHint;
+
+  /// No description provided for @hintHelper.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelimeyi sana hatırlatacak bir not: benzetme, çağrışım, küçük bir hikâye.'**
+  String get hintHelper;
+
+  /// No description provided for @showHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'İpucunu göster'**
+  String get showHint;
+
+  /// No description provided for @translating.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çeviri aranıyor…'**
+  String get translating;
+
+  /// No description provided for @correctText.
+  ///
+  /// In tr, this message translates to:
+  /// **'Metni düzelt'**
+  String get correctText;
+
+  /// No description provided for @textCorrected.
+  ///
+  /// In tr, this message translates to:
+  /// **'Metin düzeltildi'**
+  String get textCorrected;
 }
 
 class _AppLocalizationsDelegate

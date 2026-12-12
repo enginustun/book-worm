@@ -10,12 +10,14 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/book_spine.dart';
 import '../book3d/book3d.dart';
 import 'shelf_book_preview.dart';
+import 'shelf_drag.dart';
 import 'shelf_layout.dart';
 import 'shelf_physics.dart';
 import 'shelf_theme.dart';
 import '../../widgets/swipe_to_delete.dart';
 
 const _plank = 16.0;
+const _topPadding = 8.0;
 const _gap = 3.0;
 
 /// Rafın yan tahtalarının eni; kitaplar bunların arasında durur.
@@ -36,6 +38,19 @@ double spineAspect(WidgetRef ref, Book b) =>
     (ref.watch(imageAspectProvider(b.spinePath)).value ??
             spineWidthRatio(b.totalPages))
         .clamp(0.03, 0.35);
+
+/// Kitabın bu kadarından fazlası raf tabanının altına inince kitap yatar.
+const _sunkShare = 0.25;
+
+/// Alttaki rafın en üstü de üstteki rafın tabanına yatırmaya yarar. Raf
+/// yüksekliğine oranı.
+const _layBelow = 0.15;
+
+/// Sürüklenen kitap ve tutulduğu yer.
+DragGrip? _grip;
+
+/// Sürüklenen kitap bırakılınca yatacaksa elde de yatık görünür.
+final _dragLying = ValueNotifier(false);
 
 /// Son çizimdeki raf ölçüleri (sıralama kitapları raflara bunlarla dağıtır).
 ({double capacity, double bookMax})? lastShelfMetrics;
@@ -117,9 +132,12 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
   double _spineWidth(Book b) => _height(b) * spineAspect(ref, b);
 
   /// Yığının raftaki eni: en uzun kitabın boyu.
-  double _slotWidth(List<Book> slot) => slot.length == 1
-      ? _spineWidth(slot.first)
-      : slot.map(_height).reduce(math.max);
+  double _slotWidth(List<Book> slot) => _lies(slot)
+      ? slot.map(_height).reduce(math.max)
+      : _spineWidth(slot.first);
+
+  /// Yatık yığın mı (tek kitap da yatabilir).
+  bool _lies(List<Book> slot) => _piles.containsKey(slot.first.id);
 
   double _pileHeight(List<Book> slot) =>
       slot.fold(0.0, (sum, b) => sum + _spineWidth(b));
@@ -128,6 +146,12 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
   int _generation = 0;
 
   ShelfPiles _piles = const {};
+
+  /// Çizilmiş rafların yerleri (alttaki raftan üsttekine yatırmak için).
+  final _drawn = <int, (List<List<Book>>, _ShelfGeometry)>{};
+
+  /// Rafların kaydırma konumu (parmağın hangi rafta olduğunu bulmak için).
+  ScrollPosition? _scroll;
 
   /// Son çizimde kesinleşen yerler (en alttaki kitap → raftaki x).
   final _settled = <int, double>{};
@@ -243,8 +267,14 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
     // Sığmayan yere bırakılmaz.
     if (at.blocked) return;
     final (l, p) = at.stackOn != null
-        ? stackBook(layout, _piles, bookId, baseId: at.stackOn!)
-        : placeBook(
+        ? stackBook(
+            layout,
+            _piles,
+            bookId,
+            baseId: at.stackOn!,
+            level: at.level,
+          )
+        : (at.lay ? layBook : placeBook)(
             layout,
             _piles,
             bookId,
@@ -263,15 +293,43 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
         positions[promoted] = _settled[e.key] ?? 0;
       }
     }
-    positions[at.stackOn ?? bookId] = at.x;
-    if (at.stackOn == null) {
-      _Posed.pending[bookId] = global;
+    if (at.lying) {
+      final pile = p.entries.firstWhere(
+        (e) => e.key == bookId || e.value.contains(bookId),
+      );
+      positions[pile.key] = at.x;
+      final order = [pile.key, ...pile.value];
+      final level = order.indexOf(bookId);
+      _Dropped.waiting[bookId] = _Dropped(
+        global: global,
+        shelf: at.shelf,
+        x: level == 0 ? at.x : null,
+        below: level > 0
+            ? order[level - 1]
+            : (pile.value.isEmpty ? bookId : null),
+        // Elden bırakıldığı yükseklikten yerine düşer.
+        bottom: at.band!.$1 + 14,
+      );
+    } else {
+      positions[bookId] = at.x;
+      _Dropped.waiting[bookId] = _Dropped(
+        global: global,
+        shelf: at.shelf,
+        x: at.x,
+      );
       _fresh[bookId] = (at.shelf, at.x);
     }
-    await ref.read(databaseProvider).saveShelfLayout(l, p, positions);
+    try {
+      await ref.read(databaseProvider).saveShelfLayout(l, p, positions);
+    } catch (_) {
+      // Kaydedilemedi: kitap eski yerinde yine görünsün.
+      _Dropped.waiting.remove(bookId);
+      if (mounted) setState(() {});
+      rethrow;
+    }
   }
 
-  ShelfItem _item(List<Book> slot) => slot.length == 1
+  ShelfItem _item(List<Book> slot) => !_lies(slot)
       ? ShelfItem(
           id: slot.first.id,
           width: _spineWidth(slot.first),
@@ -299,13 +357,13 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
 
     final sides = <int, int>{};
     for (var i = 0; i < items.length; i++) {
-      if (slots[i].length != 1 || isFresh(i)) continue;
+      if (items[i].pile || isFresh(i)) continue;
       final known = _sides[items[i].id] ?? slots[i].first.shelfLean;
       if (known != null) sides[items[i].id] = known;
     }
     // Önizlemeye alınan dik kitabın yeri boş sayılır: komşuları boşluğa
     // devrilir. Bu geçici duruş kaydedilmez; kitap dönünce eskisine kalkar.
-    final gap = slots.indexWhere((s) => s.length == 1 && s.first.id == _gapId);
+    final gap = items.indexWhere((it) => !it.pile && it.id == _gapId);
     if (gap >= 0) {
       final rest = [...items]..removeAt(gap);
       final restXs = [...xs]..removeAt(gap);
@@ -322,7 +380,7 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
     for (var i = 0; i < items.length; i++) {
       _angles[items[i].id] = poses[i].angle;
       _settled[items[i].id] = xs[i];
-      if (slots[i].length != 1) continue;
+      if (items[i].pile) continue;
       final id = items[i].id;
       if (isFresh(i)) _fresh.remove(id);
       _sides[id] = poses[i].side;
@@ -341,70 +399,45 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
     return _ShelfGeometry(items, poses);
   }
 
-  /// Sürüklenen kitabın bırakılacağı yer. Rafın üst yarısında bir kitabın
-  /// ya da yığının üstündeyken (yükseklik sığıyorsa) onun üstüne yatar; alt
-  /// yarısında bırakıldığı yerde dikilir (yakındaki boşluğa). Sığacak yer
-  /// yoksa bırakılamaz.
-  _Hover _hoverAt(
-    double capacity,
-    int shelf,
-    List<List<Book>> slots,
-    _ShelfGeometry geometry,
-    int dragged,
-    Offset at,
-  ) {
-    Book? book;
-    for (final b in widget.books) {
-      if (b.id == dragged) book = b;
-    }
-    if (book == null) return _Hover(shelf, slots.length, blocked: true);
-    final items = geometry.items;
-    final poses = geometry.poses;
-    // Raftaki kendi yeri (yalnız tek başına dik duruyorsa boşalır).
-    final own = slots.indexWhere((s) => s.length == 1 && s.first.id == dragged);
-    final skip = own >= 0 ? dragged : null;
-    final x = at.dx - _sidePadding;
+  /// Sürüklenen kitabın bırakılacağı yer ([finger]: parmak, rafların
+  /// içeriğinde):
+  ///
+  /// - Yatık bir kitabın ya da yığının üstündeyse yığına yatar; yüksekliğine
+  ///   göre araya, alta ya da üste girer.
+  /// - Dörtte birinden fazlası raf tabanının altına indiyse rafa yatar,
+  ///   sığıyorsa.
+  /// - Yoksa bırakıldığı yerde dikilir (yakındaki boşluğa). Sığacak yer yoksa
+  ///   bırakılamaz.
+  ///
+  /// Kitap ucundan tutulunca yatarken ortası yer değiştirir. İki duruş
+  /// arasında gidip gelmesin diye yatık kitap, dik hâli de yatmayı
+  /// gerektirmiyorsa dikilir.
+  _Hover? _hoverFor(double capacity, int count, int dragged, Offset finger) {
+    final book = widget.books.where((b) => b.id == dragged).firstOrNull;
+    final grip = _grip;
+    if (book == null || grip == null || count == 0) return null;
+    final standing = grip.standingCenter(finger);
+    final lying = grip.lyingCenter(finger);
+    _Hover? lay(double y) =>
+        _lyingAt(capacity, count, book, y, finger.dx - _sidePadding, lying);
+    final flat = (_dragLying.value ? lay(lying.dy) : null) ?? lay(standing.dy);
+    if (flat != null) return flat;
 
-    if (at.dy < _slotHeight * 0.5) {
-      for (var i = 0; i < slots.length; i++) {
-        final (a, b) = footprint(items[i], poses[i]);
-        if (x < a - _gap || x > b + _gap) continue;
-        final slot = slots[i];
-        if (slot.first.id == dragged) break;
-        final rest = [...slot.where((b) => b.id != dragged)];
-        final below = _pileHeight(rest);
-        if (below + _spineWidth(book) > _slotHeight - 10) break;
-        // Yığın en uzun kitap boyunca yer kaplar: sığdığı en yakın yere.
-        final length = [...rest, book].map(_height).reduce(math.max);
-        final others = [
-          for (var k = 0; k < items.length; k++)
-            if (k != i && items[k].id != skip) (items[k], poses[k]),
-        ];
-        final spot = freeSpot(
-          [for (final o in others) o.$1],
-          [for (final o in others) o.$2],
-          capacity,
-          length,
-          poses[i].x,
-        );
-        return _Hover(
-          shelf,
-          i,
-          stackOn: slot.first.id,
-          x: spot?.$1 ?? poses[i].x,
-          ghost: Size(length, below + _spineWidth(book)),
-          blocked: spot == null,
-        );
-      }
-    }
+    final shelf = _shelfAt(standing.dy, count);
+    final drawn = _drawn[shelf];
+    if (drawn == null) return null;
+    final (slots, geometry) = drawn;
+    final x = standing.dx - _sidePadding;
+    // Raftaki kendi yeri (tek başına duruyorsa boşalır).
+    final own = slots.indexWhere((s) => s.length == 1 && s.first.id == dragged);
     final width = _spineWidth(book);
     final spot = freeSpot(
-      items,
-      poses,
+      geometry.items,
+      geometry.poses,
       capacity,
       width,
       x - width / 2,
-      skip: skip,
+      skip: own >= 0 ? dragged : null,
     );
     if (spot == null) {
       return _Hover(
@@ -418,8 +451,177 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
     // Sıra: kendi yeri sayılmadan bulundu; placeBook kaldırmadan önceki
     // sırayı bekler.
     var index = spot.$2;
-    if (own >= 0 && poses[own].x < spot.$1) index++;
+    if (own >= 0 && geometry.poses[own].x < spot.$1) index++;
     return _Hover(shelf, index, x: spot.$1, ghost: Size(width, _height(book)));
+  }
+
+  int _shelfAt(double y, int count) =>
+      (y / (_slotHeight + _plank)).floor().clamp(0, count - 1);
+
+  /// Ortası [y]'de olan kitap yatacaksa yeri. [x]: parmağın raftaki yeri;
+  /// [lying]: yatık kitabın ortası (yığındaki sıra ve taban yeri buna göre).
+  _Hover? _lyingAt(
+    double capacity,
+    int count,
+    Book book,
+    double y,
+    double x,
+    Offset lying,
+  ) {
+    final pitch = _slotHeight + _plank;
+    final shelf = _shelfAt(y, count);
+    final drawn = _drawn[shelf];
+    if (drawn == null) return null;
+    double upOn(int s, double y) => s * pitch + _slotHeight - y;
+    final up = upOn(shelf, y);
+    final center = lying.dx - _sidePadding;
+    final pile = _onPile(
+      capacity,
+      shelf,
+      drawn.$1,
+      drawn.$2,
+      book,
+      x,
+      up,
+      upOn(shelf, lying.dy),
+    );
+    if (pile != null) return pile;
+    if (shelf > 0 && up > _slotHeight * (1 - _layBelow)) {
+      // Üstteki rafın tabanının hemen altı: oraya yatar.
+      final above = _drawn[shelf - 1];
+      if (above == null) return null;
+      final lay =
+          _onPile(
+            capacity,
+            shelf - 1,
+            above.$1,
+            above.$2,
+            book,
+            x,
+            0,
+            upOn(shelf - 1, lying.dy),
+          ) ??
+          _layAt(capacity, shelf - 1, above.$1, above.$2, book, x, center);
+      return lay == null || lay.blocked ? null : lay;
+    }
+    if (up < _height(book) * (0.5 - _sunkShare)) {
+      return _layAt(capacity, shelf, drawn.$1, drawn.$2, book, x, center);
+    }
+    return null;
+  }
+
+  /// Yatık kitapların üstündeyse yığındaki yeri; değilse null. [up]: kitabın
+  /// ortasının raf tabanından yüksekliği, [lyingUp]: yatık hâlininki.
+  _Hover? _onPile(
+    double capacity,
+    int shelf,
+    List<List<Book>> slots,
+    _ShelfGeometry geometry,
+    Book book,
+    double x,
+    double up,
+    double lyingUp,
+  ) {
+    final items = geometry.items;
+    final poses = geometry.poses;
+    final thick = _spineWidth(book);
+    for (var i = 0; i < slots.length; i++) {
+      // Yan devrilip yatmış kitap da yığın olabilir.
+      if (!items[i].pile && !poses[i].flat) continue;
+      final (a, b) = footprint(items[i], poses[i]);
+      if (x < a - _gap || x > b + _gap) continue;
+      final rest = [...slots[i].where((b) => b.id != book.id)];
+      if (rest.isEmpty) return null; // Kendi boşalan yeri.
+      final below = _pileHeight(rest);
+      // Alttaki rafta, üst rafın tabanına yakınken yığın ancak oraya kadar
+      // yükseliyorsa hedeftir.
+      if (shelf > 0 &&
+          up > _slotHeight * (1 - _layBelow) &&
+          up > below + thick) {
+        return null;
+      }
+      if (below + thick > _slotHeight - 10) return null;
+      // Yığın en uzun kitap boyunca yer kaplar: sığdığı en yakın yere.
+      final length = [...rest, book].map(_height).reduce(math.max);
+      // Yığının ve kitabın kendi yeri boş sayılır.
+      final others = [
+        for (var k = 0; k < items.length; k++)
+          if (k != i && !(slots[k].length == 1 && items[k].id == book.id))
+            (items[k], poses[k]),
+      ];
+      final spot = freeSpot(
+        [for (final o in others) o.$1],
+        [for (final o in others) o.$2],
+        capacity,
+        length,
+        a,
+      );
+      final level = pileLevel([
+        for (final b in rest) _spineWidth(b),
+      ], lyingUp - thick / 2);
+      return _Hover(
+        shelf,
+        i,
+        stackOn: slots[i].first.id,
+        level: level,
+        dragged: book.id,
+        x: spot?.$1 ?? a,
+        ghost: Size(length, below + thick),
+        band: (_pileHeight(rest.sublist(0, level)), thick),
+        blocked: spot == null,
+      );
+    }
+    return null;
+  }
+
+  /// Rafın tabanına yatırma; kitabın boyu kadar yakında boşluk yoksa null.
+  _Hover? _layAt(
+    double capacity,
+    int shelf,
+    List<List<Book>> slots,
+    _ShelfGeometry geometry,
+    Book book,
+    double x,
+    double center,
+  ) {
+    final length = _height(book);
+    final own = slots.indexWhere((s) => s.length == 1 && s.first.id == book.id);
+    final want = center - length / 2;
+    final spot = freeSpot(
+      geometry.items,
+      geometry.poses,
+      capacity,
+      length,
+      want,
+      skip: own >= 0 ? book.id : null,
+    );
+    // Parmaktan uzaktaki boşluğa atlamaz.
+    if (spot == null || (spot.$1 + length / 2 - x).abs() > length * 0.75) {
+      return null;
+    }
+    var index = spot.$2;
+    if (own >= 0 && geometry.poses[own].x < spot.$1) index++;
+    final thick = _spineWidth(book);
+    return _Hover(
+      shelf,
+      index,
+      lay: true,
+      x: spot.$1,
+      ghost: Size(length, thick),
+      band: (0, thick),
+    );
+  }
+
+  /// Parmağın rafların içeriğindeki yeri (kaydırma dahil).
+  Offset _fingerAt(BuildContext context, Offset global) {
+    final box = context.findRenderObject() as RenderBox?;
+    final local = box?.globalToLocal(global) ?? Offset.zero;
+    return local + Offset(0, (_scroll?.pixels ?? 0) - _topPadding);
+  }
+
+  void _move(_Hover? h) {
+    if (h != null) _dragLying.value = h.lying;
+    if (_hover != h) setState(() => _hover = h);
   }
 
   @override
@@ -447,61 +649,69 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
               colors: style.wall,
             ),
           ),
-          child: ListView.builder(
-            key: const ValueKey('bookshelf'),
-            padding: EdgeInsets.only(
-              top: 8,
-              bottom: 24 + MediaQuery.paddingOf(context).bottom,
+          // Hedef bütün raflar: kitap kenarından tutulunca parmak başka,
+          // kitabın ortası başka rafın üstünde olabilir.
+          child: DragTarget<int>(
+            onMove: (d) => _move(
+              _hoverFor(
+                capacity,
+                layout.length,
+                d.data,
+                _fingerAt(context, d.offset),
+              ),
             ),
-            itemCount: layout.length,
-            itemBuilder: (context, s) {
-              final slots = [
-                for (final id in layout[s])
-                  if (byId[id] != null)
-                    [
-                      byId[id]!,
-                      for (final up in _piles[id] ?? const <int>[]) ?byId[up],
-                    ],
-              ];
-              final geometry = _geometry(s, slots, capacity);
-              final removable = slots.isEmpty && layout.length > 1;
-              final hover = _hover?.shelf == s ? _hover : null;
-              final view = _Shelf(
-                key: ValueKey('shelf_$s'),
-                shelfIndex: s,
-                slots: slots,
-                geometry: geometry,
-                style: style,
-                onRemove: removable ? () => _confirmRemove(layout, s) : null,
-                height: shelfHeight,
-                bookHeight: _height,
-                spineWidth: _spineWidth,
-                hiddenId: _openId,
-                onOpen: _open,
-                hover: hover,
-                onHover: (id, at) {
-                  final h = _hoverAt(capacity, s, slots, geometry, id, at);
-                  if (_hover != h) setState(() => _hover = h);
-                },
-                onLeave: () {
-                  if (_hover?.shelf == s) setState(() => _hover = null);
-                },
-                onDrop: (id, at, global) => _drop(
-                  layout,
-                  id,
-                  _hoverAt(capacity, s, slots, geometry, id, at),
-                  global,
-                ),
-              );
-              if (!removable) return view;
-              // Boş raf: sola kaydırınca sil düğmesi belirir.
-              return SwipeToDelete(
-                key: ValueKey('shelf_swipe_${s}_$_generation'),
-                buttonKey: ValueKey('delete_shelf_$s'),
-                onDelete: () => _removeShelf(layout, s),
-                child: view,
-              );
+            onLeave: (_) => _move(null),
+            onAcceptWithDetails: (d) {
+              final at = _hover;
+              final grip = _grip;
+              if (at == null || grip == null) return;
+              _drop(layout, d.data, at, grip.standingCenter(d.offset));
             },
+            builder: (_, _, _) => ListView.builder(
+              key: const ValueKey('bookshelf'),
+              padding: EdgeInsets.only(
+                top: _topPadding,
+                bottom: 24 + MediaQuery.paddingOf(context).bottom,
+              ),
+              itemCount: layout.length,
+              itemBuilder: (context, s) {
+                _scroll = Scrollable.of(context).position;
+                final slots = [
+                  for (final id in layout[s])
+                    if (byId[id] != null)
+                      [
+                        byId[id]!,
+                        for (final up in _piles[id] ?? const <int>[]) ?byId[up],
+                      ],
+                ];
+                final geometry = _geometry(s, slots, capacity);
+                _drawn[s] = (slots, geometry);
+                final removable = slots.isEmpty && layout.length > 1;
+                final hover = _hover?.shelf == s ? _hover : null;
+                final view = _Shelf(
+                  key: ValueKey('shelf_$s'),
+                  shelfIndex: s,
+                  slots: slots,
+                  geometry: geometry,
+                  style: style,
+                  onRemove: removable ? () => _confirmRemove(layout, s) : null,
+                  height: shelfHeight,
+                  bookHeight: _height,
+                  spineWidth: _spineWidth,
+                  hiddenId: _openId,
+                  onOpen: _open,
+                  hover: hover,
+                );
+                if (!removable) return view;
+                // Boş raf: sola kaydırınca sil düğmesi belirir.
+                return SwipeToDelete(
+                  key: ValueKey('shelf_swipe_${s}_$_generation'),
+                  buttonKey: ValueKey('delete_shelf_$s'),
+                  onDelete: () => _removeShelf(layout, s),
+                  child: view,
+                );
+              },
+            ),
           ),
         );
       },
@@ -515,24 +725,42 @@ class _Hover {
     this.shelf,
     this.index, {
     this.stackOn,
+    this.level,
+    this.lay = false,
     this.x = 0,
     this.ghost,
+    this.band,
     this.blocked = false,
+    this.dragged,
   });
+
+  /// Sürüklenen kitap (yalnız yığına girerken).
+  final int? dragged;
 
   final int shelf;
 
   /// Rafta kaçıncı yere girer (kaldırmadan önceki sıraya göre).
   final int index;
 
-  /// Üstüne yatırılacak yığının (ya da dik kitabın) en alttaki kitabı.
+  /// Üstüne yatırılacak yığının en alttaki kitabı.
   final int? stackOn;
+
+  /// Yığında alttan kaçıncı sıraya gireceği.
+  final int? level;
+
+  /// Rafın tabanına yatırılacak.
+  final bool lay;
+
+  bool get lying => lay || stackOn != null;
 
   /// Bırakılınca kitabın (yığının) raftaki yeri.
   final double x;
 
   /// Kaplayacağı yer: dik kitapta kitabın kendisi, yığında bütün yığın.
   final Size? ghost;
+
+  /// Yatacak kitabın rafın üstündeki yeri: (altı, kalınlığı).
+  final (double, double)? band;
 
   /// Sığmıyor: bırakılamaz.
   final bool blocked;
@@ -543,11 +771,14 @@ class _Hover {
       other.shelf == shelf &&
       other.index == index &&
       other.stackOn == stackOn &&
+      other.level == level &&
+      other.lay == lay &&
       other.x == x &&
       other.blocked == blocked;
 
   @override
-  int get hashCode => Object.hash(shelf, index, stackOn, x, blocked);
+  int get hashCode =>
+      Object.hash(shelf, index, stackOn, level, lay, x, blocked);
 }
 
 /// Bir rafın yerleri ve duruşları.
@@ -572,9 +803,6 @@ class _Shelf extends StatelessWidget {
     required this.hiddenId,
     required this.onOpen,
     required this.hover,
-    required this.onHover,
-    required this.onLeave,
-    required this.onDrop,
   });
 
   final int shelfIndex;
@@ -593,9 +821,6 @@ class _Shelf extends StatelessWidget {
   final int? hiddenId;
   final void Function(Book, Rect, double) onOpen;
   final _Hover? hover;
-  final void Function(int bookId, Offset at) onHover;
-  final VoidCallback onLeave;
-  final void Function(int bookId, Offset at, Offset global) onDrop;
 
   @override
   Widget build(BuildContext context) {
@@ -604,148 +829,160 @@ class _Shelf extends StatelessWidget {
         ? Colors.red.shade300
         : Colors.amber.shade300;
     final slotHeight = height - _plank;
-    Offset local(BuildContext context, Offset global) {
-      final box = context.findRenderObject() as RenderBox?;
-      return box?.globalToLocal(global) ?? Offset.zero;
-    }
-
     final ghost = hover?.ghost;
 
     return SizedBox(
       height: height,
-      child: DragTarget<int>(
-        onMove: (d) => onHover(d.data, local(context, d.offset)),
-        onLeave: (_) => onLeave(),
-        onAcceptWithDetails: (d) =>
-            onDrop(d.data, local(context, d.offset), d.offset),
-        builder: (context, _, _) => GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onLongPress: onRemove,
-          child: Stack(
-            children: [
-              // Üstteki rafın arka duvara düşen gölgesi.
-              Positioned.fill(
-                bottom: _plank,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.28 * style.shade),
-                        Colors.transparent,
-                      ],
-                      stops: const [0, 0.25],
-                    ),
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onLongPress: onRemove,
+        child: Stack(
+          children: [
+            // Üstteki rafın arka duvara düşen gölgesi.
+            Positioned.fill(
+              bottom: _plank,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.28 * style.shade),
+                      Colors.transparent,
+                    ],
+                    stops: const [0, 0.25],
                   ),
                 ),
               ),
-              // Kitapların dibinde, rafla birleştiği yerde koyuluk.
+            ),
+            // Kitapların dibinde, rafla birleştiği yerde koyuluk.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: _plank,
+              height: 18,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.3 * style.shade),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            // Kitaplar raftaki yerlerinde; raf yana kaymaz, kitaplar yan
+            // tahtaların arasında durur.
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              bottom: _plank,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (var i = 0; i < slots.length; i++)
+                    Positioned(
+                      key: ValueKey('slot_${slots[i].first.id}'),
+                      left: _sidePadding + geometry.poses[i].x,
+                      bottom: 0,
+                      child: !geometry.items[i].pile
+                          ? _ShelfBook(
+                              book: slots[i].first,
+                              width: spineWidth(slots[i].first),
+                              height: bookHeight(slots[i].first),
+                              slotHeight: slotHeight,
+                              angle: geometry.poses[i].angle,
+                              hidden: slots[i].first.id == hiddenId,
+                              onOpen: onOpen,
+                            )
+                          : _Pile(
+                              shelfIndex: shelfIndex,
+                              books: slots[i],
+                              width: geometry.items[i].width,
+                              pad: 0,
+                              slotHeight: slotHeight,
+                              bookHeight: bookHeight,
+                              spineWidth: spineWidth,
+                              hiddenId: hiddenId,
+                              onOpen: onOpen,
+                              gap:
+                                  hover?.stackOn == slots[i].first.id &&
+                                      !hover!.blocked
+                                  ? hover!.band
+                                  : null,
+                              draggedId: hover?.stackOn == slots[i].first.id
+                                  ? hover!.dragged
+                                  : null,
+                            ),
+                    ),
+                ],
+              ),
+            ),
+            // Yatırılacak kitapla yığının kaplayacağı yer.
+            if (ghost != null)
               Positioned(
-                left: 0,
-                right: 0,
+                left: _sidePadding + hover!.x,
                 bottom: _plank,
-                height: 18,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [
-                        Colors.black.withValues(alpha: 0.3 * style.shade),
-                        Colors.transparent,
-                      ],
+                width: ghost.width,
+                height: ghost.height,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: markColor.withValues(alpha: 0.25),
+                      border: Border.all(color: markColor, width: 2),
+                      borderRadius: BorderRadius.circular(3),
                     ),
                   ),
                 ),
               ),
-              // Kitaplar raftaki yerlerinde; raf yana kaymaz, kitaplar yan
-              // tahtaların arasında durur.
+            // Yığında tam gireceği sıra.
+            if (hover?.band case (final bottom, final thick)?
+                when hover!.stackOn != null)
+              Positioned(
+                left: _sidePadding + hover!.x,
+                bottom: _plank + bottom,
+                width: ghost!.width,
+                height: thick,
+                child: IgnorePointer(
+                  child: ColoredBox(
+                    key: const ValueKey('pile_band'),
+                    color: markColor.withValues(alpha: 0.45),
+                  ),
+                ),
+              ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: _plank,
+              child: ShelfPlank(style: style),
+            ),
+            // Dolabın yan tahtaları ve ilk rafın üstündeki tavan.
+            for (final left in [true, false])
+              Positioned(
+                left: left ? 0 : null,
+                right: left ? null : 0,
+                top: 0,
+                bottom: 0,
+                width: _board,
+                child: RotatedBox(
+                  quarterTurns: 1,
+                  child: ShelfPlank(style: style),
+                ),
+              ),
+            if (shelfIndex == 0)
               Positioned(
                 left: 0,
                 right: 0,
                 top: 0,
-                bottom: _plank,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    for (var i = 0; i < slots.length; i++)
-                      Positioned(
-                        key: ValueKey('slot_${slots[i].first.id}'),
-                        left: _sidePadding + geometry.poses[i].x,
-                        bottom: 0,
-                        child: slots[i].length == 1
-                            ? _ShelfBook(
-                                book: slots[i].first,
-                                width: spineWidth(slots[i].first),
-                                height: bookHeight(slots[i].first),
-                                slotHeight: slotHeight,
-                                angle: geometry.poses[i].angle,
-                                hidden: slots[i].first.id == hiddenId,
-                                onOpen: onOpen,
-                              )
-                            : _Pile(
-                                shelfIndex: shelfIndex,
-                                books: slots[i],
-                                width: geometry.items[i].width,
-                                pad: 0,
-                                slotHeight: slotHeight,
-                                bookHeight: bookHeight,
-                                spineWidth: spineWidth,
-                                hiddenId: hiddenId,
-                                onOpen: onOpen,
-                              ),
-                      ),
-                  ],
-                ),
-              ),
-              // Yatırılacak kitapla yığının kaplayacağı yer.
-              if (ghost != null)
-                Positioned(
-                  left: _sidePadding + hover!.x,
-                  bottom: _plank,
-                  width: ghost.width,
-                  height: ghost.height,
-                  child: IgnorePointer(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: markColor.withValues(alpha: 0.25),
-                        border: Border.all(color: markColor, width: 2),
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    ),
-                  ),
-                ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
                 height: _plank,
                 child: ShelfPlank(style: style),
               ),
-              // Dolabın yan tahtaları ve ilk rafın üstündeki tavan.
-              for (final left in [true, false])
-                Positioned(
-                  left: left ? 0 : null,
-                  right: left ? null : 0,
-                  top: 0,
-                  bottom: 0,
-                  width: _board,
-                  child: RotatedBox(
-                    quarterTurns: 1,
-                    child: ShelfPlank(style: style),
-                  ),
-                ),
-              if (shelfIndex == 0)
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  height: _plank,
-                  child: ShelfPlank(style: style),
-                ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -766,7 +1003,15 @@ class _Pile extends StatelessWidget {
     required this.spineWidth,
     required this.hiddenId,
     required this.onOpen,
+    this.gap,
+    this.draggedId,
   });
+
+  /// Araya girecek kitap için açılan boşluk: (altı, kalınlığı).
+  final (double, double)? gap;
+
+  /// Yığının kendi içinde taşınan kitap: yeri kapanmış sayılır.
+  final int? draggedId;
 
   final int shelfIndex;
   final List<Book> books;
@@ -785,21 +1030,24 @@ class _Pile extends StatelessWidget {
     var bottom = 0.0;
     final children = <Widget>[];
     for (final b in books) {
-      final hidden = b.id == hiddenId;
+      final hidden = b.id == hiddenId || b.id == draggedId;
+      final raised = gap != null && !hidden && bottom + 0.5 >= gap!.$1
+          ? gap!.$2
+          : 0.0;
       final length = bookHeight(b);
       final thick = spineWidth(b);
       final room = math.max(0.0, width - length);
       children.add(
         _Falling(
           key: ValueKey('pile_book_${b.id}'),
-          bookId: b.id,
+          book: b,
           shelf: shelfIndex,
-          bottom: bottom,
+          bottom: bottom + raised,
           left: pad + room * (((b.id * 13) % 5) / 4),
           // Görünmeyen kitap yerinde kalır, düşmez.
           still: hidden,
           child: Opacity(
-            opacity: b.id == hiddenId ? 0 : 1,
+            opacity: hidden ? 0 : 1,
             child: _ShelfBook(
               book: b,
               width: thick,
@@ -822,12 +1070,55 @@ class _Pile extends StatelessWidget {
   }
 }
 
+/// Bırakılmış, yeni yerinde çizilmeyi bekleyen kitap. Kayıt bitene kadar
+/// birkaç kare eski yerinde çizilir; düşüşü orada harcanmasın, yeni yerinde
+/// başlasın diye kitabın kaydı bırakılan yerle karşılaştırılır.
+class _Dropped {
+  const _Dropped({
+    required this.global,
+    required this.shelf,
+    this.x,
+    this.below,
+    this.bottom,
+  });
+
+  /// Bırakıldığı nokta (ekran): dik kitabın ortası.
+  final Offset global;
+  final int shelf;
+
+  /// Raftaki yeri; yığında üstteyse null.
+  final double? x;
+
+  /// Kaydedilecek `stackedOn`.
+  final int? below;
+
+  /// Yatık kitabın düşeceği yükseklik.
+  final double? bottom;
+
+  static final waiting = <int, _Dropped>{};
+
+  bool _arrived(Book b) =>
+      b.shelf == shelf &&
+      b.stackedOn == below &&
+      (x == null || ((b.shelfX ?? double.infinity) - x!).abs() < 0.01);
+
+  /// Kitap henüz eski yerinde: görünmez.
+  static bool pendingElsewhere(Book b) {
+    final d = waiting[b.id];
+    return d != null && !d._arrived(b);
+  }
+
+  /// Kitap yeni yerine geldiyse bırakılışını alır (bir kez).
+  static _Dropped? take(Book b) =>
+      waiting[b.id]?._arrived(b) ?? false ? waiting.remove(b.id) : null;
+}
+
 /// Yığındaki kitabın yeri. Altındaki kitap alınınca (kitap aşağı inince)
 /// yerine yavaşça düşer ve hafifçe sekip oturur.
 class _Falling extends StatefulWidget {
   const _Falling({
     super.key,
-    required this.bookId,
+    required this.book,
     required this.shelf,
     required this.bottom,
     required this.left,
@@ -836,7 +1127,7 @@ class _Falling extends StatefulWidget {
   });
 
   final bool still;
-  final int bookId;
+  final Book book;
   final int shelf;
   final double bottom;
   final double left;
@@ -857,17 +1148,25 @@ class _FallingState extends State<_Falling>
     duration: const Duration(milliseconds: 750),
   );
   double _from = 0;
+  bool _started = false;
 
+  // MediaQuery'ye bakıldığından initState'te değil.
   @override
-  void initState() {
-    super.initState();
-    final last = _Falling._last[widget.bookId];
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    final drop = _Dropped.take(widget.book)?.bottom;
+    if (drop != null) return _fall(drop);
+    final last = _Falling._last[widget.book.id];
     if (last != null && last.$1 == widget.shelf) _fall(last.$2);
   }
 
   @override
   void didUpdateWidget(_Falling old) {
     super.didUpdateWidget(old);
+    final drop = _Dropped.take(widget.book)?.bottom;
+    if (drop != null) return _fall(drop);
     if (old.bottom != widget.bottom) _fall(_current(old.bottom));
   }
 
@@ -890,7 +1189,7 @@ class _FallingState extends State<_Falling>
 
   @override
   Widget build(BuildContext context) {
-    _Falling._last[widget.bookId] = (widget.shelf, widget.bottom);
+    _Falling._last[widget.book.id] = (widget.shelf, widget.bottom);
     // Positioned yığının doğrudan çocuğu olmalı: düşüş kaydırmayla.
     return Positioned(
       left: widget.left,
@@ -947,6 +1246,29 @@ class _ShelfBook extends StatelessWidget {
   final bool hidden;
   final void Function(Book, Rect, double) onOpen;
 
+  /// Tutulan noktayı kitaba göre saklar; kitap elde oradan taşınır.
+  void _hold(BuildContext context, Offset global) {
+    final box = context.findRenderObject()! as RenderBox;
+    final local = box.globalToLocal(global);
+    final Offset point;
+    if (lying) {
+      point = rotated(local - box.size.center(Offset.zero), math.pi / 2);
+    } else {
+      point = local - Offset(width / 2, box.size.height - height / 2);
+    }
+    // Parmağın raf tabanından yüksekliği: kitap alt köşesi üstünde döner.
+    final pivot = box.localToGlobal(
+      Offset(angle >= 0 ? 0 : width, box.size.height),
+    );
+    _grip = DragGrip(
+      point: point,
+      size: Size(width, height),
+      angle: lying ? -math.pi / 2 : -angle,
+      fingerUp: pivot.dy - global.dy,
+    );
+    _dragLying.value = _grip!.startsLying;
+  }
+
   @override
   Widget build(BuildContext context) {
     // Dik kitapta dokunma alanı üstündeki boşluğu da kapsar (ince sırtlara
@@ -999,11 +1321,16 @@ class _ShelfBook extends StatelessWidget {
           );
     final draggable = LongPressDraggable<int>(
       data: book.id,
-      dragAnchorStrategy: pointerDragAnchorStrategy,
-      feedback: Transform.translate(
-        offset: Offset(-width / 2, -height / 2),
-        child: Transform.rotate(
-          angle: -_Posed.dragAngle,
+      dragAnchorStrategy: (_, context, global) {
+        _hold(context, global);
+        return Offset.zero;
+      },
+      feedback: Builder(
+        builder: (context) => DraggedBook(
+          key: const ValueKey('drag_book'),
+          grip: _grip!,
+          lying: _dragLying,
+          tilt: -_Posed.dragAngle,
           child: spine(elevation: 12),
         ),
       ),
@@ -1040,16 +1367,18 @@ class _ShelfBook extends StatelessWidget {
         child: area(spine()),
       ),
     );
-    if (lying) return draggable;
+    // Bırakıldı, kaydı bekleniyor: eski yerinde görünmez.
+    final waiting = _Dropped.pendingElsewhere(book);
+    if (lying) return Opacity(opacity: waiting ? 0 : 1, child: draggable);
     // Dönüş, Positioned'ın doğrudan çocuğu olmalı: araya giren kutu kendi
     // (dönmemiş) sınırı dışındaki dokunuşu kitaba ulaştırmaz.
     return _Posed(
-      bookId: book.id,
+      book: book,
       angle: angle,
       pivot: width,
       height: areaHeight,
       bookHeight: height,
-      child: Opacity(opacity: hidden ? 0 : 1, child: draggable),
+      child: Opacity(opacity: hidden || waiting ? 0 : 1, child: draggable),
     );
   }
 }
@@ -1060,7 +1389,7 @@ class _ShelfBook extends StatelessWidget {
 /// düşer, sonra devrilir.
 class _Posed extends StatefulWidget {
   const _Posed({
-    required this.bookId,
+    required this.book,
     required this.angle,
     required this.pivot,
     required this.height,
@@ -1068,7 +1397,7 @@ class _Posed extends StatefulWidget {
     required this.child,
   });
 
-  final int bookId;
+  final Book book;
   final double angle;
   final double bookHeight;
 
@@ -1076,9 +1405,6 @@ class _Posed extends StatefulWidget {
   final double pivot;
   final double height;
   final Widget child;
-
-  /// Bırakılmış, düşüşü bekleyen kitaplar: kitap → bırakılan nokta (ekran).
-  static final pending = <int, Offset>{};
 
   /// Sürüklerken kitabın eğimi.
   static const dragAngle = 0.06;
@@ -1131,7 +1457,7 @@ class _PosedState extends State<_Posed> with SingleTickerProviderStateMixin {
   /// Bırakılan kitap: yeni yeri çizildikten sonra ölçülür (o tek karede
   /// görünmez), sonra düşer.
   bool _checkDrop() {
-    final at = _Posed.pending.remove(widget.bookId);
+    final at = _Dropped.take(widget.book)?.global;
     if (at == null || _still) return false;
     _measuring = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {

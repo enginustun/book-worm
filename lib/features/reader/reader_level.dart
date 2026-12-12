@@ -8,9 +8,12 @@ import '../../l10n/app_localizations.dart';
 /// Okuma ekranının üst çubuğunda kelime seviyesi seçimi: A1 … C2 ya da
 /// kapalı. Seçilen ve üstündeki seviyelerin kelimeleri metinde renklenir.
 class ReaderLevelButton extends ConsumerWidget {
-  const ReaderLevelButton({super.key, required this.color});
+  const ReaderLevelButton({super.key, required this.color, required this.page});
 
   final Color color;
+
+  /// Sayfanın zemini: rozetler metindeki işaretle aynı görünsün.
+  final Color page;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,7 +26,7 @@ class ReaderLevelButton extends ConsumerWidget {
       onSelected: ref.read(settingsProvider.notifier).setReaderLevel,
       icon: level == 0
           ? Icon(Icons.school_outlined, color: color)
-          : CefrBadge(level: level, size: 13),
+          : CefrBadge(level: level, size: 13, page: page, text: color),
       itemBuilder: (context) => [
         PopupMenuItem<int>(
           enabled: false,
@@ -49,7 +52,7 @@ class ReaderLevelButton extends ConsumerWidget {
             value: v,
             child: Row(
               children: [
-                CefrBadge(level: v),
+                CefrBadge(level: v, page: page, text: color),
                 const SizedBox(width: 12),
                 Flexible(child: Text(cefrName(l10n, v))),
                 const SizedBox(width: 16),
@@ -58,7 +61,7 @@ class ReaderLevelButton extends ConsumerWidget {
                   Icons.check,
                   size: 18,
                   color: level != 0 && v >= level
-                      ? cefrColor(v)
+                      ? Theme.of(context).colorScheme.primary
                       : Colors.transparent,
                 ),
               ],

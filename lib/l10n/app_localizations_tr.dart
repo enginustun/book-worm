@@ -603,7 +603,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pickMeaningHint =>
-      'Kaydetmek istediğin anlamlara ve bir örneğe dokunarak seç.';
+      'Kartta görmek istediğin anlamlara ve bir örneğe dokunarak seç. Kendi eklediklerin kartta en üstte durur.';
 
   @override
   String get removeSaved => 'Kaydı kaldır';
@@ -692,14 +692,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get addOwnMeaning => 'Anlamı kendin ekle';
 
   @override
-  String get editOwnMeaning => 'Eklediğin anlamı düzenle';
-
-  @override
   String get meaningLabel => 'Anlam';
 
   @override
-  String get meaningHelper =>
-      'Birden çok anlamı virgülle ayır. Boş bırakırsan eklediğin anlam silinir.';
+  String get meaningHelper => 'Birden çok anlamı virgülle ayır.';
 
   @override
   String get addToDictionary => 'Sözlüğe ekle';
@@ -830,9 +826,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get imageMissing => 'Bu sayfanın görüntüsü yok.';
-
-  @override
-  String get searchingOnline => 'İnternette aranıyor…';
 
   @override
   String get onlineFailed => 'İnternete bağlanılamadı.';
@@ -1324,4 +1317,145 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get appThemeHint => 'Raf teması bütün uygulamanın renklerini belirler';
+
+  @override
+  String get badgesTitle => 'Rozetler';
+
+  @override
+  String badgesSummary(int earned, int total) {
+    return 'Rozetler · $earned / $total';
+  }
+
+  @override
+  String badgeEarnedOn(String date) {
+    return 'Kazanıldı · $date';
+  }
+
+  @override
+  String get newBadge => 'Yeni rozet!';
+
+  @override
+  String newBadges(int count) {
+    return '$count yeni rozet!';
+  }
+
+  @override
+  String get seeBadges => 'Rozetlere bak';
+
+  @override
+  String get badgeStreak7 => 'Bir hafta';
+
+  @override
+  String get badgeStreak7Desc => '7 gün üst üste oku ya da kart çalış';
+
+  @override
+  String get badgeStreak30 => 'Bir ay';
+
+  @override
+  String get badgeStreak30Desc => '30 gün üst üste oku ya da kart çalış';
+
+  @override
+  String get badgeLearned100 => 'Yüz kelime';
+
+  @override
+  String get badgeLearned100Desc => '100 kelimeyi öğren';
+
+  @override
+  String get badgeLearned500 => 'Beş yüz kelime';
+
+  @override
+  String get badgeLearned500Desc => '500 kelimeyi öğren';
+
+  @override
+  String get badgeGoal7 => 'Hedef avcısı';
+
+  @override
+  String get badgeGoal7Desc => 'Günlük kart hedefini 7 gün tuttur';
+
+  @override
+  String get badgeRead10h => 'Kitap kurdu';
+
+  @override
+  String get badgeRead10hDesc => 'Toplam 10 saat oku';
+
+  @override
+  String get badgeBookFinished => 'Son sayfa';
+
+  @override
+  String get badgeBookFinishedDesc => 'Bir kitabı sonuna kadar oku';
+
+  @override
+  String get badgeBookMastered => 'Kitabın kelimeleri';
+
+  @override
+  String get badgeBookMasteredDesc =>
+      'Bir kitabın bütün kartlarını öğren (en az 10 kart)';
+
+  @override
+  String get badgeCombo20 => 'Yirmilik kombo';
+
+  @override
+  String get badgeCombo20Desc => 'Tek oturumda 20 kartı art arda bil';
+
+  @override
+  String get badgeShelfScan => 'Raf kaşifi';
+
+  @override
+  String get badgeShelfScanDesc => 'Raf fotoğrafından kitap ekle';
+
+  @override
+  String get quickRound => 'Hızlı tur';
+
+  @override
+  String quickRoundCount(int count) {
+    return '$count kart';
+  }
+
+  @override
+  String get quickRoundOver => 'Süre doldu!';
+
+  @override
+  String get quickRoundCards => 'Kart';
+
+  @override
+  String get quickRoundCombo => 'En uzun kombo';
+
+  @override
+  String get quickRoundAccuracy => 'İsabet';
+
+  @override
+  String get quickRoundAgain => 'Tekrar';
+
+  @override
+  String get addMeaning => 'Anlam ekle';
+
+  @override
+  String meaningRemoved(String meaning) {
+    return '“$meaning” silindi';
+  }
+
+  @override
+  String get edit => 'Düzenle';
+
+  @override
+  String get yourHint => 'İpucun';
+
+  @override
+  String get addHint => 'Kendi ipucunu yaz';
+
+  @override
+  String get hintHelper =>
+      'Kelimeyi sana hatırlatacak bir not: benzetme, çağrışım, küçük bir hikâye.';
+
+  @override
+  String get showHint => 'İpucunu göster';
+
+  @override
+  String get translating => 'Çeviri aranıyor…';
+
+  @override
+  String get correctText => 'Metni düzelt';
+
+  @override
+  String get textCorrected => 'Metin düzeltildi';
 }

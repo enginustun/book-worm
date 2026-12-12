@@ -2719,6 +2719,15 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, VocabCard> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _hintMeta = const VerificationMeta('hint');
+  @override
+  late final GeneratedColumn<String> hint = GeneratedColumn<String>(
+    'hint',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
@@ -2819,6 +2828,7 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, VocabCard> {
     contextSentence,
     exampleSource,
     exampleTarget,
+    hint,
     status,
     ease,
     interval,
@@ -2925,6 +2935,12 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, VocabCard> {
           data['example_target']!,
           _exampleTargetMeta,
         ),
+      );
+    }
+    if (data.containsKey('hint')) {
+      context.handle(
+        _hintMeta,
+        hint.isAcceptableOrUnknown(data['hint']!, _hintMeta),
       );
     }
     if (data.containsKey('status')) {
@@ -3034,6 +3050,10 @@ class $CardsTable extends Cards with TableInfo<$CardsTable, VocabCard> {
         DriftSqlType.string,
         data['${effectivePrefix}example_target'],
       ),
+      hint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}hint'],
+      ),
       status: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}status'],
@@ -3094,6 +3114,9 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
   final String? exampleSource;
   final String? exampleTarget;
 
+  /// Kullanıcının kendi ipucu (çağrışım, benzetme).
+  final String? hint;
+
   /// new, learning, known (eski alan; durum tekrar bilgisinden çıkarılır).
   final String status;
   final double ease;
@@ -3117,6 +3140,7 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
     this.contextSentence,
     this.exampleSource,
     this.exampleTarget,
+    this.hint,
     required this.status,
     required this.ease,
     required this.interval,
@@ -3149,6 +3173,9 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
     }
     if (!nullToAbsent || exampleTarget != null) {
       map['example_target'] = Variable<String>(exampleTarget);
+    }
+    if (!nullToAbsent || hint != null) {
+      map['hint'] = Variable<String>(hint);
     }
     map['status'] = Variable<String>(status);
     map['ease'] = Variable<double>(ease);
@@ -3188,6 +3215,7 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
       exampleTarget: exampleTarget == null && nullToAbsent
           ? const Value.absent()
           : Value(exampleTarget),
+      hint: hint == null && nullToAbsent ? const Value.absent() : Value(hint),
       status: Value(status),
       ease: Value(ease),
       interval: Value(interval),
@@ -3220,6 +3248,7 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
       contextSentence: serializer.fromJson<String?>(json['contextSentence']),
       exampleSource: serializer.fromJson<String?>(json['exampleSource']),
       exampleTarget: serializer.fromJson<String?>(json['exampleTarget']),
+      hint: serializer.fromJson<String?>(json['hint']),
       status: serializer.fromJson<String>(json['status']),
       ease: serializer.fromJson<double>(json['ease']),
       interval: serializer.fromJson<int>(json['interval']),
@@ -3245,6 +3274,7 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
       'contextSentence': serializer.toJson<String?>(contextSentence),
       'exampleSource': serializer.toJson<String?>(exampleSource),
       'exampleTarget': serializer.toJson<String?>(exampleTarget),
+      'hint': serializer.toJson<String?>(hint),
       'status': serializer.toJson<String>(status),
       'ease': serializer.toJson<double>(ease),
       'interval': serializer.toJson<int>(interval),
@@ -3268,6 +3298,7 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
     Value<String?> contextSentence = const Value.absent(),
     Value<String?> exampleSource = const Value.absent(),
     Value<String?> exampleTarget = const Value.absent(),
+    Value<String?> hint = const Value.absent(),
     String? status,
     double? ease,
     int? interval,
@@ -3294,6 +3325,7 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
     exampleTarget: exampleTarget.present
         ? exampleTarget.value
         : this.exampleTarget,
+    hint: hint.present ? hint.value : this.hint,
     status: status ?? this.status,
     ease: ease ?? this.ease,
     interval: interval ?? this.interval,
@@ -3330,6 +3362,7 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
       exampleTarget: data.exampleTarget.present
           ? data.exampleTarget.value
           : this.exampleTarget,
+      hint: data.hint.present ? data.hint.value : this.hint,
       status: data.status.present ? data.status.value : this.status,
       ease: data.ease.present ? data.ease.value : this.ease,
       interval: data.interval.present ? data.interval.value : this.interval,
@@ -3359,6 +3392,7 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
           ..write('contextSentence: $contextSentence, ')
           ..write('exampleSource: $exampleSource, ')
           ..write('exampleTarget: $exampleTarget, ')
+          ..write('hint: $hint, ')
           ..write('status: $status, ')
           ..write('ease: $ease, ')
           ..write('interval: $interval, ')
@@ -3384,6 +3418,7 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
     contextSentence,
     exampleSource,
     exampleTarget,
+    hint,
     status,
     ease,
     interval,
@@ -3408,6 +3443,7 @@ class VocabCard extends DataClass implements Insertable<VocabCard> {
           other.contextSentence == this.contextSentence &&
           other.exampleSource == this.exampleSource &&
           other.exampleTarget == this.exampleTarget &&
+          other.hint == this.hint &&
           other.status == this.status &&
           other.ease == this.ease &&
           other.interval == this.interval &&
@@ -3430,6 +3466,7 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
   final Value<String?> contextSentence;
   final Value<String?> exampleSource;
   final Value<String?> exampleTarget;
+  final Value<String?> hint;
   final Value<String> status;
   final Value<double> ease;
   final Value<int> interval;
@@ -3450,6 +3487,7 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
     this.contextSentence = const Value.absent(),
     this.exampleSource = const Value.absent(),
     this.exampleTarget = const Value.absent(),
+    this.hint = const Value.absent(),
     this.status = const Value.absent(),
     this.ease = const Value.absent(),
     this.interval = const Value.absent(),
@@ -3471,6 +3509,7 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
     this.contextSentence = const Value.absent(),
     this.exampleSource = const Value.absent(),
     this.exampleTarget = const Value.absent(),
+    this.hint = const Value.absent(),
     this.status = const Value.absent(),
     this.ease = const Value.absent(),
     this.interval = const Value.absent(),
@@ -3494,6 +3533,7 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
     Expression<String>? contextSentence,
     Expression<String>? exampleSource,
     Expression<String>? exampleTarget,
+    Expression<String>? hint,
     Expression<String>? status,
     Expression<double>? ease,
     Expression<int>? interval,
@@ -3515,6 +3555,7 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
       if (contextSentence != null) 'context_sentence': contextSentence,
       if (exampleSource != null) 'example_source': exampleSource,
       if (exampleTarget != null) 'example_target': exampleTarget,
+      if (hint != null) 'hint': hint,
       if (status != null) 'status': status,
       if (ease != null) 'ease': ease,
       if (interval != null) 'interval': interval,
@@ -3538,6 +3579,7 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
     Value<String?>? contextSentence,
     Value<String?>? exampleSource,
     Value<String?>? exampleTarget,
+    Value<String?>? hint,
     Value<String>? status,
     Value<double>? ease,
     Value<int>? interval,
@@ -3559,6 +3601,7 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
       contextSentence: contextSentence ?? this.contextSentence,
       exampleSource: exampleSource ?? this.exampleSource,
       exampleTarget: exampleTarget ?? this.exampleTarget,
+      hint: hint ?? this.hint,
       status: status ?? this.status,
       ease: ease ?? this.ease,
       interval: interval ?? this.interval,
@@ -3606,6 +3649,9 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
     if (exampleTarget.present) {
       map['example_target'] = Variable<String>(exampleTarget.value);
     }
+    if (hint.present) {
+      map['hint'] = Variable<String>(hint.value);
+    }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
@@ -3647,6 +3693,7 @@ class CardsCompanion extends UpdateCompanion<VocabCard> {
           ..write('contextSentence: $contextSentence, ')
           ..write('exampleSource: $exampleSource, ')
           ..write('exampleTarget: $exampleTarget, ')
+          ..write('hint: $hint, ')
           ..write('status: $status, ')
           ..write('ease: $ease, ')
           ..write('interval: $interval, ')
@@ -7034,6 +7081,7 @@ typedef $$CardsTableCreateCompanionBuilder = CardsCompanion Function({
   Value<String?> contextSentence,
   Value<String?> exampleSource,
   Value<String?> exampleTarget,
+  Value<String?> hint,
   Value<String> status,
   Value<double> ease,
   Value<int> interval,
@@ -7055,6 +7103,7 @@ typedef $$CardsTableUpdateCompanionBuilder = CardsCompanion Function({
   Value<String?> contextSentence,
   Value<String?> exampleSource,
   Value<String?> exampleTarget,
+  Value<String?> hint,
   Value<String> status,
   Value<double> ease,
   Value<int> interval,
@@ -7154,6 +7203,11 @@ class $$CardsTableFilterComposer extends Composer<_$AppDatabase, $CardsTable> {
 
   ColumnFilters<String> get exampleTarget => $composableBuilder(
     column: $table.exampleTarget,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hint => $composableBuilder(
+    column: $table.hint,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7298,6 +7352,11 @@ class $$CardsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get hint => $composableBuilder(
+    column: $table.hint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get status => $composableBuilder(
     column: $table.status,
     builder: (column) => ColumnOrderings(column),
@@ -7433,6 +7492,9 @@ class $$CardsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get hint =>
+      $composableBuilder(column: $table.hint, builder: (column) => column);
+
   GeneratedColumn<String> get status =>
       $composableBuilder(column: $table.status, builder: (column) => column);
 
@@ -7547,6 +7609,7 @@ class $$CardsTableTableManager
                 Value<String?> contextSentence = const Value.absent(),
                 Value<String?> exampleSource = const Value.absent(),
                 Value<String?> exampleTarget = const Value.absent(),
+                Value<String?> hint = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<double> ease = const Value.absent(),
                 Value<int> interval = const Value.absent(),
@@ -7567,6 +7630,7 @@ class $$CardsTableTableManager
                 contextSentence: contextSentence,
                 exampleSource: exampleSource,
                 exampleTarget: exampleTarget,
+                hint: hint,
                 status: status,
                 ease: ease,
                 interval: interval,
@@ -7589,6 +7653,7 @@ class $$CardsTableTableManager
                 Value<String?> contextSentence = const Value.absent(),
                 Value<String?> exampleSource = const Value.absent(),
                 Value<String?> exampleTarget = const Value.absent(),
+                Value<String?> hint = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<double> ease = const Value.absent(),
                 Value<int> interval = const Value.absent(),
@@ -7609,6 +7674,7 @@ class $$CardsTableTableManager
                 contextSentence: contextSentence,
                 exampleSource: exampleSource,
                 exampleTarget: exampleTarget,
+                hint: hint,
                 status: status,
                 ease: ease,
                 interval: interval,

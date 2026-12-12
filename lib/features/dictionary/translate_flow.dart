@@ -2,12 +2,13 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/dictionary/offline_translate.dart';
-import '../../core/dictionary/online_translate.dart' show capitalizeFirst;
+import '../../core/dictionary/meanings.dart';
 import '../../core/dictionary/speech.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Cihazda çeviri: önce Apple Çeviri (dil paketi yoksa sistemin indirme
 /// penceresi), olmazsa ML Kit yedeği (modeli yoksa onayla indirilir).
+/// Sonuç sözlükteki anlamlar gibi küçük harfle başlar.
 /// Çeviri bulunamazsa kullanıcıya söylenir ve null döner.
 Future<String?> translateOnDevice(
   BuildContext context,
@@ -36,7 +37,7 @@ Future<String?> translateOnDevice(
     result = null;
   }
   if (result != null && result.trim().isNotEmpty) {
-    return capitalizeFirst(result.trim());
+    return lowercaseFirst(result.trim(), language: target);
   }
   if (!context.mounted) return null;
 
@@ -92,7 +93,7 @@ Future<String?> translateOnDevice(
       source: source,
       target: target,
     );
-    return text2.isEmpty ? null : capitalizeFirst(text2);
+    return text2.isEmpty ? null : lowercaseFirst(text2, language: target);
   } catch (_) {
     messenger
       ..hideCurrentSnackBar()

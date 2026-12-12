@@ -78,6 +78,20 @@ class StudyHeader extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 12),
+            // Hızlı tur: 60 saniyede tekrarı gelen kartlar.
+            IconButton.filledTonal(
+              key: const ValueKey('quick_round'),
+              tooltip: l10n.quickRound,
+              icon: const Icon(Icons.bolt),
+              onPressed: due == 0
+                  ? null
+                  : () => context.push(
+                      bookId == null
+                          ? '/quick-round'
+                          : '/quick-round?book=$bookId',
+                    ),
+            ),
+            const SizedBox(width: 4),
             FilledButton.icon(
               icon: const Icon(Icons.school_outlined),
               label: Text(l10n.study),

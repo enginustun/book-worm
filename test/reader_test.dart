@@ -211,7 +211,7 @@ void main() {
       // A1 seçili: hepsi A1, hepsi A1 rengiyle.
       final a1 = colored();
       expect(a1.keys, containsAll(['Paragraph', 'of', 'page']));
-      expect(a1['Paragraph'], cefrColor(1).withAlpha(40));
+      expect(a1['Paragraph'], cefrColor(1, dark: false));
       await tester.tap(find.byKey(const ValueKey('reader_level')));
       await settle(tester);
       await tester.tap(find.byKey(const ValueKey('reader_level_2')));
@@ -515,6 +515,61 @@ void main() {
         await tester.pump(const Duration(seconds: 2));
       },
     );
+
+    testWidgets('seçilen kelime sayfanın içinde düzeltilir, geri alınır', (
+      tester,
+    ) async {
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await open(tester, ReaderMode.paged);
+      final text = find.descendant(
+        of: find.byType(PageView),
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is RichText &&
+              w.text.toPlainText().contains('Paragraph of page 1.'),
+        ),
+      );
+      Future<String?> edited() async =>
+          (await tester.runAsync(() => db.getPages(bookId)))!.first.editedText;
+
+      // Uzun basıp kalem düğmesi.
+      await tester.longPressAt(tester.getTopLeft(text) + const Offset(20, 10));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('correct_selection')));
+      await settle(tester);
+      final field = find.byKey(const ValueKey('inline_edit_field'));
+      expect(tester.widget<TextField>(field).controller!.text, 'Paragraph');
+      await tester.enterText(field, 'Pages');
+      await tester.tap(find.byKey(const ValueKey('edit_save')));
+      await settle(tester);
+      expect(await edited(), 'Pages of page 1.');
+      expect(field, findsNothing);
+      await tester.tap(find.text('Geri al'));
+      await settle(tester);
+      expect(await edited(), 'Paragraph of page 1.');
+
+      // Dokununca açılan anlam penceresinden; vazgeçince değişmez.
+      await tester.tapAt(tester.getTopLeft(text) + const Offset(30, 10));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('correct_word')));
+      await settle(tester);
+      await tester.enterText(field, 'x');
+      await tester.tap(find.byKey(const ValueKey('edit_cancel')));
+      await settle(tester);
+      expect(await edited(), 'Paragraph of page 1.');
+      expect(text, findsOneWidget);
+
+      // Seçim menüsünden açılan Sözlük penceresinden de düzeltilir.
+      await tester.longPressAt(tester.getTopLeft(text) + const Offset(20, 10));
+      await settle(tester);
+      await tester.tap(find.text('Sözlük'));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('correct_word')));
+      await settle(tester);
+      expect(field, findsOneWidget);
+      expect(find.byKey(const ValueKey('hl_add')), findsNothing);
+      await tester.pump(const Duration(seconds: 9));
+    });
 
     testWidgets('Sözlük açılıp kapanınca seçim ve menü yerinde kalır', (
       tester,
