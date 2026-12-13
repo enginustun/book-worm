@@ -712,25 +712,28 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Okuma ekranında [pageId] sayfasında geçen [seconds] saniyeyi ekler.
-  /// Toplam [needed] saniyeye ulaşınca sayfa okunmuş sayılır (bir kez).
+  /// Toplam [needed] saniyeye ulaşınca ve sayfanın bütün metni ekranda
+  /// görüldüyse ([seenAll]) sayfa okunmuş sayılır (bir kez).
   Future<void> addPageReadTime(
     int bookId,
     int pageId,
     int seconds, {
     required int needed,
+    required bool seenAll,
   }) => customStatement(
     'INSERT INTO page_reads (page_id, book_id, seconds, read_at) '
-    'VALUES (?1, ?2, ?3, CASE WHEN ?3 >= ?4 THEN ?5 END) '
+    'VALUES (?1, ?2, ?3, CASE WHEN ?6 AND ?3 >= ?4 THEN ?5 END) '
     'ON CONFLICT(page_id) DO UPDATE SET '
     'seconds = seconds + excluded.seconds, '
     'read_at = COALESCE(read_at, '
-    'CASE WHEN seconds + excluded.seconds >= ?4 THEN ?5 END)',
+    'CASE WHEN ?6 AND seconds + excluded.seconds >= ?4 THEN ?5 END)',
     [
       pageId,
       bookId,
       seconds,
       needed,
       DateTime.now().millisecondsSinceEpoch ~/ 1000,
+      seenAll ? 1 : 0,
     ],
   ).then((_) => notifyUpdates({TableUpdate.onTable(pageReads)}));
 

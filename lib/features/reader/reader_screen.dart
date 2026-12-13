@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -94,6 +95,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       listening: () => _reading && !_readPaused,
     );
     _current.addListener(_followDwell);
+    // Açılan menü ve pencerelerdeki dokunuşlar da okurun ekranda olduğunu
+    // gösterir (okuma ekranının Listener'ı onları görmez).
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onAnyPointer);
     _current.addListener(_followPage);
     Speech.onRange = (id, start, end) {
       if (id == _readId) {
@@ -127,12 +131,58 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _dwell.page = i < _pages.length ? _pages[i].id : null;
   }
 
+  void _onAnyPointer(PointerEvent e) {
+    if (e is! PointerDownEvent) return;
+    _readingTimer.touch();
+    _dwell.touch();
+  }
+
+  /// Bütün metni ekranda görülmüş sayfalar (bu açılışta). Sayfa ancak sonu
+  /// da görüldüyse okunmuş sayılır: üst kısmında beklemek yetmez.
+  final _seenAll = <int>{};
+
   void _savePageTime(int pageId, int seconds) => _db.addPageReadTime(
     widget.bookId,
     pageId,
     seconds,
     needed: _pageNeeds[pageId] ?? requiredReadSeconds(0),
+    seenAll: _seenAll.contains(pageId),
   );
+
+  /// [index] sayfasının sonu ekranda göründü. Süresi zaten dolduysa sayfa
+  /// hemen okunmuş sayılır.
+  void _sawEnd(int index) {
+    if (index < 0 || index >= _pages.length) return;
+    final id = _pages[index].id;
+    if (!_seenAll.add(id)) return;
+    if (_dwell.page == id) _dwell.flush();
+    _savePageTime(id, 0);
+  }
+
+  /// Sayfa sayfa modda sayfanın kendi kaydırması sonuna geldi mi (ya da
+  /// sayfa ekrana sığıyor mu). Alttaki boşluk sayılmaz.
+  bool _onPageScroll(int index, ScrollMetrics m) {
+    if (m.axis == Axis.vertical && m.extentAfter <= 56) _sawEnd(index);
+    return false;
+  }
+
+  /// Kaydırmalı modda sonu ekranın altından yukarı çıkmış sayfalar.
+  void _checkSeenInScroll(RenderBox viewport) {
+    final bottom =
+        viewport.localToGlobal(Offset.zero).dy + viewport.size.height;
+    for (final entry in _itemKeys.entries) {
+      if (_sawAll(entry.key)) continue;
+      final box = entry.value.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.attached || !box.hasSize) continue;
+      final end = box.localToGlobal(Offset(0, box.size.height)).dy;
+      if (end <= bottom + 1) _sawEnd(entry.key);
+    }
+  }
+
+  bool _sawAll(int index) =>
+      index >= 0 &&
+      index < _pages.length &&
+      _seenAll.contains(_pages[index].id);
   late final AppLifecycleListener _lifecycle;
 
   // --- Sesli okuma ---
@@ -415,6 +465,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _returnTimer?.cancel();
     _savePosition();
     _lifecycle.dispose();
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onAnyPointer);
     _readingTimer.dispose();
     _dwell.dispose();
     if (_reading) {
@@ -525,6 +576,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final viewport =
         _viewportKey.currentContext?.findRenderObject() as RenderBox?;
     if (viewport == null || !viewport.hasSize) return;
+    _checkSeenInScroll(viewport);
     // Sonuna gelindiyse son sayfa okunuyordur: kısa bir son sayfa üst
     // çeyreğe hiç çıkamaz, yoksa kitap sondan bir önceki sayfada kalırdı.
     if (_scroll.hasClients) {
@@ -632,6 +684,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     ];
     _readerPages = readerPages;
     _paged = paged;
+    if (!paged) {
+      // Kaydırmadan da (ilk karede, sayfalar değişince) sonu görünen
+      // sayfalara bakılır.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final viewport =
+            _viewportKey.currentContext?.findRenderObject() as RenderBox?;
+        if (mounted && viewport != null && viewport.hasSize) {
+          _checkSeenInScroll(viewport);
+        }
+      });
+    }
     _readLanguage = languageByCode(book.language).visionCode;
     if (paged && _pageController == null) {
       _pageController = PageController(initialPage: _current.value);
@@ -792,9 +855,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               controller: _pageController!,
               index: i,
               background: colors.background,
-              child: SingleChildScrollView(
-                padding: textPadding.copyWith(top: 16, bottom: 48),
-                child: pageBody(i),
+              child: NotificationListener<ScrollMetricsNotification>(
+                onNotification: (n) => _onPageScroll(i, n.metrics),
+                child: NotificationListener<ScrollUpdateNotification>(
+                  onNotification: (n) => _onPageScroll(i, n.metrics),
+                  child: SingleChildScrollView(
+                    padding: textPadding.copyWith(top: 16, bottom: 48),
+                    child: pageBody(i),
+                  ),
+                ),
               ),
             ),
           )

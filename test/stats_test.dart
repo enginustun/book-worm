@@ -87,11 +87,17 @@ void main() {
     await db.saveReadingPosition(book, ids[3]);
     expect((await db.watchReadingProgress().first)[book], 0.0);
     // Yalnız yeterince durulan sayfalar okunmuş sayılır; süre birikir.
-    await db.addPageReadTime(book, ids[0], 5, needed: 10);
+    await db.addPageReadTime(book, ids[0], 5, needed: 10, seenAll: true);
     expect((await db.watchReadingProgress().first)[book], 0.0);
-    await db.addPageReadTime(book, ids[0], 5, needed: 10);
-    await db.addPageReadTime(book, ids[1], 12, needed: 10);
-    await db.addPageReadTime(book, ids[2], 1, needed: 10);
+    await db.addPageReadTime(book, ids[0], 5, needed: 10, seenAll: true);
+    await db.addPageReadTime(book, ids[1], 12, needed: 10, seenAll: true);
+    await db.addPageReadTime(book, ids[2], 1, needed: 10, seenAll: true);
+    // Süre doldu ama sonu görülmedi: sayılmaz; sonu görülünce sayılır.
+    await db.addPageReadTime(book, ids[3], 20, needed: 10, seenAll: false);
+    expect(await db.readPageIds(book), {ids[0], ids[1]});
+    await db.addPageReadTime(book, ids[3], 0, needed: 10, seenAll: true);
+    expect(await db.readPageIds(book), {ids[0], ids[1], ids[3]});
+    await db.markPageUnread(ids[3]);
     expect((await db.watchReadingProgress().first)[book], 0.5);
     expect(await db.readPageIds(book), {ids[0], ids[1]});
     await db.updateBook(book, const BooksCompanion(totalPages: Value(10)));

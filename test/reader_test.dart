@@ -216,7 +216,46 @@ void main() {
       await settle(tester);
       expect(await tester.runAsync(() => db.readPageIds(bookId)), isEmpty);
       expect(find.byIcon(Icons.done_all), findsNothing);
+      // Sayfada kalmaya devam edince yeniden okundu sayılır.
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await settle(tester);
+      expect(await tester.runAsync(() => db.readPageIds(bookId)), {
+        pages[0].id,
+      });
+      expect(find.byIcon(Icons.done_all), findsOneWidget);
     });
+
+    for (final mode in ReaderMode.values) {
+      testWidgets('$mode: uzun sayfa sonu görülmeden okundu sayılmaz', (
+        tester,
+      ) async {
+        // ~120 kelime: 36 sn ister ve ekrana sığmaz.
+        final long = List.generate(
+          12,
+          (p) => List.filled(10, 'lorem$p').join(' '),
+        ).join('\n\n');
+        await open(tester, mode, textOf: (i) => '$long end$i.');
+        final pages = await tester.runAsync(() => db.getPages(bookId));
+        Future<Set<int>?> ids() =>
+            tester.runAsync(() => db.readPageIds(bookId));
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(seconds: 1));
+        }
+        await settle(tester);
+        expect(await ids(), isEmpty);
+        // Sayfanın sonuna kaydırılınca süre dolmuş olduğundan hemen sayılır.
+        for (var i = 0; i < 3; i++) {
+          await tester.dragFrom(const Offset(200, 700), const Offset(0, -600));
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+        await settle(tester);
+        await tester.pump(const Duration(seconds: 1));
+        await settle(tester);
+        expect(await ids(), contains(pages![0].id));
+      });
+    }
 
     testWidgets('kelime seviyesi seçilince o ve üstündekiler renklenir', (
       tester,
