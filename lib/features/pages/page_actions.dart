@@ -57,19 +57,51 @@ Future<void> retakePage(
   await ref.read(ocrQueueProvider).kick();
 }
 
-/// Sayfaya uzun basınca açılan işlemler.
-Future<void> showPageActions(
+/// Sorup siler; taranan sayfa geri gelmez.
+Future<void> confirmDeletePage(
   BuildContext context,
   WidgetRef ref,
   BookPage page,
-) {
+) async {
+  final l10n = AppLocalizations.of(context);
+  final db = ref.read(databaseProvider);
+  final files = ref.read(appFilesProvider);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(l10n.deletePageTitle),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c, false),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(c, true),
+          child: Text(l10n.delete),
+        ),
+      ],
+    ),
+  );
+  if (ok != true) return;
+  await db.deletePage(page.id);
+  await files.deleteIfExists(page.imagePath);
+}
+
+/// Sayfaya uzun basınca açılan işlemler. [onMove]: "Yerini değiştir".
+Future<void> showPageActions(
+  BuildContext context,
+  WidgetRef ref,
+  BookPage page, {
+  required VoidCallback onMove,
+}) {
   final l10n = AppLocalizations.of(context);
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (c) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      child: ListView(
+        shrinkWrap: true,
         children: [
           ListTile(
             leading: const Icon(Icons.photo_camera_outlined),
@@ -98,6 +130,28 @@ Future<void> showPageActions(
             onChanged: (_) {
               Navigator.pop(c);
               toggleToc(ref, page);
+            },
+          ),
+          ListTile(
+            key: const ValueKey('move_page'),
+            leading: const Icon(Icons.swap_horiz),
+            title: Text(l10n.movePage),
+            subtitle: Text(l10n.movePageHelp),
+            onTap: () {
+              Navigator.pop(c);
+              onMove();
+            },
+          ),
+          ListTile(
+            key: const ValueKey('delete_page'),
+            leading: Icon(
+              Icons.delete_outline,
+              color: Theme.of(c).colorScheme.error,
+            ),
+            title: Text(l10n.delete),
+            onTap: () {
+              Navigator.pop(c);
+              confirmDeletePage(context, ref, page);
             },
           ),
         ],

@@ -415,7 +415,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pagesHint =>
-      'İpucu: sayfaya uzun basarak yeniden çekebilir, ilk sayfa ya da içindekiler olarak işaretleyebilirsin.';
+      'İpucu: sayfaya uzun basarak yeniden çekebilir, işaretleyebilir, taşıyabilir ya da silebilirsin.';
 
   @override
   String get notScanned => 'Taranmadı';
@@ -1504,23 +1504,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get textCorrected => 'Metin düzeltildi';
 
   @override
-  String get markReadingPlace => 'Burada kaldım';
-
-  @override
-  String get removeReadingPlace => 'Kaldığım yer işaretini kaldır';
-
-  @override
-  String get readingPlace => 'Kaldığım yer';
-
-  @override
-  String readingPlaceMarked(String word) {
-    return 'Kaldığın yer işaretlendi: $word';
-  }
-
-  @override
-  String get readingPlaceRemoved => 'Kaldığın yer işareti kaldırıldı';
-
-  @override
   String get standMode => 'Stand modu';
 
   @override
@@ -1578,7 +1561,38 @@ class AppLocalizationsTr extends AppLocalizations {
       'Gösterim: sayfa çevrilir, el çekilir, telefon kendiliğinden çeker';
 
   @override
+  String get markReadingPlace => 'Burada kaldım';
+
+  @override
+  String get removeReadingPlace => 'Kaldığım yer işaretini kaldır';
+
+  @override
+  String get readingPlace => 'Kaldığım yer';
+
+  @override
+  String readingPlaceMarked(String word) {
+    return 'Kaldığın yer işaretlendi: $word';
+  }
+
+  @override
+  String get readingPlaceRemoved => 'Kaldığın yer işareti kaldırıldı';
+
+  @override
   String get standHintNoPage => 'Karede sayfa yok, kitabı yerleştir';
+
+  @override
+  String get movePage => 'Yerini değiştir';
+
+  @override
+  String get movePageHelp => 'Sonra sayfanın geleceği yere dokun.';
+
+  @override
+  String movePageTarget(String page) {
+    return '$page nereye gelsin? Oradaki sayfaya dokun.';
+  }
+
+  @override
+  String get firstPageBadge => 'İlk sayfa';
 
   @override
   String get storageSection => 'Depolama';

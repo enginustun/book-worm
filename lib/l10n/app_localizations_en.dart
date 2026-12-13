@@ -426,7 +426,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pagesHint =>
-      'Tip: long-press a page to retake it or mark it as the first page or the contents page.';
+      'Tip: long-press a page to retake, mark, move or delete it.';
 
   @override
   String get notScanned => 'Not scanned';
@@ -1547,23 +1547,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get textCorrected => 'Text corrected';
 
   @override
-  String get markReadingPlace => 'I stopped here';
-
-  @override
-  String get removeReadingPlace => 'Remove reading place';
-
-  @override
-  String get readingPlace => 'My reading place';
-
-  @override
-  String readingPlaceMarked(String word) {
-    return 'Reading place marked: $word';
-  }
-
-  @override
-  String get readingPlaceRemoved => 'Reading place removed';
-
-  @override
   String get standMode => 'Stand mode';
 
   @override
@@ -1621,7 +1604,38 @@ class AppLocalizationsEn extends AppLocalizations {
       'Demo: the page is turned, the hand moves away, the phone captures on its own';
 
   @override
+  String get markReadingPlace => 'I stopped here';
+
+  @override
+  String get removeReadingPlace => 'Remove reading place';
+
+  @override
+  String get readingPlace => 'My reading place';
+
+  @override
+  String readingPlaceMarked(String word) {
+    return 'Reading place marked: $word';
+  }
+
+  @override
+  String get readingPlaceRemoved => 'Reading place removed';
+
+  @override
   String get standHintNoPage => 'No page in view, place the book';
+
+  @override
+  String get movePage => 'Move page';
+
+  @override
+  String get movePageHelp => 'Then tap where the page should go.';
+
+  @override
+  String movePageTarget(String page) {
+    return 'Where should $page go? Tap the page in that spot.';
+  }
+
+  @override
+  String get firstPageBadge => 'First page';
 
   @override
   String get storageSection => 'Storage';

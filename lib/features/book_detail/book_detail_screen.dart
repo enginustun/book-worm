@@ -18,7 +18,7 @@ import 'toc_list.dart';
 import '../cards/card_list.dart';
 import '../cards/cards_screen.dart';
 import '../highlights/highlights_ui.dart';
-import '../pages/pages_list.dart';
+import '../pages/pages_grid.dart';
 import '../scanner/page_camera.dart';
 import 'book_actions.dart';
 
@@ -209,7 +209,7 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
               ],
               body: TabBarView(
                 children: [
-                  PagesList(bookId: book.id),
+                  PagesGrid(bookId: book.id),
                   TocList(bookId: book.id),
                   HighlightsList(
                     bookId: book.id,

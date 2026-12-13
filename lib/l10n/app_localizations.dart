@@ -794,7 +794,7 @@ abstract class AppLocalizations {
   /// No description provided for @pagesHint.
   ///
   /// In tr, this message translates to:
-  /// **'İpucu: sayfaya uzun basarak yeniden çekebilir, ilk sayfa ya da içindekiler olarak işaretleyebilirsin.'**
+  /// **'İpucu: sayfaya uzun basarak yeniden çekebilir, işaretleyebilir, taşıyabilir ya da silebilirsin.'**
   String get pagesHint;
 
   /// No description provided for @notScanned.
@@ -2741,36 +2741,6 @@ abstract class AppLocalizations {
   /// **'Metin düzeltildi'**
   String get textCorrected;
 
-  /// No description provided for @markReadingPlace.
-  ///
-  /// In tr, this message translates to:
-  /// **'Burada kaldım'**
-  String get markReadingPlace;
-
-  /// No description provided for @removeReadingPlace.
-  ///
-  /// In tr, this message translates to:
-  /// **'Kaldığım yer işaretini kaldır'**
-  String get removeReadingPlace;
-
-  /// No description provided for @readingPlace.
-  ///
-  /// In tr, this message translates to:
-  /// **'Kaldığım yer'**
-  String get readingPlace;
-
-  /// No description provided for @readingPlaceMarked.
-  ///
-  /// In tr, this message translates to:
-  /// **'Kaldığın yer işaretlendi: {word}'**
-  String readingPlaceMarked(String word);
-
-  /// No description provided for @readingPlaceRemoved.
-  ///
-  /// In tr, this message translates to:
-  /// **'Kaldığın yer işareti kaldırıldı'**
-  String get readingPlaceRemoved;
-
   /// No description provided for @standMode.
   ///
   /// In tr, this message translates to:
@@ -2873,11 +2843,65 @@ abstract class AppLocalizations {
   /// **'Gösterim: sayfa çevrilir, el çekilir, telefon kendiliğinden çeker'**
   String get standIntroAnimation;
 
+  /// No description provided for @markReadingPlace.
+  ///
+  /// In tr, this message translates to:
+  /// **'Burada kaldım'**
+  String get markReadingPlace;
+
+  /// No description provided for @removeReadingPlace.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaldığım yer işaretini kaldır'**
+  String get removeReadingPlace;
+
+  /// No description provided for @readingPlace.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaldığım yer'**
+  String get readingPlace;
+
+  /// No description provided for @readingPlaceMarked.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaldığın yer işaretlendi: {word}'**
+  String readingPlaceMarked(String word);
+
+  /// No description provided for @readingPlaceRemoved.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaldığın yer işareti kaldırıldı'**
+  String get readingPlaceRemoved;
+
   /// No description provided for @standHintNoPage.
   ///
   /// In tr, this message translates to:
   /// **'Karede sayfa yok, kitabı yerleştir'**
   String get standHintNoPage;
+
+  /// No description provided for @movePage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yerini değiştir'**
+  String get movePage;
+
+  /// No description provided for @movePageHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sonra sayfanın geleceği yere dokun.'**
+  String get movePageHelp;
+
+  /// No description provided for @movePageTarget.
+  ///
+  /// In tr, this message translates to:
+  /// **'{page} nereye gelsin? Oradaki sayfaya dokun.'**
+  String movePageTarget(String page);
+
+  /// No description provided for @firstPageBadge.
+  ///
+  /// In tr, this message translates to:
+  /// **'İlk sayfa'**
+  String get firstPageBadge;
 
   /// No description provided for @storageSection.
   ///

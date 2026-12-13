@@ -592,6 +592,69 @@ void main() {
     expect(find.text('Taranıyor'), findsNothing);
   });
 
+  testWidgets('sayfalar galeride: simgeler, yerini değiştirme, silme', (
+    tester,
+  ) async {
+    late int id;
+    final p = <int>[];
+    await tester.runAsync(() async {
+      id = await db.addBook(BooksCompanion.insert(title: 'I, Robot'));
+      for (var i = 0; i < 4; i++) {
+        p.add(await db.addPage(id, 'p$i.jpg'));
+        await db.updatePage(
+          p[i],
+          PagesCompanion(
+            imagePath: const Value(null),
+            ocrStatus: const Value(OcrStatus.done),
+            isToc: Value(i == 0),
+            printedPageNo: Value(i == 1 ? 1 : null),
+          ),
+        );
+      }
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    ProviderScope.containerOf(tester.element(find.byType(BookWormApp)))
+        .read(routerProvider)
+        .go('/library/book/$id');
+    await settle(tester);
+    Finder tile(int i) => find.byKey(ValueKey('page_tile_${p[i]}'));
+    // Yan yana dururlar.
+    expect(tester.getTopLeft(tile(0)).dy, tester.getTopLeft(tile(1)).dy);
+    expect(find.byKey(ValueKey('toc_badge_${p[0]}')), findsOneWidget);
+    expect(find.byKey(ValueKey('first_badge_${p[1]}')), findsOneWidget);
+    expect(find.byKey(ValueKey('first_badge_${p[2]}')), findsNothing);
+
+    List<int>? order;
+    Future<void> readOrder() async {
+      unawaited(
+        db.watchPages(id).first.then((l) => order = [for (final x in l) x.id]),
+      );
+      await settle(tester);
+    }
+
+    await tester.longPress(tile(3));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('move_page')));
+    await settle(tester);
+    expect(find.textContaining('nereye gelsin?'), findsOneWidget);
+    await tester.tap(tile(1));
+    await settle(tester);
+    await readOrder();
+    expect(order, [p[0], p[3], p[1], p[2]]);
+    expect(find.textContaining('nereye gelsin?'), findsNothing);
+
+    await tester.longPress(tile(2));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('delete_page')));
+    await settle(tester);
+    await tester.tap(find.widgetWithText(FilledButton, 'Sil'));
+    await settle(tester);
+    await readOrder();
+    expect(order, [p[0], p[3], p[1]]);
+  });
+
   testWidgets('kitap detayından okumaya kitap açılarak geçilir', (
     tester,
   ) async {

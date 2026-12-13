@@ -282,7 +282,7 @@
   "markToc": "İçindekiler sayfası",
   "markTocHelp": "Bölümler İçindekiler sekmesinde listelenir",
   "tocBadge": "İçindekiler",
-  "pagesHint": "İpucu: sayfaya uzun basarak yeniden çekebilir, ilk sayfa ya da içindekiler olarak işaretleyebilirsin.",
+  "pagesHint": "İpucu: sayfaya uzun basarak yeniden çekebilir, işaretleyebilir, taşıyabilir ya da silebilirsin.",
   "notScanned": "Taranmadı",
   "read": "Oku",
   "readerModePaged": "Sayfa sayfa",
@@ -857,18 +857,6 @@
   "translating": "Çeviri aranıyor…",
   "correctText": "Metni düzelt",
   "textCorrected": "Metin düzeltildi",
-  "markReadingPlace": "Burada kaldım",
-  "removeReadingPlace": "Kaldığım yer işaretini kaldır",
-  "readingPlace": "Kaldığım yer",
-  "readingPlaceMarked": "Kaldığın yer işaretlendi: {word}",
-  "@readingPlaceMarked": {
-    "placeholders": {
-      "word": {
-        "type": "String"
-      }
-    }
-  },
-  "readingPlaceRemoved": "Kaldığın yer işareti kaldırıldı",
   "standMode": "Stand modu",
   "standHintStart": "Kitabı çerçeveye yerleştir",
   "standHintTurn": "Çekildi. Sayfayı çevir",
@@ -886,7 +874,30 @@
   "standIntroStep4": "Kısa sesi duyunca sonraki sayfaya geç. Bulanık çıkarsa uyarı sesiyle yeniden çekilir.",
   "standIntroStart": "Başla",
   "standIntroAnimation": "Gösterim: sayfa çevrilir, el çekilir, telefon kendiliğinden çeker",
+  "markReadingPlace": "Burada kaldım",
+  "removeReadingPlace": "Kaldığım yer işaretini kaldır",
+  "readingPlace": "Kaldığım yer",
+  "readingPlaceMarked": "Kaldığın yer işaretlendi: {word}",
+  "readingPlaceRemoved": "Kaldığın yer işareti kaldırıldı",
+  "@readingPlaceMarked": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
   "standHintNoPage": "Karede sayfa yok, kitabı yerleştir",
+  "movePage": "Yerini değiştir",
+  "movePageHelp": "Sonra sayfanın geleceği yere dokun.",
+  "movePageTarget": "{page} nereye gelsin? Oradaki sayfaya dokun.",
+  "@movePageTarget": {
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "firstPageBadge": "İlk sayfa",
   "storageSection": "Depolama",
   "storageBooks": "Kitapların kapladığı alan",
   "storageOriginals": "{size} orijinal sayfa fotoğrafı",
