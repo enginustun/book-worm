@@ -1018,5 +1018,8 @@
   "undoTidyFailed": "Geri alınamadı: orijinal fotoğraf yok",
   "tidyPage": "Kırp ve düzleştir",
   "tidyPageHelp": "Yazının dışını keser; metin değişmez, geri alınabilir",
-  "tidyPageFailed": "Bu sayfa düzenlenemedi (az yazı, resim ya da hata); olduğu gibi duruyor"
+  "tidyPageFailed": "Bu sayfa düzenlenemedi (az yazı, resim ya da hata); olduğu gibi duruyor",
+  "pageReadBadge": "Okundu",
+  "markPageUnread": "Okunmadı olarak işaretle",
+  "markPageUnreadHelp": "Sayfa yeniden okununca sayılır"
 }

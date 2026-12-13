@@ -588,6 +588,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (_dwell.page == null) _followDwell();
 
     final numbers = ref.watch(pageNumbersProvider(widget.bookId));
+    final readPages =
+        ref.watch(readPagesProvider(widget.bookId)).value ?? const <int>{};
     final chapters = ref.watch(chaptersProvider(widget.bookId));
     final highlights =
         ref.watch(highlightsProvider(widget.bookId)).value ?? const [];
@@ -719,6 +721,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       },
       page: readerPages[i],
       title: pageTitle(l10n, numbers[pages[i].id], i),
+      read: readPages.contains(pages[i].id),
+      onMarkUnread: () => _db.markPageUnread(pages[i].id),
       style: style,
       colors: colors,
       showDivider: !paged && i > 0,
@@ -1219,10 +1223,75 @@ class _EditBar extends StatelessWidget {
   }
 }
 
+/// Sayfanın başındaki numara. Okunan sayfada yeşil ve tikli; dokununca
+/// sayfa okunmadı yapılabilir.
+class _PageHeading extends StatelessWidget {
+  const _PageHeading({
+    required this.title,
+    required this.style,
+    required this.read,
+    required this.readColor,
+    this.onMarkUnread,
+  });
+
+  final String title;
+  final TextStyle style;
+  final bool read;
+  final Color readColor;
+  final VoidCallback? onMarkUnread;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!read) return Text(title, style: style, textAlign: TextAlign.center);
+    final l10n = AppLocalizations.of(context);
+    final label = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(Icons.check_circle, size: 13, color: readColor),
+        const SizedBox(width: 4),
+        Text(
+          title,
+          style: style.copyWith(color: readColor, fontWeight: FontWeight.w600),
+        ),
+      ],
+    );
+    return Semantics(
+      label: '$title, ${l10n.pageReadBadge}',
+      excludeSemantics: true,
+      button: onMarkUnread != null,
+      child: onMarkUnread == null
+          ? label
+          : PopupMenuButton<void>(
+              key: ValueKey('page_read_$title'),
+              tooltip: l10n.pageReadBadge,
+              padding: EdgeInsets.zero,
+              itemBuilder: (_) => [
+                PopupMenuItem<void>(
+                  key: const ValueKey('mark_page_unread'),
+                  onTap: onMarkUnread,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.remove_done),
+                    title: Text(l10n.markPageUnread),
+                    subtitle: Text(l10n.markPageUnreadHelp),
+                  ),
+                ),
+              ],
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: label,
+              ),
+            ),
+    );
+  }
+}
+
 class _PageBody extends StatelessWidget {
   const _PageBody({
     required this.page,
     required this.title,
+    this.read = false,
+    this.onMarkUnread,
     required this.style,
     required this.colors,
     required this.showDivider,
@@ -1260,6 +1329,11 @@ class _PageBody extends StatelessWidget {
 
   final ReaderPage page;
   final String title;
+
+  /// Sayfa gerçekten okundu mu (bkz. `PageReads`): başlık yeşil ve tikli,
+  /// dokununca "Okunmadı olarak işaretle".
+  final bool read;
+  final VoidCallback? onMarkUnread;
   final TextStyle style;
   final ReaderColors colors;
   final bool showDivider;
@@ -1293,6 +1367,15 @@ class _PageBody extends StatelessWidget {
     final muted = TextStyle(color: colors.muted, fontSize: 12);
     final gap = style.fontSize! * 0.7;
     final status = page.page.ocrStatus;
+    final heading = _PageHeading(
+      title: title,
+      style: muted,
+      read: read,
+      readColor: colors.isDark
+          ? const Color(0xFF81C784)
+          : const Color(0xFF2E7D32),
+      onMarkUnread: onMarkUnread,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1304,7 +1387,7 @@ class _PageBody extends StatelessWidget {
                 Expanded(child: Divider(color: colors.muted.withAlpha(80))),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: Text(title, style: muted),
+                  child: heading,
                 ),
                 Expanded(child: Divider(color: colors.muted.withAlpha(80))),
               ],
@@ -1313,7 +1396,7 @@ class _PageBody extends StatelessWidget {
         else
           Padding(
             padding: EdgeInsets.only(bottom: gap),
-            child: Text(title, style: muted, textAlign: TextAlign.center),
+            child: Center(child: heading),
           ),
         for (final e in page.toc)
           InkWell(

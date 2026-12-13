@@ -498,5 +498,8 @@
   "undoTidyFailed": "Couldn't undo: the original photo is gone",
   "tidyPage": "Crop and straighten",
   "tidyPageHelp": "Cuts away everything around the text; the text doesn't change and you can undo",
-  "tidyPageFailed": "This page couldn't be tidied (little text, a picture or an error); it stays as it is"
+  "tidyPageFailed": "This page couldn't be tidied (little text, a picture or an error); it stays as it is",
+  "pageReadBadge": "Read",
+  "markPageUnread": "Mark as unread",
+  "markPageUnreadHelp": "Counts again once you read it"
 }

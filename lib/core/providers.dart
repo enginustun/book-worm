@@ -32,6 +32,11 @@ final pagesProvider = StreamProvider.family<List<BookPage>, int>(
   (ref, bookId) => ref.watch(databaseProvider).watchPages(bookId),
 );
 
+/// Kitabın gerçekten okunan sayfaları (bkz. `PageReads`).
+final readPagesProvider = StreamProvider.family<Set<int>, int>(
+  (ref, bookId) => ref.watch(databaseProvider).watchReadPageIds(bookId),
+);
+
 final pageProvider = StreamProvider.family<BookPage?, int>(
   (ref, id) => ref.watch(databaseProvider).watchPage(id),
 );

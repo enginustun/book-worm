@@ -735,12 +735,18 @@ class AppDatabase extends _$AppDatabase {
   ).then((_) => notifyUpdates({TableUpdate.onTable(pageReads)}));
 
   /// Kitabın okunmuş sayılan sayfaları.
-  Future<Set<int>> readPageIds(int bookId) async {
-    final rows = await (select(
-      pageReads,
-    )..where((r) => r.bookId.equals(bookId) & r.readAt.isNotNull())).get();
-    return {for (final r in rows) r.pageId};
-  }
+  Future<Set<int>> readPageIds(int bookId) => watchReadPageIds(bookId).first;
+
+  Stream<Set<int>> watchReadPageIds(int bookId) =>
+      (select(pageReads)
+            ..where((r) => r.bookId.equals(bookId) & r.readAt.isNotNull()))
+          .watch()
+          .map((rows) => {for (final r in rows) r.pageId});
+
+  /// Sayfayı okunmadı yapar: biriken süresi de silinir, yeniden okununca
+  /// sayılır.
+  Future<void> markPageUnread(int pageId) =>
+      (delete(pageReads)..where((r) => r.pageId.equals(pageId))).go();
 
   /// Kitap başına okuma ilerlemesi (0-1): gerçekten okunan (yeterince
   /// üzerinde durulan) sayfalar / taranan sayfa sayısı (basılı toplam daha

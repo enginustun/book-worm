@@ -41,6 +41,8 @@ class _PagesGridState extends ConsumerState<PagesGrid> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final numbers = ref.watch(pageNumbersProvider(widget.bookId));
+    final readPages =
+        ref.watch(readPagesProvider(widget.bookId)).value ?? const <int>{};
     return ref
         .watch(pagesProvider(widget.bookId))
         .when(
@@ -132,6 +134,7 @@ class _PagesGridState extends ConsumerState<PagesGrid> {
                               title: pageTitle(l10n, numbers[page.id], i),
                               number: numbers[page.id]?.number,
                               isFirst: i == first,
+                              read: readPages.contains(page.id),
                               moving: i == moving,
                               onTap: moving >= 0
                                   ? () => _moveTo(pages, i)
@@ -166,6 +169,7 @@ class _PageTile extends ConsumerWidget {
     required this.title,
     required this.number,
     required this.isFirst,
+    this.read = false,
     required this.moving,
     required this.onTap,
     required this.onLongPress,
@@ -175,6 +179,9 @@ class _PageTile extends ConsumerWidget {
   final String title;
   final int? number;
   final bool isFirst;
+
+  /// Gerçekten okundu: numaranın yanında yeşil tik.
+  final bool read;
   final bool moving;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
@@ -213,6 +220,7 @@ class _PageTile extends ConsumerWidget {
       label: [
         title,
         if (isFirst) l10n.firstPageBadge,
+        if (read) l10n.pageReadBadge,
         if (page.isToc) l10n.tocBadge,
         if (page.ocrStatus == OcrStatus.pending) l10n.ocrPending,
         if (page.ocrStatus == OcrStatus.failed) l10n.ocrFailed,
@@ -251,15 +259,31 @@ class _PageTile extends ConsumerWidget {
                   width: double.infinity,
                   color: Colors.black54,
                   padding: const EdgeInsets.symmetric(vertical: 1),
-                  child: Text(
-                    number == null ? '–' : '$number',
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (read) ...[
+                        Icon(
+                          Icons.check_circle,
+                          key: ValueKey('read_badge_${page.id}'),
+                          size: 12,
+                          color: const Color(0xFF81C784),
+                        ),
+                        const SizedBox(width: 3),
+                      ],
+                      Flexible(
+                        child: Text(
+                          number == null ? '–' : '$number',
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

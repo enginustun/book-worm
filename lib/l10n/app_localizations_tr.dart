@@ -1716,4 +1716,13 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get tidyPageFailed =>
       'Bu sayfa düzenlenemedi (az yazı, resim ya da hata); olduğu gibi duruyor';
+
+  @override
+  String get pageReadBadge => 'Okundu';
+
+  @override
+  String get markPageUnread => 'Okunmadı olarak işaretle';
+
+  @override
+  String get markPageUnreadHelp => 'Sayfa yeniden okununca sayılır';
 }

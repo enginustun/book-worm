@@ -1760,4 +1760,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tidyPageFailed =>
       'This page couldn\'t be tidied (little text, a picture or an error); it stays as it is';
+
+  @override
+  String get pageReadBadge => 'Read';
+
+  @override
+  String get markPageUnread => 'Mark as unread';
+
+  @override
+  String get markPageUnreadHelp => 'Counts again once you read it';
 }

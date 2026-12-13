@@ -3088,6 +3088,24 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Bu sayfa düzenlenemedi (az yazı, resim ya da hata); olduğu gibi duruyor'**
   String get tidyPageFailed;
+
+  /// No description provided for @pageReadBadge.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okundu'**
+  String get pageReadBadge;
+
+  /// No description provided for @markPageUnread.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okunmadı olarak işaretle'**
+  String get markPageUnread;
+
+  /// No description provided for @markPageUnreadHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa yeniden okununca sayılır'**
+  String get markPageUnreadHelp;
 }
 
 class _AppLocalizationsDelegate

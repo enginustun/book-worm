@@ -122,6 +122,21 @@ Future<void> showPageActions(
               markFirstPage(ref, page);
             },
           ),
+          if (ref
+                  .read(readPagesProvider(page.bookId))
+                  .value
+                  ?.contains(page.id) ??
+              false)
+            ListTile(
+              key: const ValueKey('mark_page_unread'),
+              leading: const Icon(Icons.remove_done),
+              title: Text(l10n.markPageUnread),
+              subtitle: Text(l10n.markPageUnreadHelp),
+              onTap: () {
+                Navigator.pop(c);
+                ref.read(databaseProvider).markPageUnread(page.id);
+              },
+            ),
           CheckboxListTile(
             secondary: const Icon(Icons.list_alt),
             title: Text(l10n.markToc),
