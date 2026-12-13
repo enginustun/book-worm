@@ -186,6 +186,23 @@ class Cards extends Table {
 
 /// Kullanıcının sözlüğe kendi eklediği anlam (gömülü sözlükte olmayan ya
 /// da eksik kalan kelimeler için). Sözlük aramasında en önde gösterilir.
+/// Okuma ekranında sayfada geçen süre. Süre sayfanın kelime sayısına göre
+/// gereken süreyi (`requiredReadSeconds`) doldurunca [readAt] yazılır ve
+/// sayfa okunmuş sayılır; ilerleme ve "kitap bitti" rozeti bundan çıkar.
+/// Sayfayı hızla geçmek ilerleme saymaz (şema v19).
+@DataClassName('PageRead')
+class PageReads extends Table {
+  IntColumn get pageId =>
+      integer().references(Pages, #id, onDelete: KeyAction.cascade)();
+  IntColumn get bookId =>
+      integer().references(Books, #id, onDelete: KeyAction.cascade)();
+  IntColumn get seconds => integer().withDefault(const Constant(0))();
+  DateTimeColumn get readAt => dateTime().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {pageId};
+}
+
 /// Günlük etkinlik: seri ve haftalık özet için. [day] yerel tarih
 /// (yyyy-MM-dd).
 @DataClassName('ActivityDay')
@@ -229,6 +246,7 @@ class Settings extends Table {
     UserWords,
     Activity,
     Settings,
+    PageReads,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -236,7 +254,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'bookworm'));
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -289,6 +307,14 @@ class AppDatabase extends _$AppDatabase {
       if (from >= 2 && from < 18) {
         await m.addColumn(pages, pages.untidiedLines);
       }
+      if (from < 19) {
+        // İlerleme artık okunan sayfalardan: eski "kalınan sayfa"
+        // yüzdeleri sıfırlanır, kalınan yer durur. Eskiden hızlı
+        // kaydırmayla kazanılmış olabilecek "kitap bitti" rozeti silinir
+        // ki gerçekten bitince yeniden kutlansın.
+        await m.createTable(pageReads);
+        await _forgetBadge('bookFinished');
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -310,6 +336,20 @@ class AppDatabase extends _$AppDatabase {
       }
     },
   );
+
+  Future<void> _forgetBadge(String id) async {
+    final row = await (select(
+      settings,
+    )..where((s) => s.key.equals('badges_earned'))).getSingleOrNull();
+    if (row == null) return;
+    final kept = row.value
+        .split(',')
+        .where((e) => e.isNotEmpty && e.split('@').first != id)
+        .join(',');
+    await (update(settings)..where((s) => s.key.equals('badges_earned'))).write(
+      SettingsCompanion(value: Value(kept)),
+    );
+  }
 
   // --- Kitaplar ---
 
@@ -671,16 +711,50 @@ class AppDatabase extends _$AppDatabase {
         .map((rows) => {for (final r in rows) r.day: r});
   }
 
-  /// Kitap başına okuma ilerlemesi (0-1): kalınan sayfanın sırası /
-  /// taranan sayfa sayısı (basılı toplam daha büyükse o).
+  /// Okuma ekranında [pageId] sayfasında geçen [seconds] saniyeyi ekler.
+  /// Toplam [needed] saniyeye ulaşınca sayfa okunmuş sayılır (bir kez).
+  Future<void> addPageReadTime(
+    int bookId,
+    int pageId,
+    int seconds, {
+    required int needed,
+  }) => customStatement(
+    'INSERT INTO page_reads (page_id, book_id, seconds, read_at) '
+    'VALUES (?1, ?2, ?3, CASE WHEN ?3 >= ?4 THEN ?5 END) '
+    'ON CONFLICT(page_id) DO UPDATE SET '
+    'seconds = seconds + excluded.seconds, '
+    'read_at = COALESCE(read_at, '
+    'CASE WHEN seconds + excluded.seconds >= ?4 THEN ?5 END)',
+    [
+      pageId,
+      bookId,
+      seconds,
+      needed,
+      DateTime.now().millisecondsSinceEpoch ~/ 1000,
+    ],
+  ).then((_) => notifyUpdates({TableUpdate.onTable(pageReads)}));
+
+  /// Kitabın okunmuş sayılan sayfaları.
+  Future<Set<int>> readPageIds(int bookId) async {
+    final rows = await (select(
+      pageReads,
+    )..where((r) => r.bookId.equals(bookId) & r.readAt.isNotNull())).get();
+    return {for (final r in rows) r.pageId};
+  }
+
+  /// Kitap başına okuma ilerlemesi (0-1): gerçekten okunan (yeterince
+  /// üzerinde durulan) sayfalar / taranan sayfa sayısı (basılı toplam daha
+  /// büyükse o). Kalınan sayfa ilerleme saymaz: sona kaydırmak kitabı
+  /// bitirmez.
   Stream<Map<int, double>> watchReadingProgress() =>
       customSelect(
         'SELECT b.id AS id, b.total_pages AS total_pages, '
-        '(SELECT COUNT(*) FROM pages p WHERE p.book_id = b.id AND p.sort_index <= '
-        '(SELECT sort_index FROM pages WHERE id = b.last_read_page_id)) AS done, '
+        '(SELECT COUNT(*) FROM page_reads r WHERE r.book_id = b.id '
+        'AND r.read_at IS NOT NULL) AS done, '
         '(SELECT COUNT(*) FROM pages p WHERE p.book_id = b.id) AS scanned '
-        'FROM books b WHERE b.last_read_page_id IS NOT NULL',
-        readsFrom: {books, pages},
+        'FROM books b WHERE b.last_read_page_id IS NOT NULL '
+        'OR EXISTS (SELECT 1 FROM page_reads r WHERE r.book_id = b.id)',
+        readsFrom: {books, pages, pageReads},
       ).watch().map(
         (rows) => {
           for (final r in rows)

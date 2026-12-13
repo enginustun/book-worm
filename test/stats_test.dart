@@ -1,5 +1,6 @@
 import 'package:bookworm/core/db/database.dart';
 import 'package:bookworm/core/srs/sm2.dart';
+import 'package:bookworm/core/stats/page_dwell.dart';
 import 'package:bookworm/core/stats/reading_timer.dart';
 import 'package:bookworm/core/stats/streak.dart';
 import 'package:drift/drift.dart' show Value;
@@ -82,9 +83,66 @@ void main() {
       ids.add(await db.addPage(book, 'p$i.jpg'));
     }
     expect((await db.watchReadingProgress().first)[book], isNull);
-    await db.saveReadingPosition(book, ids[1]);
+    // Sona kaydırmak ilerleme saymaz.
+    await db.saveReadingPosition(book, ids[3]);
+    expect((await db.watchReadingProgress().first)[book], 0.0);
+    // Yalnız yeterince durulan sayfalar okunmuş sayılır; süre birikir.
+    await db.addPageReadTime(book, ids[0], 5, needed: 10);
+    expect((await db.watchReadingProgress().first)[book], 0.0);
+    await db.addPageReadTime(book, ids[0], 5, needed: 10);
+    await db.addPageReadTime(book, ids[1], 12, needed: 10);
+    await db.addPageReadTime(book, ids[2], 1, needed: 10);
     expect((await db.watchReadingProgress().first)[book], 0.5);
+    expect(await db.readPageIds(book), {ids[0], ids[1]});
     await db.updateBook(book, const BooksCompanion(totalPages: Value(10)));
     expect((await db.watchReadingProgress().first)[book], 0.2);
   });
+
+  test('okuma için gereken süre kelime sayısından', () {
+    expect(wordCount('Hello, world — it’s 2026!'), 5);
+    expect(requiredReadSeconds(0), 2);
+    expect(requiredReadSeconds(19), 2);
+    expect(requiredReadSeconds(20), 3);
+    expect(requiredReadSeconds(200), 30);
+    expect(requiredReadSeconds(1000), 45);
+  });
+
+  test(
+    'sayfa süresi: sayfa değişince kaydeder, boşta ve arka planda saymaz',
+    () {
+      var t = DateTime(2026);
+      var listening = false;
+      final flushed = <(int, int)>[];
+      final dwell = PageDwell(
+        onFlush: (p, s) => flushed.add((p, s)),
+        listening: () => listening,
+        clock: () => t,
+        startTimer: false,
+      );
+      void seconds(int n) {
+        for (var i = 0; i < n; i++) {
+          t = t.add(const Duration(seconds: 1));
+          dwell.tick();
+        }
+      }
+
+      seconds(3); // sayfa yok
+      dwell.page = 1;
+      seconds(2);
+      dwell.page = 2; // hızlı geçiş: 2 sn
+      seconds(7); // 5 sn'de bir kaydeder
+      expect(flushed, [(1, 2), (2, 5)]);
+      // 3 dakikadan uzun dokunulmazsa saymaz, sesli okumada sayar.
+      t = t.add(const Duration(minutes: 4));
+      seconds(3);
+      listening = true;
+      seconds(1);
+      dwell.setActive(false);
+      seconds(4);
+      dwell.setActive(true);
+      seconds(1);
+      dwell.dispose();
+      expect(flushed, [(1, 2), (2, 5), (2, 3), (2, 1)]);
+    },
+  );
 }

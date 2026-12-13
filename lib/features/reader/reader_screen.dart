@@ -22,6 +22,7 @@ import '../cards/card_list.dart';
 import '../cards/cards_screen.dart';
 import '../../core/dictionary/speech.dart';
 import '../../core/languages/languages.dart';
+import '../../core/stats/page_dwell.dart';
 import '../../core/stats/reading_timer.dart';
 import '../pronunciation/pronunciation_sheet.dart';
 import '../settings/voice_picker.dart';
@@ -87,6 +88,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       onFlush: (s) => _db.addActivity(DateTime.now(), seconds: s),
     );
     _current.addListener(_readingTimer.touch);
+    // Gerçek okuma: sayfada yeterince durulunca sayfa okunmuş sayılır.
+    _dwell = PageDwell(
+      onFlush: _savePageTime,
+      listening: () => _reading && !_readPaused,
+    );
+    _current.addListener(_followDwell);
     _current.addListener(_followPage);
     Speech.onRange = (id, start, end) {
       if (id == _readId) {
@@ -97,12 +104,35 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       if (id == _readId && mounted) _readFrom(_readPage + 1);
     };
     _lifecycle = AppLifecycleListener(
-      onResume: () => _readingTimer.setActive(true),
-      onPause: () => _readingTimer.setActive(false),
+      onResume: () {
+        _readingTimer.setActive(true);
+        _dwell.setActive(true);
+      },
+      onPause: () {
+        _readingTimer.setActive(false);
+        _dwell.setActive(false);
+      },
     );
   }
 
   late final ReadingTimer _readingTimer;
+  late final PageDwell _dwell;
+
+  /// Sayfa kimliği → okunmuş sayılması için gereken saniye.
+  final _pageNeeds = <int, int>{};
+  List<BookPage>? _needsOf;
+
+  void _followDwell() {
+    final i = _current.value;
+    _dwell.page = i < _pages.length ? _pages[i].id : null;
+  }
+
+  void _savePageTime(int pageId, int seconds) => _db.addPageReadTime(
+    widget.bookId,
+    pageId,
+    seconds,
+    needed: _pageNeeds[pageId] ?? requiredReadSeconds(0),
+  );
   late final AppLifecycleListener _lifecycle;
 
   // --- Sesli okuma ---
@@ -386,6 +416,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _savePosition();
     _lifecycle.dispose();
     _readingTimer.dispose();
+    _dwell.dispose();
     if (_reading) {
       _saveReadPosition();
       Speech.stopReading().catchError((_) {});
@@ -534,6 +565,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       );
     }
     _pages = pages;
+    if (!identical(pages, _needsOf)) {
+      _needsOf = pages;
+      for (final p in pages) {
+        _pageNeeds[p.id] = requiredReadSeconds(
+          wordCount(p.editedText ?? p.ocrText),
+        );
+      }
+    }
     if (pages.isEmpty) {
       return Scaffold(
         appBar: AppBar(title: Text(book.title)),
@@ -546,6 +585,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     }
     _position(pages, book);
     if (_current.value >= pages.length) _current.value = pages.length - 1;
+    if (_dwell.page == null) _followDwell();
 
     final numbers = ref.watch(pageNumbersProvider(widget.bookId));
     final chapters = ref.watch(chaptersProvider(widget.bookId));
@@ -805,7 +845,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           : SystemUiOverlayStyle.dark,
       // Her dokunuş (kaydırma dahil) okuma süresini canlı tutar.
       child: Listener(
-        onPointerDown: (_) => _readingTimer.touch(),
+        onPointerDown: (_) {
+          _readingTimer.touch();
+          _dwell.touch();
+        },
         child: Scaffold(
           key: _scaffoldKey,
           backgroundColor: colors.background,

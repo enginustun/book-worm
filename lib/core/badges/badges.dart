@@ -78,8 +78,10 @@ class BadgeStats {
   };
 }
 
-/// Bir kitap sonuna kadar okunmuş sayılır.
-const finishedAt = 0.98;
+/// Bir kitap bitmiş sayılır: sayfalarının bu kadarı gerçekten okunduysa
+/// (bkz. `watchReadingProgress`). Birkaç sayfayı atlamak bitirmeyi
+/// engellemesin.
+const finishedAt = 0.95;
 
 /// Bir kitabın kartları "bitti" sayılması için en az kart sayısı.
 const masteredMinCards = 10;
