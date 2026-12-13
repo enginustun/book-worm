@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'ocr_punctuation.dart';
+
 /// OCR'dan gelen bir satır; konum sayfaya oranla (0-1, sol üstten).
 class OcrLine {
   const OcrLine(this.text, this.box);
@@ -43,10 +45,13 @@ class PageText {
 /// - Sayfa numarasıyla aynı satırdaki ya da kitap adı/yazarıyla eşleşen
 ///   üst satırlar (sayfa üst bilgisi) atılır.
 /// - Satırlar paragraflara birleştirilir (bkz. [buildParagraphs]).
+/// - Noktalama hataları [language] kurallarıyla düzeltilir (bkz.
+///   [fixOcrPunctuation]).
 PageText analyzePage(
   List<OcrLine> lines, {
   List<String> runningHeaders = const [],
   double edge = 0.1,
+  String language = 'en',
 }) {
   bool isNumber(OcrLine l) => parsePageNumber(l) != null;
 
@@ -79,15 +84,33 @@ PageText analyzePage(
   // Vision satırları okuma sırasıyla verir. Kavisli ya da eğik sayfalarda
   // kutular üst üste bindiği için yeniden sıralamak sırayı bozuyordu; bu
   // yüzden gelen sıra korunur.
-  final body = lines
+  var body = lines
       .where((l) => !identical(l, pageLine) && !isHeader(l))
       .where((l) => l.text.trim().isNotEmpty)
+      .map((l) => OcrLine(fixOcrPunctuation(l.text, language: language), l.box))
       .toList();
 
-  return PageText(
-    buildParagraphs(body),
-    pageLine == null ? null : parsePageNumber(pageLine),
-  );
+  // İngiliz dizgisinde konuşmalar tek tırnakla; OCR'ın çift okuduğu
+  // tırnaklar düzeltilir, eksik kalanlar paragrafta tamamlanır.
+  final single =
+      language == 'en' && prefersSingleQuotes(body.map((l) => l.text));
+  if (single) {
+    body = [for (final l in body) OcrLine(toSingleQuotes(l.text), l.box)];
+  }
+  var text = buildParagraphs(body);
+  if (single) {
+    final paragraphs = text.split('\n\n');
+    text = [
+      for (var i = 0; i < paragraphs.length; i++)
+        balanceDialogue(
+          paragraphs[i],
+          first: i == 0,
+          last: i == paragraphs.length - 1,
+        ),
+    ].join('\n\n');
+  }
+
+  return PageText(text, pageLine == null ? null : parsePageNumber(pageLine));
 }
 
 /// Sayfa kenarındaki bir satırı sayfa numarası olarak okur. Eski stil

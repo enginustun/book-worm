@@ -20,8 +20,9 @@ final class VisionOcrPlugin: NSObject {
           return
         }
         let languages = args["languages"] as? [String] ?? ["en-US"]
+        let customWords = args["customWords"] as? [String] ?? []
         DispatchQueue.global(qos: .userInitiated).async {
-          let response = recognize(path: path, languages: languages)
+          let response = recognize(path: path, languages: languages, customWords: customWords)
           DispatchQueue.main.async { result(response) }
         }
       case "detectDocumentInFrame":
@@ -264,7 +265,9 @@ final class VisionOcrPlugin: NSObject {
     return url.path
   }
 
-  private static func recognize(path: String, languages: [String]) -> Any {
+  private static func recognize(path: String, languages: [String], customWords: [String] = [])
+    -> Any
+  {
     let url = URL(fileURLWithPath: path) as CFURL
     guard let source = CGImageSourceCreateWithURL(url, nil),
       let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
@@ -283,6 +286,8 @@ final class VisionOcrPlugin: NSObject {
     request.recognitionLevel = .accurate
     request.usesLanguageCorrection = true
     request.recognitionLanguages = languages
+    // Kitaba özgü adlar dil düzeltmesinde "yanlış" sayılıp bozulmasın.
+    if !customWords.isEmpty { request.customWords = customWords }
 
     let start = Date()
     let handler = VNImageRequestHandler(cgImage: image, orientation: orientation, options: [:])
@@ -293,14 +298,18 @@ final class VisionOcrPlugin: NSObject {
     }
     let ms = Int(Date().timeIntervalSince(start) * 1000)
 
-    let fixer = OcrWordFixer(languageCode: languages.first ?? "en-US")
+    let fixer = OcrWordFixer(
+      languageCode: languages.first ?? "en-US", customWords: customWords)
 
     // Vision kutuları 0-1 arası ve sol alttan başlar; üstten başlayana çeviriyoruz.
     let lines: [[String: Any]] = (request.results ?? []).compactMap { obs in
-      guard let candidate = obs.topCandidates(1).first else { return nil }
+      // İlk aday her zaman en doğrusu değil; adaylar arasından yazım
+      // denetimine en uygun olan seçilir (bkz. OcrWordFixer.pick).
+      let candidates = obs.topCandidates(10)
+      guard let candidate = candidates.first else { return nil }
       let box = obs.boundingBox
       return [
-        "text": fixer.fix(candidate.string),
+        "text": fixer.fix(fixer.pick(candidates.map { $0.string })),
         "confidence": Double(candidate.confidence),
         "left": Double(box.minX),
         "top": Double(1 - box.maxY),

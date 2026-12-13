@@ -7,6 +7,7 @@ import '../../core/db/database.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../pages/page_actions.dart';
+import '../pages/share_page_image.dart';
 
 /// Okurken metinden şüphe edilince sayfanın çekilen görüntüsüne bakmak
 /// için: tam ekran, iki parmakla yakınlaştırılır. Görüntü bozuksa buradan
@@ -53,6 +54,12 @@ class _PageImage extends ConsumerWidget {
           onPressed: () => Navigator.of(context).pop(),
         ),
         actions: [
+          if (path != null)
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).shareButtonLabel,
+              icon: const Icon(Icons.ios_share),
+              onPressed: () => sharePageImage(ref, page!),
+            ),
           if (page != null)
             TextButton.icon(
               style: TextButton.styleFrom(foregroundColor: Colors.white),

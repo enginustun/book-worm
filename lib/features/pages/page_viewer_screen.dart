@@ -11,6 +11,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/always_scrollbar.dart';
 import 'page_actions.dart';
 import 'page_title.dart';
+import 'share_page_image.dart';
 
 /// Sayfa görüntüleyici: görüntü ya da okunan metin. Sağa sola kaydırınca
 /// önceki/sonraki sayfaya geçilir; seçili mod (görüntü/metin) korunur.
@@ -68,6 +69,12 @@ class _PageViewerScreenState extends ConsumerState<PageViewerScreen> {
       appBar: AppBar(
         title: Text(pageTitle(l10n, numbers[page.id], _index)),
         actions: [
+          if (page.imagePath != null)
+            IconButton(
+              tooltip: MaterialLocalizations.of(context).shareButtonLabel,
+              icon: const Icon(Icons.ios_share),
+              onPressed: () => sharePageImage(ref, page),
+            ),
           PopupMenuButton<String>(
             onSelected: (v) async {
               if (v == 'number') await _editNumber(context, ref, page);

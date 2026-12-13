@@ -11,6 +11,7 @@ import '../languages/languages.dart';
 import 'page_image_compressor.dart';
 import 'page_text.dart';
 import 'page_tidy.dart';
+import 'text_migration.dart';
 import 'vision_ocr.dart';
 
 typedef RecognizePage = Future<VisionOcrResult> Function(
@@ -39,7 +40,7 @@ class PageOcrQueue {
   /// Metin çıkarma kuralları (paragraf, üst bilgi, sayfa numarası) her
   /// değiştiğinde artırılır; okunmuş sayfalar saklı OCR satırlarından
   /// görüntüyü yeniden okumadan yeniden çıkarılır.
-  static const textVersion = 2;
+  static const textVersion = 3;
 
   final AppDatabase _db;
   final AppFiles _files;
@@ -343,6 +344,7 @@ class PageOcrQueue {
     final analyzed = analyzePage(
       lines,
       runningHeaders: [book.title, book.author],
+      language: book.language,
     );
     await _db.updatePage(
       page.id,
@@ -354,6 +356,13 @@ class PageOcrQueue {
             : Value(analyzed.printedPageNo),
         ocrStatus: const Value(OcrStatus.done),
       ),
+    );
+    await migratePageAnchors(
+      _db,
+      page: page,
+      oldText: page.ocrText,
+      newText: analyzed.text,
+      language: book.language,
     );
     // Ayarlarda "fotoğrafları sakla" kapalıysa metin okununca silinir.
     final settings = await _db.readSettings();
