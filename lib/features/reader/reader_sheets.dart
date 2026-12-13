@@ -108,8 +108,12 @@ void showNoChapters(BuildContext context) {
 Future<void> showBookmarksSheet(
   BuildContext context,
   int bookId,
-  ValueChanged<int> goTo,
-) => showModalBottomSheet<void>(
+  ValueChanged<int> goTo, {
+
+  /// "Burada kaldım" işaretinin sayfası ve kelimesi; varsa en üstte durur.
+  ({int pageId, String word})? place,
+  VoidCallback? onPlace,
+}) => showModalBottomSheet<void>(
   context: context,
   isScrollControlled: true,
   showDragHandle: true,
@@ -128,7 +132,7 @@ Future<void> showBookmarksSheet(
         );
       return _SheetFrame(
         title: l10n.bookmarks,
-        child: sorted.isEmpty
+        child: sorted.isEmpty && place == null
             ? Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(l10n.bookmarksEmpty),
@@ -136,6 +140,19 @@ Future<void> showBookmarksSheet(
             : ListView(
                 shrinkWrap: true,
                 children: [
+                  if (place != null)
+                    ListTile(
+                      key: const ValueKey('reading_place'),
+                      leading: const Icon(Icons.flag),
+                      title: Text(l10n.readingPlace),
+                      subtitle: Text(
+                        '${pageTitle(l10n, numbers[place.pageId], indexById[place.pageId] ?? 0)} · ${place.word}',
+                      ),
+                      onTap: () {
+                        Navigator.pop(context);
+                        onPlace?.call();
+                      },
+                    ),
                   for (final m in sorted)
                     SwipeToDelete(
                       key: ValueKey(m.id),

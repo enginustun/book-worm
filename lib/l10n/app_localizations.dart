@@ -2662,6 +2662,36 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Metin düzeltildi'**
   String get textCorrected;
+
+  /// No description provided for @markReadingPlace.
+  ///
+  /// In tr, this message translates to:
+  /// **'Burada kaldım'**
+  String get markReadingPlace;
+
+  /// No description provided for @removeReadingPlace.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaldığım yer işaretini kaldır'**
+  String get removeReadingPlace;
+
+  /// No description provided for @readingPlace.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaldığım yer'**
+  String get readingPlace;
+
+  /// No description provided for @readingPlaceMarked.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaldığın yer işaretlendi: {word}'**
+  String readingPlaceMarked(String word);
+
+  /// No description provided for @readingPlaceRemoved.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaldığın yer işareti kaldırıldı'**
+  String get readingPlaceRemoved;
 }
 
 class _AppLocalizationsDelegate

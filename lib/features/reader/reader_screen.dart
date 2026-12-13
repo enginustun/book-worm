@@ -34,6 +34,7 @@ import 'page_text_view.dart';
 import 'reader_content.dart';
 import 'reader_sheets.dart';
 import 'reader_theme.dart';
+import 'reading_mark.dart';
 
 /// Okuma ekranı. İki mod var (Görünüm menüsünden):
 /// - Kaydırmalı: bütün kitap tek akışta aşağı kayar, sayfa geçişleri ince
@@ -80,6 +81,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     // dispose içinde ref kullanılamaz; veritabanı baştan alınır.
     _db = ref.read(databaseProvider);
     _current.addListener(_scheduleSave);
+    _loadPlace();
     // Okuma süresi: seri ve haftalık özet için.
     _readingTimer = ReadingTimer(
       onFlush: (s) => _db.addActivity(DateTime.now(), seconds: s),
@@ -115,6 +117,72 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   void _clearLookedUp() {
     _lookedUpTimer?.cancel();
     _lookedUp.value = null;
+  }
+
+  // --- Kalınan yer ("Burada kaldım") ---
+  ReadingMark? _place;
+
+  /// İşaret okunmadan kitap açılmaz: ilk kare doğru yerde kurulsun.
+  bool _placeLoaded = false;
+
+  /// Açılınca işaretli kelimeye kaydırılacak sayfa.
+  int? _revealPage;
+
+  Future<void> _loadPlace() async {
+    ReadingMark? place;
+    try {
+      place = ReadingMark.parse(
+        (await _db.readSettings())[ReadingMark.keyOf(widget.bookId)],
+      );
+    } catch (_) {
+      // İşaret okunamadıysa kitap kalınan sayfadan açılır.
+    }
+    if (!mounted) return;
+    setState(() {
+      _place = place;
+      _placeLoaded = true;
+    });
+  }
+
+  void _setPlace(ReadingMark? place) {
+    setState(() => _place = place);
+    _db
+        .writeSetting(ReadingMark.keyOf(widget.bookId), place?.encode() ?? '')
+        .catchError((_) {});
+  }
+
+  /// Kelimeyi kalınan yer yapar; zaten oradaysa işareti kaldırır.
+  void _markPlace(int page, String word, int offset) {
+    final before = _place;
+    final pageId = _pages[page].id;
+    final text = pageString(_readerPages[page].paragraphs);
+    final remove =
+        before?.pageId == pageId && before?.rangeIn(text)?.$1 == offset;
+    _setPlace(remove ? null : ReadingMark(pageId, offset, word));
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            remove ? l10n.readingPlaceRemoved : l10n.readingPlaceMarked(word),
+          ),
+          persist: false,
+          action: SnackBarAction(
+            label: l10n.undo,
+            onPressed: () {
+              if (mounted) _setPlace(before);
+            },
+          ),
+        ),
+      );
+  }
+
+  void _goToPlace() {
+    final index = _pages.indexWhere((p) => p.id == _place?.pageId);
+    if (index < 0) return;
+    goTo(index);
+    setState(() => _revealPage = index);
   }
 
   // --- Metni yerinde düzeltme ---
@@ -349,7 +417,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (_positioned || pages.isEmpty) return;
     _positioned = true;
     final target = widget.initialPageId ?? book.lastReadPageId;
-    final index = pages.indexWhere((p) => p.id == target);
+    var index = pages.indexWhere((p) => p.id == target);
+    // İşaretlenen yerden açılır; kullanıcı işareti geçip okumayı
+    // sürdürdüyse son okuduğu sayfadan.
+    if (widget.initialPageId == null) {
+      final marked = pages.indexWhere((p) => p.id == _place?.pageId);
+      if (marked >= 0 && index <= marked) {
+        index = marked;
+        _revealPage = marked;
+      }
+    }
     _current.value = index < 0 ? 0 : index;
     _anchor = _current.value;
   }
@@ -439,7 +516,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final pagesAsync = ref.watch(pagesProvider(widget.bookId));
     final pages = pagesAsync.value;
 
-    if (book == null || pages == null) {
+    if (book == null || pages == null || !_placeLoaded) {
       return Scaffold(
         backgroundColor: colors.background,
         body: const Center(child: CircularProgressIndicator()),
@@ -568,6 +645,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           ? (spoken.$2, spoken.$3)
           : null,
       onCorrect: (start, end) => _startEdit(i, start, end),
+      placeRange: _place?.pageId == pages[i].id
+          ? _place!.rangeIn(pageString(readerPages[i].paragraphs))
+          : null,
+      onMarkPlace: (word, offset) => _markPlace(i, word, offset),
+      reveal: _revealPage == i,
+      onRevealed: () => _revealPage = null,
       editing: switch (_edit) {
         final e? when e.pageId == pages[i].id => InlineEdit(
           start: e.start,
@@ -930,8 +1013,19 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                 onContents: () => chapters.isEmpty
                     ? showNoChapters(context)
                     : _scaffoldKey.currentState?.openEndDrawer(),
-                onBookmarks: () =>
-                    showBookmarksSheet(context, widget.bookId, goTo),
+                onBookmarks: () => showBookmarksSheet(
+                  context,
+                  widget.bookId,
+                  goTo,
+                  place: switch (_place) {
+                    final p? when pages.any((e) => e.id == p.pageId) => (
+                      pageId: p.pageId,
+                      word: p.word,
+                    ),
+                    _ => null,
+                  },
+                  onPlace: _goToPlace,
+                ),
                 onHighlights: () =>
                     showHighlightsSheet(context, widget.bookId, (pageId) {
                       final i = pages.indexWhere((p) => p.id == pageId);
@@ -1099,7 +1193,16 @@ class _PageBody extends StatelessWidget {
     this.onPractice,
     this.onCorrect,
     this.editing,
+    this.placeRange,
+    this.onMarkPlace,
+    this.reveal = false,
+    this.onRevealed,
   });
+
+  final (int, int)? placeRange;
+  final void Function(String word, int offset)? onMarkPlace;
+  final bool reveal;
+  final VoidCallback? onRevealed;
 
   final ReaderPage page;
   final String title;
@@ -1213,6 +1316,11 @@ class _PageBody extends StatelessWidget {
               onPractice: onPractice,
               onCorrect: onCorrect,
               editing: editing,
+              placeRange: placeRange,
+              pageColor: colors.background,
+              onMarkPlace: onMarkPlace,
+              reveal: reveal,
+              onRevealed: onRevealed,
               headingLength: headingParagraphs == 0
                   ? 0
                   : pageString(page.paragraphs.take(headingParagraphs).toList())

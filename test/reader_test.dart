@@ -12,9 +12,11 @@ import 'package:bookworm/features/reader/page_text_view.dart';
 import 'package:bookworm/features/reader/page_turn.dart';
 import 'package:bookworm/features/reader/book_search.dart';
 import 'package:bookworm/features/reader/reader_content.dart';
+import 'package:bookworm/features/reader/reading_mark.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -76,6 +78,17 @@ void main() {
     expect(splitChapterHeading(['Some text.'], 'Robbie').$2, 0);
   });
 
+  test('kalınan yer: metin düzelince kelimenin en yakın geçtiği yer', () {
+    final mark = ReadingMark.parse('7:8:dog')!;
+    expect(mark.encode(), '7:8:dog');
+    expect(mark.rangeIn('The old dog ran.'), (8, 11));
+    expect(mark.rangeIn('The very old dog ran. Another dog.'), (13, 16));
+    expect(mark.rangeIn('The old cat ran.'), (8, 11));
+    expect(mark.rangeIn(''), isNull);
+    expect(ReadingMark.parse(''), isNull);
+    expect(ReadingMark.parse('x:1:a'), isNull);
+  });
+
   test('kitapta arama: büyük/küçük harf ayırmaz, çevresini verir', () {
     final pages = buildReaderPages([
       page(1, 'The robot said hello.\n\nNothing else.'),
@@ -116,7 +129,11 @@ void main() {
       }
     }
 
-    Future<void> open(WidgetTester tester, ReaderMode mode) async {
+    Future<void> open(
+      WidgetTester tester,
+      ReaderMode mode, {
+      String Function(int page)? textOf,
+    }) async {
       tester.view.physicalSize = const Size(1179, 2556);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -127,7 +144,7 @@ void main() {
           await db.updatePage(
             id,
             PagesCompanion(
-              ocrText: Value('Paragraph of page $i.'),
+              ocrText: Value(textOf?.call(i) ?? 'Paragraph of page $i.'),
               ocrStatus: const Value(OcrStatus.done),
               printedPageNo: Value(i + 1),
             ),
@@ -570,6 +587,98 @@ void main() {
       expect(find.byKey(const ValueKey('hl_add')), findsNothing);
       await tester.pump(const Duration(seconds: 9));
     });
+
+    for (final mode in ReaderMode.values) {
+      testWidgets('Burada kaldım: işaretlenir, kitap oradan açılır ($mode)', (
+        tester,
+      ) async {
+        final filler = List.filled(90, 'Some plain words go here.').join(' ');
+        await open(
+          tester,
+          mode,
+          textOf: (i) => 'Opening words $i. $filler Then zorblat$i came.',
+        );
+        Finder textOf(int i) => find.byWidgetPredicate(
+          (w) =>
+              w is RichText &&
+              w.text.toPlainText().contains('Opening words $i'),
+        );
+        // Kelimenin ekrandaki yeri.
+        Rect wordRect(int i, String word) {
+          final p = tester.renderObject<RenderParagraph>(textOf(i));
+          final at = p.text.toPlainText().indexOf(word);
+          final box = p
+              .getBoxesForSelection(
+                TextSelection(baseOffset: at, extentOffset: at + word.length),
+              )
+              .first
+              .toRect();
+          return MatrixUtils.transformRect(p.getTransformTo(null), box);
+        }
+
+        Future<String?> saved() async =>
+            (await tester.runAsync(db.readSettings))!['read_mark_$bookId'];
+        Future<void> reopen() async {
+          Navigator.of(tester.element(find.byType(PageTextView).first)).pop();
+          await settle(tester);
+          await settle(tester);
+          expect(find.byType(PageTextView), findsNothing);
+          ProviderScope.containerOf(tester.element(find.byType(BookWormApp)))
+              .read(routerProvider)
+              .push('/read/$bookId');
+          await settle(tester);
+          await settle(tester);
+        }
+
+        final ids = [
+          for (final p in (await tester.runAsync(() => db.getPages(bookId)))!)
+            p.id,
+        ];
+
+        // Basılı tutunca çıkan menüden işaretlenir, yeniden basınca kalkar.
+        final flag = find.byKey(const ValueKey('mark_place'));
+        await tester.longPressAt(wordRect(1, 'words').center);
+        await settle(tester);
+        await tester.tap(flag);
+        await settle(tester);
+        expect(await saved(), '${ids[0]}:8:words');
+        expect(find.text('Kaldığın yer işaretlendi: words'), findsOneWidget);
+        await tester.longPressAt(wordRect(1, 'words').center);
+        await settle(tester);
+        expect(find.byIcon(Icons.flag), findsOneWidget);
+        await tester.tap(flag);
+        await settle(tester);
+        expect(await saved(), '');
+        await tester.tap(find.text('Geri al'));
+        await settle(tester);
+        expect(await saved(), '${ids[0]}:8:words');
+
+        // Sayfanın altındaki kelime: kitap açılınca görünür yerdedir.
+        final offset = 'Opening words 2. $filler Then '.length;
+        await tester.runAsync(
+          () => db.writeSetting(
+            'read_mark_$bookId',
+            '${ids[1]}:$offset:zorblat2',
+          ),
+        );
+        await reopen();
+        expect(wordRect(2, 'zorblat2').center.dy, inInclusiveRange(80, 760));
+
+        // Yer imleri listesinden de gidilir.
+        await tester.runAsync(
+          () => db.writeSetting('read_mark_$bookId', '${ids[0]}:8:words'),
+        );
+        await reopen();
+        await tester.tapAt(const Offset(8, 400));
+        await settle(tester);
+        await tester.tap(find.byTooltip('Yer imleri').last);
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('reading_place')));
+        await settle(tester);
+        expect(wordRect(1, 'words').center.dy, inInclusiveRange(20, 760));
+        await tester.pump(const Duration(seconds: 9));
+      });
+    }
 
     testWidgets('Sözlük açılıp kapanınca seçim ve menü yerinde kalır', (
       tester,

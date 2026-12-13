@@ -24,15 +24,18 @@ const defaultStudyCardTypes = {
 
 /// Cümlede kelimenin geçtiği yer (büyük/küçük harf ayırmadan, tam kelime).
 /// Bulunamazsa null.
-(int, int)? findWordIn(String sentence, String word) {
+(int, int)? findWordIn(String sentence, String word) =>
+    findWordsIn(sentence, word).firstOrNull;
+
+/// Kelimenin geçtiği bütün yerler.
+Iterable<(int, int)> findWordsIn(String text, String word) {
   final w = word.trim();
-  if (w.isEmpty) return null;
-  final m = RegExp(
+  if (w.isEmpty) return const [];
+  return RegExp(
     '(?<![\\p{L}\\p{N}])${RegExp.escape(w)}(?![\\p{L}\\p{N}])',
     caseSensitive: false,
     unicode: true,
-  ).firstMatch(sentence);
-  return m == null ? null : (m.start, m.end);
+  ).allMatches(text).map((m) => (m.start, m.end));
 }
 
 bool canAsk(VocabCard card, StudyCardType type) => switch (type) {

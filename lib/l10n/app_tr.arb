@@ -836,5 +836,17 @@
   "showHint": "İpucunu göster",
   "translating": "Çeviri aranıyor…",
   "correctText": "Metni düzelt",
-  "textCorrected": "Metin düzeltildi"
+  "textCorrected": "Metin düzeltildi",
+  "markReadingPlace": "Burada kaldım",
+  "removeReadingPlace": "Kaldığım yer işaretini kaldır",
+  "readingPlace": "Kaldığım yer",
+  "readingPlaceMarked": "Kaldığın yer işaretlendi: {word}",
+  "@readingPlaceMarked": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "readingPlaceRemoved": "Kaldığın yer işareti kaldırıldı"
 }

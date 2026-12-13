@@ -7,7 +7,9 @@ import '../../core/db/database.dart';
 import '../../core/languages/languages.dart';
 import '../../core/levels/cefr.dart';
 import '../../core/providers.dart';
+import '../../core/theme/app_mood.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/book_meta.dart';
 import '../book3d/book3d.dart';
 import '../book3d/book_open_route.dart';
 import '../spine/spine_capture.dart';
@@ -281,7 +283,6 @@ class _Header extends StatefulWidget {
 class _HeaderState extends State<_Header> {
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final book = widget.book;
     return Padding(
@@ -290,21 +291,31 @@ class _HeaderState extends State<_Header> {
         children: [
           // Kendiliğinden dönen 3B kitap: tutup çevrilir, bırakınca biraz
           // sonra yine döner; dokununca okuma açılır.
-          GestureDetector(
-            key: const ValueKey('detail_book3d'),
-            onTap: widget.onRead,
-            child: SizedBox(
-              key: widget.bookKey,
-              height: _detailStage,
-              child: SpinningBook(
-                book: book,
-                height: widget.bookHeight,
-                controller: widget.spin,
-                autoSpin: true,
+          Stack(
+            children: [
+              GestureDetector(
+                key: const ValueKey('detail_book3d'),
+                onTap: widget.onRead,
+                child: SizedBox(
+                  key: widget.bookKey,
+                  height: _detailStage,
+                  child: SpinningBook(
+                    book: book,
+                    height: widget.bookHeight,
+                    controller: widget.spin,
+                    autoSpin: true,
+                  ),
+                ),
               ),
-            ),
+              // Kitabın seviyesi sağ üstte; dokununca dağılım.
+              Positioned(
+                top: 0,
+                right: 0,
+                child: _LevelButton(bookId: book.id),
+              ),
+            ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 4),
           Text(
             book.title,
             style: theme.textTheme.headlineSmall,
@@ -316,28 +327,8 @@ class _HeaderState extends State<_Header> {
               style: theme.textTheme.titleMedium,
               textAlign: TextAlign.center,
             ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            alignment: WrapAlignment.center,
-            children: [
-              // Kitabın seviyesi (taranan metinden); dokununca dağılım.
-              _LevelChip(bookId: book.id),
-              Chip(
-                avatar: const Icon(Icons.translate, size: 18),
-                label: Text(languageByCode(book.language).nativeName),
-              ),
-              if (book.totalPages != null)
-                Chip(label: Text(l10n.totalPagesValue(book.totalPages!))),
-              Chip(
-                label: Text(switch (book.scanStatus) {
-                  ScanStatus.none => l10n.scanStatusNone,
-                  ScanStatus.scanning => l10n.scanStatusScanning,
-                  ScanStatus.done => l10n.scanStatusDone,
-                }),
-              ),
-            ],
-          ),
+          const SizedBox(height: 4),
+          _Facts(book: book),
         ],
       ),
     );
@@ -419,8 +410,55 @@ class _TabBarDelegate extends SliverPersistentHeaderDelegate {
       old.actions != actions || old.tabBar != tabBar || old.color != color;
 }
 
-class _LevelChip extends ConsumerWidget {
-  const _LevelChip({required this.bookId});
+/// Başlığın altında tek satır: kitabın dili ve tarama durumu.
+class _Facts extends ConsumerWidget {
+  const _Facts({required this.book});
+
+  final Book book;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    final counts = ref.watch(pageCountsProvider).value;
+    final scanned = counts?[book.id] ?? 0;
+    final complete = scanComplete(scanned, book.totalPages);
+    // Hiç taranmamış kitapta da girilen sayfa sayısı görünsün.
+    final total = scanned == 0 ? book.totalPages : null;
+    final parts = [
+      languageByCode(book.language).nativeName,
+      if (total != null) l10n.totalPagesValue(total),
+      if (counts != null) scanLabel(l10n, scanned, book.totalPages),
+    ];
+    return Text.rich(
+      key: const ValueKey('book_facts'),
+      TextSpan(
+        children: [
+          TextSpan(text: parts.join(' · ')),
+          if (complete)
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 4),
+                child: Icon(
+                  Icons.check_circle,
+                  key: const ValueKey('scan_complete'),
+                  size: 15,
+                  color: successColor(context),
+                ),
+              ),
+            ),
+        ],
+      ),
+      style: theme.textTheme.bodyMedium?.copyWith(color: muted),
+      textAlign: TextAlign.center,
+    );
+  }
+}
+
+class _LevelButton extends ConsumerWidget {
+  const _LevelButton({required this.bookId});
 
   final int bookId;
 
@@ -429,16 +467,10 @@ class _LevelChip extends ConsumerWidget {
     final level = ref.watch(bookLevelProvider(bookId)).value;
     if (level == null) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
-    return ActionChip(
+    return IconButton(
       key: const ValueKey('book_level'),
-      label: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          CefrBadge(level: level.level, size: 11),
-          const SizedBox(width: 6),
-          Text(cefrName(l10n, level.level)),
-        ],
-      ),
+      tooltip: '${l10n.bookLevel}: ${cefrName(l10n, level.level)}',
+      icon: CefrBadge(level: level.level, size: 14),
       onPressed: () => showModalBottomSheet<void>(
         context: context,
         showDragHandle: true,

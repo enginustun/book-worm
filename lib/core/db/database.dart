@@ -670,6 +670,32 @@ class AppDatabase extends _$AppDatabase {
         },
       );
 
+  /// Cümlesi boş olan karta cümlesini yazar (dolu olana dokunmaz).
+  Future<void> setCardSentence(int id, String sentence, {int? pageId}) =>
+      (update(cards)..where(
+            (c) =>
+                c.id.equals(id) &
+                (c.contextSentence.isNull() |
+                    c.contextSentence.trim().equals('')),
+          ))
+          .write(
+            CardsCompanion(
+              contextSentence: Value(sentence),
+              pageId: pageId == null ? const Value.absent() : Value(pageId),
+            ),
+          );
+
+  /// Metni okunmuş sayfa sayısı (bütün kitaplarda).
+  Future<int> readPageCount() async {
+    final count = pages.id.count();
+    final row =
+        await (selectOnly(pages)
+              ..addColumns([count])
+              ..where(pages.ocrStatus.equalsValue(OcrStatus.done)))
+            .getSingle();
+    return row.read(count) ?? 0;
+  }
+
   Future<void> updateCard(int id, CardsCompanion changes) =>
       (update(cards)..where((c) => c.id.equals(id))).write(changes);
 

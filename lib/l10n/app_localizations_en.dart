@@ -1501,4 +1501,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get textCorrected => 'Text corrected';
+
+  @override
+  String get markReadingPlace => 'I stopped here';
+
+  @override
+  String get removeReadingPlace => 'Remove reading place';
+
+  @override
+  String get readingPlace => 'My reading place';
+
+  @override
+  String readingPlaceMarked(String word) {
+    return 'Reading place marked: $word';
+  }
+
+  @override
+  String get readingPlaceRemoved => 'Reading place removed';
 }

@@ -427,5 +427,10 @@
   "showHint": "Show hint",
   "translating": "Looking for a translation…",
   "correctText": "Correct the text",
-  "textCorrected": "Text corrected"
+  "textCorrected": "Text corrected",
+  "markReadingPlace": "I stopped here",
+  "removeReadingPlace": "Remove reading place",
+  "readingPlace": "My reading place",
+  "readingPlaceMarked": "Reading place marked: {word}",
+  "readingPlaceRemoved": "Reading place removed"
 }

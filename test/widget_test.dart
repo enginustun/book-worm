@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bookworm/app/app.dart';
+import 'package:bookworm/app/router.dart';
 import 'package:bookworm/core/db/database.dart';
 import 'package:bookworm/core/srs/card_type.dart';
 import 'package:bookworm/features/cards/study_screen.dart';
@@ -83,7 +84,10 @@ void main() {
     expect(find.text('I, Robot'), findsWidgets);
     await tester.tap(find.text('Isaac Asimov').first);
     await settle(tester);
-    expect(find.text('English'), findsOneWidget); // varsayılan kitap dili
+    expect(
+      find.textContaining('English'),
+      findsOneWidget,
+    ); // varsayılan kitap dili
     expect(find.text('Henüz sayfa yok'), findsOneWidget);
   });
 
@@ -546,6 +550,46 @@ void main() {
     await settle(tester);
     expect(find.byKey(const ValueKey('detail_book3d')), findsOneWidget);
     expect(find.byKey(const ValueKey('preview_details')), findsNothing);
+  });
+
+  testWidgets('detay: bütün sayfalar taranınca tarama tamam görünür', (
+    tester,
+  ) async {
+    late int id;
+    Future<void> scan(int n) async {
+      for (var i = 0; i < n; i++) {
+        await db.addPage(id, 'p.jpg');
+      }
+    }
+
+    await tester.runAsync(() async {
+      id = await db.addBook(
+        BooksCompanion.insert(title: 'I, Robot', totalPages: const Value(5)),
+      );
+      await scan(3);
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(app());
+    await settle(tester);
+    ProviderScope.containerOf(tester.element(find.byType(BookWormApp)))
+        .read(routerProvider)
+        .go('/library/book/$id');
+    await settle(tester);
+    String facts() => tester
+        .widget<Text>(find.byKey(const ValueKey('book_facts')))
+        .textSpan!
+        .toPlainText(includePlaceholders: false);
+    expect(facts(), 'English · 3 / 5 tarandı');
+    expect(find.byKey(const ValueKey('scan_complete')), findsNothing);
+    // Önsöz ve içindekilerle girilen sayıyı geçebilir.
+    // Ekran açıkken beklenmez: ekranın sorguları sahte saatte ilerler, kare
+    // çizilmeden yazma da bitmez.
+    unawaited(scan(4));
+    await settle(tester);
+    await settle(tester);
+    expect(facts(), 'English · 7 sayfa tarandı');
+    expect(find.byKey(const ValueKey('scan_complete')), findsOneWidget);
+    expect(find.text('Taranıyor'), findsNothing);
   });
 
   testWidgets('kitap detayından okumaya kitap açılarak geçilir', (

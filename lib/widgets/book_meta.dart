@@ -7,6 +7,18 @@ import '../core/providers.dart';
 import '../l10n/app_localizations.dart';
 import 'relative_time.dart';
 
+/// Taranan sayfalar girilen sayfa sayısına ulaştı mı. Önsöz ve içindekiler
+/// de sayıldığından taranan sayfa daha çok olabilir.
+bool scanComplete(int scanned, int? total) =>
+    total != null && total > 0 && scanned >= total;
+
+/// Tarama durumu: "120 / 245 tarandı", bitince "249 sayfa tarandı".
+String scanLabel(AppLocalizations l10n, int scanned, int? total) => scanned == 0
+    ? l10n.scanStatusNone
+    : total == null || scanComplete(scanned, total)
+    ? l10n.scannedCount(scanned)
+    : l10n.scannedOfTotal(scanned, total);
+
 /// Kartta gösterilen ilerleme ve durum satırları.
 class BookMeta extends ConsumerWidget {
   const BookMeta({super.key, required this.book});
@@ -26,11 +38,8 @@ class BookMeta extends ConsumerWidget {
       color: theme.colorScheme.onSurfaceVariant,
     );
     final total = book.totalPages;
-    final status = scanned == 0
-        ? l10n.scanStatusNone
-        : total != null
-        ? l10n.scannedOfTotal(scanned, total)
-        : l10n.scannedCount(scanned);
+    final status = scanLabel(l10n, scanned, total);
+    final complete = scanComplete(scanned, total);
     final green = theme.brightness == Brightness.dark
         ? Colors.green.shade300
         : Colors.green.shade700;
@@ -96,7 +105,11 @@ class BookMeta extends ConsumerWidget {
         // Tarama ayrı: basılı sayfa sayısı biliniyorsa çubukla.
         if (total != null && total > 0)
           bar((scanned / total).clamp(0, 1).toDouble(), scanColor),
-        line(Icons.document_scanner_outlined, null, [TextSpan(text: status)]),
+        line(
+          complete ? Icons.check_circle : Icons.document_scanner_outlined,
+          complete ? green : null,
+          [TextSpan(text: status)],
+        ),
         if (words > 0 || marks > 0)
           Padding(
             padding: const EdgeInsets.only(top: 6),

@@ -11,6 +11,7 @@ import 'core/db/database.dart';
 import 'core/files/app_files.dart';
 import 'core/providers.dart';
 import 'core/settings/app_settings.dart';
+import 'features/cards/card_sentences.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -53,7 +54,19 @@ Future<void> main() async {
     ],
   );
   // Önceki açılıştan kalan, okunmamış sayfalar varsa okumaya devam et.
-  unawaited(container.read(ocrQueueProvider).kick());
+  unawaited(
+    container
+        .read(ocrQueueProvider)
+        .kick()
+        // Sonra cümlesi olmayan eski kartlara kitaptaki cümle aranır.
+        .whenComplete(
+          () => fillCardSentences(
+            db,
+            formsOf: () async =>
+                (await container.read(dictionaryProvider.future)).formsOf,
+          ),
+        ),
+  );
   runApp(
     UncontrolledProviderScope(container: container, child: const BookWormApp()),
   );

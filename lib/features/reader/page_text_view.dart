@@ -9,6 +9,7 @@ import '../../l10n/app_localizations.dart';
 import '../highlights/highlight_ranges.dart';
 import '../highlights/highlights_ui.dart';
 import 'book_search.dart' show searchMatchColor;
+import 'reading_mark.dart';
 
 /// Seçimden yeni vurgu isteği.
 class HighlightRequest {
@@ -70,7 +71,24 @@ class PageTextView extends StatefulWidget {
     this.minLevel = 0,
     this.onCorrect,
     this.editing,
+    this.placeRange,
+    this.pageColor,
+    this.onMarkPlace,
+    this.reveal = false,
+    this.onRevealed,
   });
+
+  /// "Burada kaldım" diye işaretlenen kelime: yazı ve sayfa renkleri yer
+  /// değiştirir, satırın solunda bayrak durur.
+  final (int, int)? placeRange;
+  final Color? pageColor;
+
+  /// Seçimin başındaki kelimeyi kalınan yer yapar (işaretliyse kaldırır).
+  final void Function(String word, int offset)? onMarkPlace;
+
+  /// Açılınca işaretli kelime görünür yere kaydırılır, sonra [onRevealed].
+  final bool reveal;
+  final VoidCallback? onRevealed;
 
   final List<String> paragraphs;
   final TextStyle style;
@@ -136,6 +154,7 @@ class PageTextView extends StatefulWidget {
 
 class _PageTextViewState extends State<PageTextView> {
   final _textKey = GlobalKey();
+  final _flagKey = GlobalKey();
   final _areaKey = GlobalKey<SelectionAreaState>();
 
   /// Seçim alanının hemen içindeki öğe: oradan alanın seçim yöneticisine
@@ -148,11 +167,32 @@ class _PageTextViewState extends State<PageTextView> {
   void initState() {
     super.initState();
     widget.clearSelection?.addListener(_clearSelection);
+    if (widget.reveal) _scheduleReveal();
+  }
+
+  void _scheduleReveal() =>
+      WidgetsBinding.instance.addPostFrameCallback((_) => _revealPlace());
+
+  /// İşaretli kelimeyi ekranın üst üçte birine getirir.
+  void _revealPlace() {
+    if (!mounted) return;
+    widget.onRevealed?.call();
+    final place = widget.placeRange;
+    final at = place == null ? null : _inViewport(place);
+    if (at == null) return;
+    final (word, position, height) = at;
+    position.jumpTo(
+      (position.pixels + word.top - height * 0.3).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      ),
+    );
   }
 
   @override
   void didUpdateWidget(PageTextView old) {
     super.didUpdateWidget(old);
+    if (widget.reveal && !old.reveal) _scheduleReveal();
     final spoken = widget.spokenRange;
     if (spoken != null && spoken != old.spokenRange) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _revealSpoken());
@@ -196,27 +236,16 @@ class _PageTextViewState extends State<PageTextView> {
   /// üst kısmına kaydırılır.
   void _revealSpoken() {
     final spoken = widget.spokenRange;
-    final paragraph = _paragraph();
-    if (!mounted || spoken == null || paragraph == null) return;
-    final scrollable = Scrollable.maybeOf(context, axis: Axis.vertical);
-    final viewport = scrollable?.context.findRenderObject() as RenderBox?;
-    if (scrollable == null || viewport == null || !viewport.hasSize) return;
-    final boxes = paragraph.getBoxesForSelection(
-      TextSelection(baseOffset: spoken.$1, extentOffset: spoken.$2),
-    );
-    if (boxes.isEmpty) return;
-    final word = MatrixUtils.transformRect(
-      paragraph.getTransformTo(viewport),
-      boxes.first.toRect(),
-    );
-    final height = viewport.size.height;
+    if (!mounted || spoken == null) return;
+    final at = _inViewport(spoken);
+    if (at == null) return;
+    final (word, position, height) = at;
     final padding = MediaQuery.paddingOf(context);
     // Altta sesli okuma düğmeleri var; o bölgeye giren kelime de taşmış
     // sayılır.
     final bottomLimit = height - padding.bottom - 110;
     final topLimit = padding.top + 8;
     if (word.top >= topLimit && word.bottom <= bottomLimit) return;
-    final position = scrollable.position;
     final target = (position.pixels + word.top - padding.top - 48).clamp(
       position.minScrollExtent,
       position.maxScrollExtent,
@@ -226,6 +255,56 @@ class _PageTextViewState extends State<PageTextView> {
       duration: const Duration(milliseconds: 350),
       curve: Curves.easeOut,
     );
+  }
+
+  /// Aralığın kaydırma alanındaki kutusu, kaydırma konumu ve alanın boyu.
+  (Rect, ScrollPosition, double)? _inViewport((int, int) range) {
+    final scrollable = Scrollable.maybeOf(context, axis: Axis.vertical);
+    final viewport = scrollable?.context.findRenderObject() as RenderBox?;
+    if (scrollable == null || viewport == null || !viewport.hasSize) {
+      return null;
+    }
+    final word = _boxOf(range, viewport);
+    return word == null
+        ? null
+        : (word, scrollable.position, viewport.size.height);
+  }
+
+  /// Aralığın ilk satırdaki kutusu, [ancestor]'a göre.
+  Rect? _boxOf((int, int) range, RenderObject ancestor) {
+    final paragraph = _paragraph();
+    if (paragraph == null) return null;
+    final boxes = paragraph.getBoxesForSelection(
+      TextSelection(baseOffset: range.$1, extentOffset: range.$2),
+    );
+    if (boxes.isEmpty) return null;
+    return MatrixUtils.transformRect(
+      paragraph.getTransformTo(ancestor),
+      boxes.first.toRect(),
+    );
+  }
+
+  void _markPlace(SelectableRegionState region) {
+    final range = _selectedRange();
+    region.hideToolbar();
+    region.clearSelection();
+    if (range == null) return;
+    // Kelimenin ortasından başlayan seçim de kelimenin tamamını işaretler.
+    final text = _text;
+    for (final m in wordPattern.allMatches(text)) {
+      if (m.end <= range.$1) continue;
+      widget.onMarkPlace?.call(m.group(0)!, m.start);
+      return;
+    }
+  }
+
+  /// Seçim işaretli kelimede mi (düğme o zaman işareti kaldırır).
+  bool get _selectionOnPlace {
+    final place = widget.placeRange, range = _selectedRange();
+    return place != null &&
+        range != null &&
+        range.$1 < place.$2 &&
+        range.$2 > place.$1;
   }
 
   /// Seçimin (baştaki boşluksuz) sayfa metnindeki yeri. Aynı kelime sayfada
@@ -453,6 +532,15 @@ class _PageTextViewState extends State<PageTextView> {
         ..add(marked.$1)
         ..add(marked.$2);
     }
+    final place = switch (widget.placeRange) {
+      (final a, final b) when a >= 0 && a < b && b <= text.length => (a, b),
+      _ => null,
+    };
+    if (place != null) {
+      points
+        ..add(place.$1)
+        ..add(place.$2);
+    }
     final editing = widget.editing;
     if (editing != null) {
       points
@@ -512,6 +600,7 @@ class _PageTextViewState extends State<PageTextView> {
       final isFound = found.any((f) => f.$1 <= a && b <= f.$2);
       final isSpoken = spoken != null && spoken.$1 <= a && b <= spoken.$2;
       final isMarked = marked != null && marked.$1 <= a && b <= marked.$2;
+      final isPlace = place != null && place.$1 <= a && b <= place.$2;
       // Aranan kelime işaretliyken seviye renkleri susar: turuncusu B2 ile
       // karışmasın.
       final level = found.isNotEmpty
@@ -524,6 +613,8 @@ class _PageTextViewState extends State<PageTextView> {
             ? lookedUpColor.withAlpha(widget.dark ? 210 : 235)
             : isSpoken
             ? spokenWordColor.withAlpha(widget.dark ? 150 : 110)
+            : isPlace
+            ? widget.style.color
             : isFound
             ? searchMatchColor.withAlpha(widget.dark ? 140 : 170)
             : hl != null
@@ -533,7 +624,11 @@ class _PageTextViewState extends State<PageTextView> {
             : null,
         // Bakılan kelime koyu zemin üstünde beyaz: seviye renkleriyle
         // karışmaz, nerede kalındığı hemen görünür.
-        color: isMarked ? Colors.white : null,
+        color: isMarked
+            ? Colors.white
+            : isPlace && !isSpoken
+            ? widget.pageColor ?? (widget.dark ? Colors.black : Colors.white)
+            : null,
         decoration: isSaved ? TextDecoration.underline : null,
         decorationColor: isSaved ? underline : null,
         decorationThickness: isSaved ? 3 : null,
@@ -612,6 +707,18 @@ class _PageTextViewState extends State<PageTextView> {
                         icon: const Icon(Icons.edit_outlined),
                         onPressed: () => _correct(region),
                       ),
+                    if (widget.onMarkPlace != null)
+                      IconButton(
+                        key: const ValueKey('mark_place'),
+                        tooltip: _selectionOnPlace
+                            ? l10n.removeReadingPlace
+                            : l10n.markReadingPlace,
+                        visualDensity: VisualDensity.compact,
+                        icon: Icon(
+                          _selectionOnPlace ? Icons.flag : Icons.flag_outlined,
+                        ),
+                        onPressed: () => _markPlace(region),
+                      ),
                     if (widget.onReadFrom != null)
                       IconButton(
                         key: const ValueKey('read_from_here'),
@@ -663,9 +770,21 @@ class _PageTextViewState extends State<PageTextView> {
         delegate: _delegate,
         child: GestureDetector(
           onTapUp: _onTapUp,
-          child: Text.rich(
-            key: _textKey,
-            TextSpan(style: widget.style, children: spans),
+          child: CustomPaint(
+            key: _flagKey,
+            foregroundPainter: place == null
+                ? null
+                : ReadingMarkPainter(
+                    color: widget.style.color ?? Colors.grey,
+                    line: () {
+                      final area = _flagKey.currentContext?.findRenderObject();
+                      return area == null ? null : _boxOf(place, area);
+                    },
+                  ),
+            child: Text.rich(
+              key: _textKey,
+              TextSpan(style: widget.style, children: spans),
+            ),
           ),
         ),
       ),

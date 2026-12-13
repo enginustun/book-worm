@@ -1458,4 +1458,21 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get textCorrected => 'Metin düzeltildi';
+
+  @override
+  String get markReadingPlace => 'Burada kaldım';
+
+  @override
+  String get removeReadingPlace => 'Kaldığım yer işaretini kaldır';
+
+  @override
+  String get readingPlace => 'Kaldığım yer';
+
+  @override
+  String readingPlaceMarked(String word) {
+    return 'Kaldığın yer işaretlendi: $word';
+  }
+
+  @override
+  String get readingPlaceRemoved => 'Kaldığın yer işareti kaldırıldı';
 }
