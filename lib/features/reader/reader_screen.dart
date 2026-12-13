@@ -494,6 +494,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final viewport =
         _viewportKey.currentContext?.findRenderObject() as RenderBox?;
     if (viewport == null || !viewport.hasSize) return;
+    // Sonuna gelindiyse son sayfa okunuyordur: kısa bir son sayfa üst
+    // çeyreğe hiç çıkamaz, yoksa kitap sondan bir önceki sayfada kalırdı.
+    if (_scroll.hasClients) {
+      final pos = _scroll.position;
+      if (pos.hasContentDimensions &&
+          pos.maxScrollExtent > pos.minScrollExtent &&
+          pos.pixels >= pos.maxScrollExtent - 1) {
+        _current.value = _pages.length - 1;
+        return;
+      }
+    }
     final top = viewport.localToGlobal(Offset.zero).dy;
     final reference = top + viewport.size.height * 0.25;
     for (final entry in _itemKeys.entries) {
