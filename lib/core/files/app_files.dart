@@ -1,7 +1,11 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+
+import '../ocr/vision_ocr.dart';
 
 /// Uygulamanın kalıcı dosyaları. Veritabanında yalnızca belgeler klasörüne
 /// göre yol tutulur; tam yol açılışta [resolve] ile kurulur.
@@ -19,7 +23,9 @@ class AppFiles {
   /// Göreli yolu tam yola çevirir.
   String resolve(String relative) => p.join(root, relative);
 
-  /// Geçici bir görüntüyü kitabın klasörüne taşır, göreli yolunu döndürür.
+  /// Geçici bir görüntüyü (kapak, sırt) kitabın klasörüne kopyalar, göreli
+  /// yolunu döndürür. Tam boy fotoğraf kitaplıkta gereksiz yer ve bellek
+  /// tutacağından uzun kenarı 2000 pikseli aşan küçültülür.
   Future<String> saveBookImage(String tempPath, {required String name}) async {
     final relative = p.join(
       'books',
@@ -27,8 +33,26 @@ class AppFiles {
     );
     final target = File(resolve(relative));
     await target.parent.create(recursive: true);
-    await File(tempPath).copy(target.path);
+    if (!await _copySmaller(tempPath, target.path)) {
+      await File(tempPath).copy(target.path);
+    }
     return relative;
+  }
+
+  /// Küçültmek gerekmiyorsa ya da olmuyorsa false.
+  static Future<bool> _copySmaller(String from, String to) async {
+    try {
+      return await ImageCompressor.compress(
+        from,
+        to,
+        quality: 0.85,
+        maxBytes: 20000000,
+      );
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
   }
 
   /// Taranan sayfa görüntüsünü kitabın sayfa klasörüne taşır.
@@ -59,14 +83,29 @@ class AppFiles {
     }
   }
 
-  /// Sıkıştırılan sayfanın tam boy fotoğrafının yolu: aynı ad, sayfa
-  /// klasörünün yanındaki `originals` içinde. Sayfa görüntüsü değilse null.
+  /// Sayfanın düzenlenmiş (kırpılıp düzleştirilmiş) fotoğrafının yolu. Adı
+  /// farklıdır ki ekranlar önbellekteki eski görüntüyü göstermesin.
+  static String tidiedOf(String relative) =>
+      '${_untidied(p.withoutExtension(relative))}_t${p.extension(relative)}';
+
+  static String _untidied(String name) =>
+      name.endsWith('_t') ? name.substring(0, name.length - 2) : name;
+
+  /// Sıkıştırılan ya da düzenlenen sayfanın tam boy fotoğrafının yolu: ilk
+  /// adıyla, sayfa klasörünün yanındaki `originals` içinde. Sayfa görüntüsü
+  /// değilse null.
   static String? originalOf(String relative) {
     final parts = p.split(relative);
     if (parts.length != 4 || parts[0] != 'books' || parts[2] != 'pages') {
       return null;
     }
-    return p.join(parts[0], parts[1], 'originals', parts[3]);
+    final name = p.basenameWithoutExtension(parts[3]);
+    return p.join(
+      parts[0],
+      parts[1],
+      'originals',
+      '${_untidied(name)}${p.extension(parts[3])}',
+    );
   }
 
   /// Sayfanın eldeki en iyi fotoğrafı: duruyorsa orijinali.
@@ -82,18 +121,65 @@ class AppFiles {
   /// `originals` klasöründe saklanır. Her adımda sayfanın yolunda sağlam bir
   /// fotoğraf durur. Sayfa bu arada silindiyse false.
   Future<bool> replacePageImage(String relative, String smaller) async {
-    final current = File(resolve(relative));
-    final original = File(resolve(originalOf(relative)!));
-    if (!await current.exists()) {
+    if (!await _keepOriginal(relative)) {
       await File(smaller).delete();
       return false;
     }
+    await File(smaller).rename(resolve(relative));
+    return true;
+  }
+
+  /// Düzenlenmiş [tidied] dosyasını sayfanın klasörüne yeni adıyla koyar ve
+  /// göreli yolunu döndürür; ilk fotoğraf `originals` klasöründe saklanır.
+  /// Eski dosya, yeni yol veritabanına yazılınca [dropUntidied] ile silinir.
+  /// Sayfa bu arada silindiyse null.
+  Future<String?> saveTidied(String relative, String tidied) async {
+    if (!await _keepOriginal(relative)) return null;
+    final target = tidiedOf(relative);
+    await File(tidied).rename(resolve(target));
+    return target;
+  }
+
+  /// [saveTidied] işini geri alır: ilk fotoğrafı, saklanan orijinalden
+  /// sayfanın klasörüne ilk adıyla koyar ve göreli yolunu döndürür.
+  /// Düzenlenmiş dosyaya dokunmaz. Orijinal silindiyse null.
+  Future<String?> restoreUntidied(String tidied) async {
+    final original = File(resolve(originalOf(tidied)!));
+    if (!await original.exists()) return null;
+    final target =
+        '${_untidied(p.withoutExtension(tidied))}${p.extension(tidied)}';
+    final part = await original.copy('${resolve(target)}.part');
+    await part.rename(resolve(target));
+    return target;
+  }
+
+  /// Sayfanın fotoğrafı orijinaliyle birebir aynıysa ikinci kopyayı siler.
+  Future<void> dropSameOriginal(String relative) async {
+    final page = File(resolve(relative));
+    final original = File(resolve(originalOf(relative)!));
+    if (!await page.exists() || !await original.exists()) return;
+    if (listEquals(await page.readAsBytes(), await original.readAsBytes())) {
+      await original.delete();
+    }
+  }
+
+  Future<void> dropUntidied(String relative) async {
+    if (relative == tidiedOf(relative)) return;
+    final old = File(resolve(relative));
+    if (await old.exists()) await old.delete();
+  }
+
+  /// Sayfanın fotoğrafını `originals` içine kopyalar (zaten varsa dokunmaz).
+  /// Sayfanın fotoğrafı yoksa false.
+  Future<bool> _keepOriginal(String relative) async {
+    final current = File(resolve(relative));
+    final original = File(resolve(originalOf(relative)!));
+    if (!await current.exists()) return false;
     if (!await original.exists()) {
       await original.parent.create(recursive: true);
       final part = await current.copy('${original.path}.part');
       await part.rename(original.path);
     }
-    await File(smaller).rename(current.path);
     return true;
   }
 
@@ -163,10 +249,16 @@ class AppFiles {
     if (await dir.exists()) await dir.delete(recursive: true);
   }
 
-  /// Dosyayı, sayfa fotoğrafıysa saklanan orijinaliyle birlikte siler.
+  /// Dosyayı, sayfa fotoğrafıysa düzenlenmiş kopyası ve saklanan
+  /// orijinaliyle birlikte siler. Açık ekran sayfanın eski yolunu tutuyor
+  /// olabilir.
   Future<void> deleteIfExists(String? relative) async {
     if (relative == null) return;
-    for (final path in [relative, ?originalOf(relative)]) {
+    final original = originalOf(relative);
+    for (final path in [
+      relative,
+      if (original != null) ...[original, tidiedOf(relative)],
+    ]) {
       final f = File(resolve(path));
       if (await f.exists()) await f.delete();
     }

@@ -5,6 +5,7 @@ import '../../core/db/database.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/file_size.dart';
+import 'tidy_existing.dart';
 
 /// Var olan sayfaları sıkıştırma işinin durumu.
 typedef CompressProgress = ({
@@ -80,6 +81,7 @@ class StorageSection extends ConsumerWidget {
     final usage = ref.watch(storageUsageProvider).value;
     final progress = ref.watch(compressPagesProvider);
     final running = progress?.running ?? false;
+    final tidying = ref.watch(tidyExistingProvider)?.running ?? false;
     String size(int bytes) => fileSizeLabel(bytes, l10n.localeName);
     final originals = usage?.originals ?? 0;
     return Column(
@@ -97,9 +99,10 @@ class StorageSection extends ConsumerWidget {
                   ].join(' · '),
                 ),
         ),
+        TidyExistingTile(enabled: !running),
         ListTile(
           key: const ValueKey('compress_pages'),
-          enabled: !running,
+          enabled: !running && !tidying,
           leading: const Icon(Icons.compress),
           title: Text(l10n.compressPages),
           subtitle: progress == null
@@ -131,7 +134,7 @@ class StorageSection extends ConsumerWidget {
         if (originals > 0)
           ListTile(
             key: const ValueKey('delete_originals'),
-            enabled: !running,
+            enabled: !running && !tidying,
             leading: const Icon(Icons.delete_outline),
             title: Text(l10n.deleteOriginals),
             subtitle: Text(l10n.deleteOriginalsHelp(size(originals))),

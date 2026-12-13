@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import '../files/app_files.dart';
 import 'vision_ocr.dart';
 
@@ -21,8 +23,56 @@ class PageImageCompressor {
   Future<void> _last = Future.value();
 
   /// Fotoğraf küçüldüyse true; zaten küçükse ya da dosya yoksa false.
-  Future<bool> compress(String relative) {
-    final result = _last.then((_) => _run(relative));
+  Future<bool> compress(String relative) => _inOrder(() => _run(relative));
+
+  /// Düzenlenmiş [tidied] dosyasını sayfanın fotoğrafı yapar, orijinali
+  /// saklar; [commit] yeni yolu veritabanına yazar, sayfanın fotoğrafı bu
+  /// arada değiştiyse false döner. Aynı sayfanın sıkıştırmasıyla çakışmasın
+  /// diye aynı sıradan geçer. Sayfa değiştiyse ya da silindiyse false.
+  Future<bool> replace(
+    String relative,
+    String tidied, {
+    required Future<bool> Function(String path) commit,
+  }) => _inOrder(() async {
+    final path = await _files.saveTidied(relative, tidied);
+    if (path == null) return false;
+    if (!await commit(path)) {
+      await _deleteFile(path);
+      return false;
+    }
+    await _files.dropUntidied(relative);
+    return true;
+  });
+
+  /// [replace] işini geri alır: sayfaya çekildiği fotoğrafı koyar. Orijinal
+  /// silindiyse ya da sayfa bu arada değiştiyse false.
+  Future<bool> restore(
+    String tidied, {
+    required Future<bool> Function(String path) commit,
+  }) => _inOrder(() async {
+    final path = await _files.restoreUntidied(tidied);
+    if (path == null) return false;
+    if (!await commit(path)) {
+      await _deleteFile(path);
+      return false;
+    }
+    await _deleteFile(tidied);
+    try {
+      if (!await _run(path)) await _files.dropSameOriginal(path);
+    } catch (e) {
+      // Sayfa geri döndü; yalnız fotoğrafı büyük kaldı.
+      debugPrint('$path küçültülemedi: $e');
+    }
+    return true;
+  });
+
+  Future<void> _deleteFile(String relative) async {
+    final file = File(_files.resolve(relative));
+    if (await file.exists()) await file.delete();
+  }
+
+  Future<bool> _inOrder(Future<bool> Function() job) {
+    final result = _last.then((_) => job());
     _last = result.then((_) {}, onError: (_) {});
     return result;
   }

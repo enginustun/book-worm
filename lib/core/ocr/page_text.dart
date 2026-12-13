@@ -10,6 +10,12 @@ class OcrLine {
   final Rect box;
 }
 
+/// Ham OCR satırlarının veritabanında saklanan biçimi (JSON).
+String encodeOcrLines(List<OcrLine> lines) => jsonEncode([
+  for (final l in lines)
+    [l.text, l.box.left, l.box.top, l.box.right, l.box.bottom],
+]);
+
 /// Veritabanında saklanan ham OCR satırlarını (JSON) geri açar.
 List<OcrLine> decodeOcrLines(String json) => [
   for (final l in jsonDecode(json) as List)

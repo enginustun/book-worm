@@ -2948,8 +2948,122 @@ abstract class AppLocalizations {
   /// No description provided for @deleteOriginalsWarning.
   ///
   /// In tr, this message translates to:
-  /// **'{size} yer açılır. Sayfaların sıkıştırılmış fotoğrafları kalır ama tam boy olanlar geri getirilemez.'**
+  /// **'{size} yer açılır. Sayfaların sıkıştırılmış fotoğrafları kalır ama tam boy olanlar geri getirilemez; kırpılmış sayfalar da çekildiği hâline döndürülemez.'**
   String deleteOriginalsWarning(String size);
+
+  /// No description provided for @tidyPages.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfaları düzenle'**
+  String get tidyPages;
+
+  /// No description provided for @tidyPagesHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni taranan sayfada yazının dışı kesilir, sayfa düzleştirilir ve kâğıt rengi kenarlıkla aynı boyuta getirilir'**
+  String get tidyPagesHelp;
+
+  /// No description provided for @tidyExisting.
+  ///
+  /// In tr, this message translates to:
+  /// **'Var olan sayfaları düzenle'**
+  String get tidyExisting;
+
+  /// No description provided for @tidyExistingHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Daha önce taranmış sayfaları kırpar ve düzleştirir; metin değişmez'**
+  String get tidyExistingHelp;
+
+  /// No description provided for @tidyExistingIntro.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitabı seç. Metin, vurgular ve kartlar değişmez; ilk fotoğraflar saklanır ve geri alınabilir. Uygulama açık kalmalı; yarıda kalırsa yeniden başlatınca kaldığı yerden sürer.'**
+  String get tidyExistingIntro;
+
+  /// No description provided for @tidyAllBooks.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bütün kitaplar'**
+  String get tidyAllBooks;
+
+  /// No description provided for @tidyBookStatus.
+  ///
+  /// In tr, this message translates to:
+  /// **'{done} / {total} sayfa düzenli'**
+  String tidyBookStatus(int done, int total);
+
+  /// No description provided for @tidyExistingDone.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sayfa düzenlendi'**
+  String tidyExistingDone(int count);
+
+  /// No description provided for @tidyExistingLeft.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sayfa uygun değil (az yazı ya da resim); olduğu gibi duruyor'**
+  String tidyExistingLeft(int count);
+
+  /// No description provided for @tidyExistingFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sayfada hata çıktı; yeniden denenebilir'**
+  String tidyExistingFailed(int count);
+
+  /// No description provided for @tidyStop.
+  ///
+  /// In tr, this message translates to:
+  /// **'Durdur'**
+  String get tidyStop;
+
+  /// No description provided for @undoTidy.
+  ///
+  /// In tr, this message translates to:
+  /// **'Düzenlemeyi geri al'**
+  String get undoTidy;
+
+  /// No description provided for @undoTidyHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fotoğraf çekildiği hâline döner; metin değişmez'**
+  String get undoTidyHelp;
+
+  /// No description provided for @undoTidyDone.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sayfa çekildiği hâline döndü'**
+  String undoTidyDone(int count);
+
+  /// No description provided for @undoTidyLeft.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sayfanın orijinal fotoğrafı yok; düzenli hâli duruyor'**
+  String undoTidyLeft(int count);
+
+  /// No description provided for @undoTidyFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geri alınamadı: orijinal fotoğraf yok'**
+  String get undoTidyFailed;
+
+  /// No description provided for @tidyPage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kırp ve düzleştir'**
+  String get tidyPage;
+
+  /// No description provided for @tidyPageHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yazının dışını keser; metin değişmez, geri alınabilir'**
+  String get tidyPageHelp;
+
+  /// No description provided for @tidyPageFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu sayfa düzenlenemedi (az yazı, resim ya da hata); olduğu gibi duruyor'**
+  String get tidyPageFailed;
 }
 
 class _AppLocalizationsDelegate

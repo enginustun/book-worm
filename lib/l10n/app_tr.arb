@@ -936,12 +936,76 @@
     }
   },
   "deleteOriginalsTitle": "Orijinal fotoğraflar silinsin mi?",
-  "deleteOriginalsWarning": "{size} yer açılır. Sayfaların sıkıştırılmış fotoğrafları kalır ama tam boy olanlar geri getirilemez.",
+  "deleteOriginalsWarning": "{size} yer açılır. Sayfaların sıkıştırılmış fotoğrafları kalır ama tam boy olanlar geri getirilemez; kırpılmış sayfalar da çekildiği hâline döndürülemez.",
   "@deleteOriginalsWarning": {
     "placeholders": {
       "size": {
         "type": "String"
       }
     }
-  }
+  },
+  "tidyPages": "Sayfaları düzenle",
+  "tidyPagesHelp": "Yeni taranan sayfada yazının dışı kesilir, sayfa düzleştirilir ve kâğıt rengi kenarlıkla aynı boyuta getirilir",
+  "tidyExisting": "Var olan sayfaları düzenle",
+  "tidyExistingHelp": "Daha önce taranmış sayfaları kırpar ve düzleştirir; metin değişmez",
+  "tidyExistingIntro": "Kitabı seç. Metin, vurgular ve kartlar değişmez; ilk fotoğraflar saklanır ve geri alınabilir. Uygulama açık kalmalı; yarıda kalırsa yeniden başlatınca kaldığı yerden sürer.",
+  "tidyAllBooks": "Bütün kitaplar",
+  "tidyBookStatus": "{done} / {total} sayfa düzenli",
+  "@tidyBookStatus": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tidyExistingDone": "{count} sayfa düzenlendi",
+  "@tidyExistingDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tidyExistingLeft": "{count} sayfa uygun değil (az yazı ya da resim); olduğu gibi duruyor",
+  "@tidyExistingLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tidyExistingFailed": "{count} sayfada hata çıktı; yeniden denenebilir",
+  "@tidyExistingFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tidyStop": "Durdur",
+  "undoTidy": "Düzenlemeyi geri al",
+  "undoTidyHelp": "Fotoğraf çekildiği hâline döner; metin değişmez",
+  "undoTidyDone": "{count} sayfa çekildiği hâline döndü",
+  "@undoTidyDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "undoTidyLeft": "{count} sayfanın orijinal fotoğrafı yok; düzenli hâli duruyor",
+  "@undoTidyLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "undoTidyFailed": "Geri alınamadı: orijinal fotoğraf yok",
+  "tidyPage": "Kırp ve düzleştir",
+  "tidyPageHelp": "Yazının dışını keser; metin değişmez, geri alınabilir",
+  "tidyPageFailed": "Bu sayfa düzenlenemedi (az yazı, resim ya da hata); olduğu gibi duruyor"
 }

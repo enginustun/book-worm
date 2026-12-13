@@ -18,9 +18,8 @@ import 'stand_detector.dart';
 /// bulunamazsa orijinal fotoğraf döner.
 ///
 /// [splitSpread] açıkken açık kitabın iki sayfası tek çekimde alınır ve
-/// ikiye bölünür. Bu modda daha yüksek çözünürlük (4K) kullanılır; kare
-/// akışı bu boyutta ağır olduğu için canlı kenar bulma kapalıdır, ekranda
-/// bir hizalama kılavuzu görünür.
+/// ikiye bölünür. Canlı kenar bulma tek sayfayı bulabildiği için bu modda
+/// kapalıdır, ekranda bir hizalama kılavuzu görünür.
 class PageCamera extends StatefulWidget {
   const PageCamera({
     super.key,
@@ -150,8 +149,8 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
       );
       final controller = CameraController(
         back,
-        // Fotoğraf, önizleme ayarından bağımsız olarak kameranın en yüksek
-        // çözünürlüğünde çekilir; kare akışı için 1080p yeterli.
+        // Önizleme ve kare akışı için 1080p yeterli; fotoğraf bundan
+        // bağımsız olarak tam boy çekilir (ios/Runner/FullSizePhoto.swift).
         ResolutionPreset.veryHigh,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.bgra8888,
@@ -342,7 +341,10 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
     if (controller == null || _capturing) return;
     // Standda titreşim telefonu sarsıp çekimi bulandırabilir.
     if (!widget.stand) HapticFeedback.mediumImpact();
-    await _process(() async => (await controller.takePicture()).path);
+    await _process(
+      () async => (await controller.takePicture()).path,
+      temporary: true,
+    );
   }
 
   /// Galeriden seçilen fotoğraf da çekilmiş gibi işlenir.
@@ -351,7 +353,12 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
     await _process(SystemFiles.pickImage);
   }
 
-  Future<void> _process(Future<String?> Function() source) async {
+  /// [temporary] açıkken ham fotoğraf, düzeltilmiş kopyası yazılınca silinir
+  /// (yoksa her çekimde geçici klasörde birkaç MB birikir).
+  Future<void> _process(
+    Future<String?> Function() source, {
+    bool temporary = false,
+  }) async {
     setState(() => _capturing = true);
     try {
       final path = await source();
@@ -367,7 +374,10 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
             path,
             splitSpread: widget.splitSpread,
           );
-          if (corrected.paths.isNotEmpty) paths = corrected.paths;
+          if (corrected.paths.isNotEmpty) {
+            paths = corrected.paths;
+            if (temporary) unawaited(_deleteRaw(path));
+          }
         } catch (e) {
           debugPrint('Düzeltme hatası: $e');
         }
@@ -393,6 +403,14 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
           _stableFrames = 0;
         });
       }
+    }
+  }
+
+  static Future<void> _deleteRaw(String path) async {
+    try {
+      await File(path).delete();
+    } on FileSystemException catch (e) {
+      debugPrint('Ham fotoğraf silinemedi: $e');
     }
   }
 

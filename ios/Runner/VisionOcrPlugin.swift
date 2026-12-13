@@ -119,6 +119,24 @@ final class VisionOcrPlugin: NSObject {
           }
           DispatchQueue.main.async { result(response) }
         }
+      case "tidyPage":
+        guard let args = call.arguments as? [String: Any],
+          let path = args["path"] as? String,
+          let output = args["output"] as? String,
+          let plan = (args["plan"] as? [String: Any]).flatMap(PageTidier.Plan.init)
+        else {
+          result(FlutterError(code: "bad_args", message: "düzenleme bilgisi eksik", details: nil))
+          return
+        }
+        DispatchQueue.global(qos: .utility).async {
+          var response: Any
+          do {
+            response = try PageTidier.render(path: path, output: output, plan: plan)
+          } catch {
+            response = FlutterError(code: "tidy_failed", message: "\(error)", details: path)
+          }
+          DispatchQueue.main.async { result(response) }
+        }
       case "analyzeStandFrame":
         guard let args = call.arguments as? [String: Any],
           let bytes = args["bytes"] as? FlutterStandardTypedData,
@@ -288,6 +306,10 @@ final class VisionOcrPlugin: NSObject {
         "top": Double(1 - box.maxY),
         "width": Double(box.width),
         "height": Double(box.height),
+        // Köşeler: sol üst, sağ üst, sağ alt, sol alt (eğik satırda kutudan
+        // farklı).
+        "quad": [obs.topLeft, obs.topRight, obs.bottomRight, obs.bottomLeft]
+          .flatMap { [Double($0.x), Double(1 - $0.y)] },
       ]
     }
     return ["lines": lines, "ms": ms, "width": width, "height": height]

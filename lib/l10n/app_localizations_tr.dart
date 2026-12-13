@@ -1626,6 +1626,80 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String deleteOriginalsWarning(String size) {
-    return '$size yer açılır. Sayfaların sıkıştırılmış fotoğrafları kalır ama tam boy olanlar geri getirilemez.';
+    return '$size yer açılır. Sayfaların sıkıştırılmış fotoğrafları kalır ama tam boy olanlar geri getirilemez; kırpılmış sayfalar da çekildiği hâline döndürülemez.';
   }
+
+  @override
+  String get tidyPages => 'Sayfaları düzenle';
+
+  @override
+  String get tidyPagesHelp =>
+      'Yeni taranan sayfada yazının dışı kesilir, sayfa düzleştirilir ve kâğıt rengi kenarlıkla aynı boyuta getirilir';
+
+  @override
+  String get tidyExisting => 'Var olan sayfaları düzenle';
+
+  @override
+  String get tidyExistingHelp =>
+      'Daha önce taranmış sayfaları kırpar ve düzleştirir; metin değişmez';
+
+  @override
+  String get tidyExistingIntro =>
+      'Kitabı seç. Metin, vurgular ve kartlar değişmez; ilk fotoğraflar saklanır ve geri alınabilir. Uygulama açık kalmalı; yarıda kalırsa yeniden başlatınca kaldığı yerden sürer.';
+
+  @override
+  String get tidyAllBooks => 'Bütün kitaplar';
+
+  @override
+  String tidyBookStatus(int done, int total) {
+    return '$done / $total sayfa düzenli';
+  }
+
+  @override
+  String tidyExistingDone(int count) {
+    return '$count sayfa düzenlendi';
+  }
+
+  @override
+  String tidyExistingLeft(int count) {
+    return '$count sayfa uygun değil (az yazı ya da resim); olduğu gibi duruyor';
+  }
+
+  @override
+  String tidyExistingFailed(int count) {
+    return '$count sayfada hata çıktı; yeniden denenebilir';
+  }
+
+  @override
+  String get tidyStop => 'Durdur';
+
+  @override
+  String get undoTidy => 'Düzenlemeyi geri al';
+
+  @override
+  String get undoTidyHelp => 'Fotoğraf çekildiği hâline döner; metin değişmez';
+
+  @override
+  String undoTidyDone(int count) {
+    return '$count sayfa çekildiği hâline döndü';
+  }
+
+  @override
+  String undoTidyLeft(int count) {
+    return '$count sayfanın orijinal fotoğrafı yok; düzenli hâli duruyor';
+  }
+
+  @override
+  String get undoTidyFailed => 'Geri alınamadı: orijinal fotoğraf yok';
+
+  @override
+  String get tidyPage => 'Kırp ve düzleştir';
+
+  @override
+  String get tidyPageHelp =>
+      'Yazının dışını keser; metin değişmez, geri alınabilir';
+
+  @override
+  String get tidyPageFailed =>
+      'Bu sayfa düzenlenemedi (az yazı, resim ya da hata); olduğu gibi duruyor';
 }

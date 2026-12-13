@@ -39,6 +39,11 @@ class Books extends Table {
   /// Dayanağı alınan kitap bu yana devrilmeyi sürdürür.
   IntColumn get shelfLean => integer().nullable()();
 
+  /// Düzenlenen sayfaların ortak tuvali: boy / en ve satır yüksekliğinin
+  /// ene oranı (bkz. page_tidy.dart `BookCanvas`). null: henüz dolu sayfa yok.
+  RealColumn get canvasAspect => real().nullable()();
+  RealColumn get canvasLine => real().nullable()();
+
   /// Kitap dili, ISO 639-1 (en, tr, ...).
   TextColumn get language => text().withDefault(const Constant('en'))();
   IntColumn get totalPages => integer().nullable()();
@@ -49,6 +54,11 @@ class Books extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get lastReadAt => dateTime().nullable()();
 }
+
+/// Sayfa düzenlemenin (kırpma, düzleştirme) durumu: kitabın tuvali belli
+/// olunca yapılacak, yapıldı, uygun değil (az yazı, resim), kullanıcı geri
+/// aldı (toplu düzenleme bu sayfaya dokunmaz).
+enum TidyState { waiting, done, skipped, reverted }
 
 /// Sayfanın metin tanıma durumu.
 enum OcrStatus { pending, done, failed }
@@ -76,6 +86,13 @@ class Pages extends Table {
   /// Belgeler klasörüne göre düzleştirilmiş sayfa görüntüsü.
   TextColumn get imagePath => text().nullable()();
   TextColumn get ocrText => text().withDefault(const Constant(''))();
+
+  /// Fotoğraf düzenlendi mi; düzenleme öncesinden kalan sayfada null.
+  TextColumn get tidy => textEnum<TidyState>().nullable()();
+
+  /// Düzenlenmiş sayfanın, çekildiği fotoğraftaki satırları ([ocrLines]
+  /// biçiminde); düzenleme geri alınınca yerine konur.
+  TextColumn get untidiedLines => text().nullable()();
 
   /// Ham OCR satırları ve konumları (JSON). Paragraf ve bölüm başlığı
   /// tespitini yeniden yapabilmek için saklanır.
@@ -219,7 +236,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'bookworm'));
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -264,6 +281,14 @@ class AppDatabase extends _$AppDatabase {
       if (from < 15) await m.addColumn(books, books.shelfLean);
       if (from >= 8 && from < 16) await m.addColumn(cards, cards.hint);
       if (from >= 10 && from < 16) await _lowercaseUserMeanings();
+      if (from < 17) {
+        await m.addColumn(books, books.canvasAspect);
+        await m.addColumn(books, books.canvasLine);
+        if (from >= 2) await m.addColumn(pages, pages.tidy);
+      }
+      if (from >= 2 && from < 18) {
+        await m.addColumn(pages, pages.untidiedLines);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -724,6 +749,26 @@ class AppDatabase extends _$AppDatabase {
 
   Stream<BookPage?> watchPage(int id) =>
       (select(pages)..where((p) => p.id.equals(id))).watchSingleOrNull();
+
+  /// Sayfayı, fotoğrafı hâlâ [imagePath] ise günceller; bu arada yeniden
+  /// çekildiyse ya da silindiyse dokunmaz ve false döner.
+  Future<bool> updatePageIfImage(
+    int id,
+    String imagePath,
+    PagesCompanion changes,
+  ) async =>
+      await (update(pages)
+            ..where((p) => p.id.equals(id) & p.imagePath.equals(imagePath)))
+          .write(changes) >
+      0;
+
+  /// Tuval beklemiş sayfaları yeniden sıraya koyar.
+  Future<void> requeueWaitingTidy(int bookId) =>
+      (update(pages)..where(
+            (p) =>
+                p.bookId.equals(bookId) & p.tidy.equalsValue(TidyState.waiting),
+          ))
+          .write(const PagesCompanion(ocrStatus: Value(OcrStatus.pending)));
 
   /// Kitabın sonuna yeni sayfa ekler; kitap "taranıyor" durumuna geçer.
   Future<int> addPage(int bookId, String imagePath) => transaction(() async {

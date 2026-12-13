@@ -68,6 +68,7 @@ class AppSettings {
     this.reminderMinutes = 20 * 60,
     this.scanSteadiness = ScanSteadiness.normal,
     this.keepPageImages = true,
+    this.tidyPages = true,
     this.studyCardTypes = defaultStudyCardTypes,
     this.voiceId,
     this.readingRate = 0.9,
@@ -124,6 +125,9 @@ class AppSettings {
   /// Okunan sayfanın fotoğrafı saklansın mı; kapalıysa metin okunduktan
   /// sonra fotoğraf silinir (yer açar, görüntüyle karşılaştırma olmaz).
   final bool keepPageImages;
+
+  /// Yeni taranan sayfa yazı bloğuna göre kırpılıp düzleştirilsin mi.
+  final bool tidyPages;
 
   /// Çalışırken kullanılacak kart türleri (en az biri).
   final Set<StudyCardType> studyCardTypes;
@@ -189,6 +193,7 @@ class AppSettings {
       ScanSteadiness.normal,
     ),
     keepPageImages: m['keep_page_images'] != 'false',
+    tidyPages: m['tidy_pages'] != 'false',
     studyCardTypes: _cardTypes(m['study_card_types']),
     voiceId: (m['voice_id'] ?? '').isEmpty ? null : m['voice_id'],
     readingRate: double.tryParse(m['reading_rate'] ?? '') ?? 0.9,
@@ -240,6 +245,7 @@ class AppSettings {
     int? reminderMinutes,
     ScanSteadiness? scanSteadiness,
     bool? keepPageImages,
+    bool? tidyPages,
     Set<StudyCardType>? studyCardTypes,
     String? Function()? voiceId,
     double? readingRate,
@@ -270,6 +276,7 @@ class AppSettings {
     reminderMinutes: reminderMinutes ?? this.reminderMinutes,
     scanSteadiness: scanSteadiness ?? this.scanSteadiness,
     keepPageImages: keepPageImages ?? this.keepPageImages,
+    tidyPages: tidyPages ?? this.tidyPages,
     studyCardTypes: studyCardTypes ?? this.studyCardTypes,
     voiceId: voiceId == null ? this.voiceId : voiceId(),
     readingRate: readingRate ?? this.readingRate,
@@ -392,6 +399,11 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setKeepPageImages(bool v) async {
     state = state.copyWith(keepPageImages: v);
     await _save('keep_page_images', '$v');
+  }
+
+  Future<void> setTidyPages(bool v) async {
+    state = state.copyWith(tidyPages: v);
+    await _save('tidy_pages', '$v');
   }
 
   Future<void> setStudyCardTypes(Set<StudyCardType> v) async {

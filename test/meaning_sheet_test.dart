@@ -252,6 +252,10 @@ void main() {
     await first.close();
     raw
       ..execute('ALTER TABLE cards DROP COLUMN hint')
+      ..execute('ALTER TABLE books DROP COLUMN canvas_aspect')
+      ..execute('ALTER TABLE books DROP COLUMN canvas_line')
+      ..execute('ALTER TABLE pages DROP COLUMN tidy')
+      ..execute('ALTER TABLE pages DROP COLUMN untidied_lines')
       ..execute('PRAGMA user_version = 15');
     final second = AppDatabase(DatabaseConnection(NativeDatabase.opened(raw)));
     expect(

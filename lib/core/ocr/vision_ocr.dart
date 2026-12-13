@@ -1,12 +1,20 @@
 import 'package:flutter/services.dart';
 
+import 'page_tidy.dart';
+
 /// Apple Vision ile tanınan bir satır. Konum 0-1 arası, sol üst köşeden.
 class VisionLine {
-  VisionLine(this.text, this.confidence, this.box);
+  VisionLine(this.text, this.confidence, this.box, {List<Offset>? quad})
+    : quad =
+          quad ?? [box.topLeft, box.topRight, box.bottomRight, box.bottomLeft];
 
   final String text;
   final double confidence;
   final Rect box;
+
+  /// Köşeler (sol üst, sağ üst, sağ alt, sol alt); eğik satırda [box]
+  /// kutusundan farklıdır.
+  final List<Offset> quad;
 }
 
 class VisionOcrResult {
@@ -35,6 +43,7 @@ class VisionOcr {
         l['text'] as String,
         d('confidence'),
         Rect.fromLTWH(d('left'), d('top'), d('width'), d('height')),
+        quad: _toCorners(l['quad']),
       );
     }).toList();
     return VisionOcrResult(
@@ -163,6 +172,21 @@ class DocumentDetector {
       map['ms'] as int,
     );
   }
+}
+
+/// Sayfa düzenlemenin görüntü kısmı (PageTidier.swift).
+class PageTidier {
+  static const _channel = MethodChannel('bookworm/vision_ocr');
+
+  /// [path] fotoğrafını [plan] ile düzenleyip [output] yoluna yazar.
+  /// Yazının dışında resim varsa yazmaz, false döner.
+  static Future<bool> render(String path, String output, TidyPlan plan) async =>
+      await _channel.invokeMethod<bool>('tidyPage', {
+        'path': path,
+        'output': output,
+        'plan': plan.toMap(),
+      }) ??
+      false;
 }
 
 /// Sayfa fotoğrafının küçük kopyasını yazar (PageImageCompressor.swift).

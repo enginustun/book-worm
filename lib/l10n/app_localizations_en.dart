@@ -1669,6 +1669,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String deleteOriginalsWarning(String size) {
-    return 'Frees $size. The compressed page photos stay, but the full-size ones can\'t be recovered.';
+    return 'Frees $size. The compressed page photos stay, but the full-size ones can\'t be recovered, and cropped pages can\'t go back to the photo as taken.';
   }
+
+  @override
+  String get tidyPages => 'Tidy pages';
+
+  @override
+  String get tidyPagesHelp =>
+      'Newly scanned pages are cropped to the text, straightened and set to the same size with a paper-colored border';
+
+  @override
+  String get tidyExisting => 'Tidy existing pages';
+
+  @override
+  String get tidyExistingHelp =>
+      'Crops and straightens pages you already scanned; the text doesn\'t change';
+
+  @override
+  String get tidyExistingIntro =>
+      'Choose a book. Text, highlights and cards don\'t change; the original photos are kept and you can undo. Keep the app open; if it is interrupted, start again and it continues where it left off.';
+
+  @override
+  String get tidyAllBooks => 'All books';
+
+  @override
+  String tidyBookStatus(int done, int total) {
+    return '$done / $total pages tidied';
+  }
+
+  @override
+  String tidyExistingDone(int count) {
+    return '$count pages tidied';
+  }
+
+  @override
+  String tidyExistingLeft(int count) {
+    return '$count pages left as they are (little text or a picture)';
+  }
+
+  @override
+  String tidyExistingFailed(int count) {
+    return '$count pages failed; you can try again';
+  }
+
+  @override
+  String get tidyStop => 'Stop';
+
+  @override
+  String get undoTidy => 'Undo tidying';
+
+  @override
+  String get undoTidyHelp =>
+      'Brings back the photo as it was taken; the text doesn\'t change';
+
+  @override
+  String undoTidyDone(int count) {
+    return '$count pages restored';
+  }
+
+  @override
+  String undoTidyLeft(int count) {
+    return '$count pages have no original photo and stay tidied';
+  }
+
+  @override
+  String get undoTidyFailed => 'Couldn\'t undo: the original photo is gone';
+
+  @override
+  String get tidyPage => 'Crop and straighten';
+
+  @override
+  String get tidyPageHelp =>
+      'Cuts away everything around the text; the text doesn\'t change and you can undo';
+
+  @override
+  String get tidyPageFailed =>
+      'This page couldn\'t be tidied (little text, a picture or an error); it stays as it is';
 }

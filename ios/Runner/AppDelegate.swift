@@ -12,6 +12,7 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    FullSizePhoto.install()
     if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "VisionOcrPlugin") {
       VisionOcrPlugin.register(with: registrar)
     }

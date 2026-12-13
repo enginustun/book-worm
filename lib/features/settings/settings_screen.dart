@@ -157,6 +157,14 @@ class SettingsScreen extends ConsumerWidget {
             onChanged: controller.setSpreadScan,
           ),
           SwitchListTile(
+            key: const ValueKey('tidy_pages'),
+            secondary: const Icon(Icons.crop),
+            title: Text(l10n.tidyPages),
+            subtitle: Text(l10n.tidyPagesHelp),
+            value: settings.tidyPages,
+            onChanged: controller.setTidyPages,
+          ),
+          SwitchListTile(
             secondary: const Icon(Icons.photo_library_outlined),
             title: Text(l10n.keepPageImages),
             subtitle: Text(l10n.keepPageImagesHelp),

@@ -1,9 +1,11 @@
 import 'dart:io';
 
+import 'package:bookworm/core/db/database.dart';
 import 'package:bookworm/core/files/app_files.dart';
 import 'package:bookworm/core/ocr/page_image_compressor.dart';
 import 'package:bookworm/core/providers.dart';
 import 'package:bookworm/features/settings/storage_section.dart';
+import 'package:bookworm/features/settings/tidy_existing.dart';
 import 'package:bookworm/l10n/app_localizations.dart';
 import 'package:bookworm/widgets/file_size.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -170,4 +172,90 @@ void main() {
     expect(original.existsSync(), isFalse);
     expect(find.byKey(const ValueKey('delete_originals')), findsNothing);
   });
+
+  testWidgets('var olan sayfalar: kitap seçilir, geri alma sunulur', (
+    tester,
+  ) async {
+    Book book(int id, String title) => Book(
+      id: id,
+      title: title,
+      author: '',
+      language: 'en',
+      scanStatus: ScanStatus.none,
+      createdAt: DateTime(2026),
+    );
+    BookPage page(int id, int bookId, TidyState? tidy) => BookPage(
+      id: id,
+      bookId: bookId,
+      sortIndex: id,
+      pageNoManual: false,
+      imagePath: 'books/$bookId/pages/$id.jpg',
+      ocrText: '',
+      tidy: tidy,
+      ocrStatus: OcrStatus.done,
+      isToc: false,
+      createdAt: DateTime(2026),
+    );
+    final work = _FakeTidy();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appFilesProvider.overrideWithValue(files),
+          storageUsageProvider.overrideWith(
+            (ref) async => (total: 1000, originals: 0),
+          ),
+          tidyExistingProvider.overrideWith(() => work),
+          booksProvider.overrideWith(
+            (ref) => Stream.value([book(1, 'I, Robot'), book(2, 'Dune')]),
+          ),
+          pagesProvider(1).overrideWith(
+            (ref) => Stream.value([
+              page(1, 1, TidyState.done),
+              page(2, 1, null),
+              page(3, 1, TidyState.skipped),
+            ]),
+          ),
+          pagesProvider(2).overrideWith(
+            (ref) => Stream.value([page(4, 2, TidyState.reverted)]),
+          ),
+        ],
+        child: const MaterialApp(
+          locale: Locale('tr'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(body: StorageSection()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    Future<void> open() async {
+      await tester.tap(find.byKey(const ValueKey('tidy_existing')));
+      await tester.pumpAndSettle();
+    }
+
+    await open();
+    expect(find.text('1 / 3 sayfa düzenli'), findsOneWidget);
+    // Tek tek geri alınmış sayfadan başka sayfası olmayan kitap seçilemez.
+    expect(
+      tester.widget<ListTile>(find.byKey(const ValueKey('tidy_book_2'))).onTap,
+      isNull,
+    );
+    expect(find.byKey(const ValueKey('untidy_book_2')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('tidy_book_1')));
+    await tester.pumpAndSettle();
+    await open();
+    await tester.tap(find.byKey(const ValueKey('untidy_book_1')));
+    await tester.pumpAndSettle();
+    expect(work.calls, ['start [1]', 'undo 1']);
+  });
+}
+
+class _FakeTidy extends TidyExisting {
+  final calls = <String>[];
+
+  @override
+  Future<void> start(List<int> bookIds) async => calls.add('start $bookIds');
+
+  @override
+  Future<void> undo(int bookId) async => calls.add('undo $bookId');
 }

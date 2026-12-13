@@ -124,6 +124,28 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _canvasAspectMeta = const VerificationMeta(
+    'canvasAspect',
+  );
+  @override
+  late final GeneratedColumn<double> canvasAspect = GeneratedColumn<double>(
+    'canvas_aspect',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _canvasLineMeta = const VerificationMeta(
+    'canvasLine',
+  );
+  @override
+  late final GeneratedColumn<double> canvasLine = GeneratedColumn<double>(
+    'canvas_line',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _languageMeta = const VerificationMeta(
     'language',
   );
@@ -215,6 +237,8 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
     stackedOn,
     shelfX,
     shelfLean,
+    canvasAspect,
+    canvasLine,
     language,
     totalPages,
     scanStatus,
@@ -301,6 +325,21 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
       context.handle(
         _shelfLeanMeta,
         shelfLean.isAcceptableOrUnknown(data['shelf_lean']!, _shelfLeanMeta),
+      );
+    }
+    if (data.containsKey('canvas_aspect')) {
+      context.handle(
+        _canvasAspectMeta,
+        canvasAspect.isAcceptableOrUnknown(
+          data['canvas_aspect']!,
+          _canvasAspectMeta,
+        ),
+      );
+    }
+    if (data.containsKey('canvas_line')) {
+      context.handle(
+        _canvasLineMeta,
+        canvasLine.isAcceptableOrUnknown(data['canvas_line']!, _canvasLineMeta),
       );
     }
     if (data.containsKey('language')) {
@@ -401,6 +440,14 @@ class $BooksTable extends Books with TableInfo<$BooksTable, Book> {
         DriftSqlType.int,
         data['${effectivePrefix}shelf_lean'],
       ),
+      canvasAspect: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}canvas_aspect'],
+      ),
+      canvasLine: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}canvas_line'],
+      ),
       language: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}language'],
@@ -470,6 +517,11 @@ class Book extends DataClass implements Insertable<Book> {
   /// Dayanağı alınan kitap bu yana devrilmeyi sürdürür.
   final int? shelfLean;
 
+  /// Düzenlenen sayfaların ortak tuvali: boy / en ve satır yüksekliğinin
+  /// ene oranı (bkz. page_tidy.dart `BookCanvas`). null: henüz dolu sayfa yok.
+  final double? canvasAspect;
+  final double? canvasLine;
+
   /// Kitap dili, ISO 639-1 (en, tr, ...).
   final String language;
   final int? totalPages;
@@ -490,6 +542,8 @@ class Book extends DataClass implements Insertable<Book> {
     this.stackedOn,
     this.shelfX,
     this.shelfLean,
+    this.canvasAspect,
+    this.canvasLine,
     required this.language,
     this.totalPages,
     required this.scanStatus,
@@ -527,6 +581,12 @@ class Book extends DataClass implements Insertable<Book> {
     }
     if (!nullToAbsent || shelfLean != null) {
       map['shelf_lean'] = Variable<int>(shelfLean);
+    }
+    if (!nullToAbsent || canvasAspect != null) {
+      map['canvas_aspect'] = Variable<double>(canvasAspect);
+    }
+    if (!nullToAbsent || canvasLine != null) {
+      map['canvas_line'] = Variable<double>(canvasLine);
     }
     map['language'] = Variable<String>(language);
     if (!nullToAbsent || totalPages != null) {
@@ -579,6 +639,12 @@ class Book extends DataClass implements Insertable<Book> {
       shelfLean: shelfLean == null && nullToAbsent
           ? const Value.absent()
           : Value(shelfLean),
+      canvasAspect: canvasAspect == null && nullToAbsent
+          ? const Value.absent()
+          : Value(canvasAspect),
+      canvasLine: canvasLine == null && nullToAbsent
+          ? const Value.absent()
+          : Value(canvasLine),
       language: Value(language),
       totalPages: totalPages == null && nullToAbsent
           ? const Value.absent()
@@ -614,6 +680,8 @@ class Book extends DataClass implements Insertable<Book> {
       stackedOn: serializer.fromJson<int?>(json['stackedOn']),
       shelfX: serializer.fromJson<double?>(json['shelfX']),
       shelfLean: serializer.fromJson<int?>(json['shelfLean']),
+      canvasAspect: serializer.fromJson<double?>(json['canvasAspect']),
+      canvasLine: serializer.fromJson<double?>(json['canvasLine']),
       language: serializer.fromJson<String>(json['language']),
       totalPages: serializer.fromJson<int?>(json['totalPages']),
       scanStatus: $BooksTable.$converterscanStatus.fromJson(
@@ -640,6 +708,8 @@ class Book extends DataClass implements Insertable<Book> {
       'stackedOn': serializer.toJson<int?>(stackedOn),
       'shelfX': serializer.toJson<double?>(shelfX),
       'shelfLean': serializer.toJson<int?>(shelfLean),
+      'canvasAspect': serializer.toJson<double?>(canvasAspect),
+      'canvasLine': serializer.toJson<double?>(canvasLine),
       'language': serializer.toJson<String>(language),
       'totalPages': serializer.toJson<int?>(totalPages),
       'scanStatus': serializer.toJson<String>(
@@ -664,6 +734,8 @@ class Book extends DataClass implements Insertable<Book> {
     Value<int?> stackedOn = const Value.absent(),
     Value<double?> shelfX = const Value.absent(),
     Value<int?> shelfLean = const Value.absent(),
+    Value<double?> canvasAspect = const Value.absent(),
+    Value<double?> canvasLine = const Value.absent(),
     String? language,
     Value<int?> totalPages = const Value.absent(),
     ScanStatus? scanStatus,
@@ -685,6 +757,8 @@ class Book extends DataClass implements Insertable<Book> {
     stackedOn: stackedOn.present ? stackedOn.value : this.stackedOn,
     shelfX: shelfX.present ? shelfX.value : this.shelfX,
     shelfLean: shelfLean.present ? shelfLean.value : this.shelfLean,
+    canvasAspect: canvasAspect.present ? canvasAspect.value : this.canvasAspect,
+    canvasLine: canvasLine.present ? canvasLine.value : this.canvasLine,
     language: language ?? this.language,
     totalPages: totalPages.present ? totalPages.value : this.totalPages,
     scanStatus: scanStatus ?? this.scanStatus,
@@ -714,6 +788,12 @@ class Book extends DataClass implements Insertable<Book> {
       stackedOn: data.stackedOn.present ? data.stackedOn.value : this.stackedOn,
       shelfX: data.shelfX.present ? data.shelfX.value : this.shelfX,
       shelfLean: data.shelfLean.present ? data.shelfLean.value : this.shelfLean,
+      canvasAspect: data.canvasAspect.present
+          ? data.canvasAspect.value
+          : this.canvasAspect,
+      canvasLine: data.canvasLine.present
+          ? data.canvasLine.value
+          : this.canvasLine,
       language: data.language.present ? data.language.value : this.language,
       totalPages: data.totalPages.present
           ? data.totalPages.value
@@ -748,6 +828,8 @@ class Book extends DataClass implements Insertable<Book> {
           ..write('stackedOn: $stackedOn, ')
           ..write('shelfX: $shelfX, ')
           ..write('shelfLean: $shelfLean, ')
+          ..write('canvasAspect: $canvasAspect, ')
+          ..write('canvasLine: $canvasLine, ')
           ..write('language: $language, ')
           ..write('totalPages: $totalPages, ')
           ..write('scanStatus: $scanStatus, ')
@@ -772,6 +854,8 @@ class Book extends DataClass implements Insertable<Book> {
     stackedOn,
     shelfX,
     shelfLean,
+    canvasAspect,
+    canvasLine,
     language,
     totalPages,
     scanStatus,
@@ -795,6 +879,8 @@ class Book extends DataClass implements Insertable<Book> {
           other.stackedOn == this.stackedOn &&
           other.shelfX == this.shelfX &&
           other.shelfLean == this.shelfLean &&
+          other.canvasAspect == this.canvasAspect &&
+          other.canvasLine == this.canvasLine &&
           other.language == this.language &&
           other.totalPages == this.totalPages &&
           other.scanStatus == this.scanStatus &&
@@ -816,6 +902,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
   final Value<int?> stackedOn;
   final Value<double?> shelfX;
   final Value<int?> shelfLean;
+  final Value<double?> canvasAspect;
+  final Value<double?> canvasLine;
   final Value<String> language;
   final Value<int?> totalPages;
   final Value<ScanStatus> scanStatus;
@@ -835,6 +923,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.stackedOn = const Value.absent(),
     this.shelfX = const Value.absent(),
     this.shelfLean = const Value.absent(),
+    this.canvasAspect = const Value.absent(),
+    this.canvasLine = const Value.absent(),
     this.language = const Value.absent(),
     this.totalPages = const Value.absent(),
     this.scanStatus = const Value.absent(),
@@ -855,6 +945,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
     this.stackedOn = const Value.absent(),
     this.shelfX = const Value.absent(),
     this.shelfLean = const Value.absent(),
+    this.canvasAspect = const Value.absent(),
+    this.canvasLine = const Value.absent(),
     this.language = const Value.absent(),
     this.totalPages = const Value.absent(),
     this.scanStatus = const Value.absent(),
@@ -875,6 +967,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Expression<int>? stackedOn,
     Expression<double>? shelfX,
     Expression<int>? shelfLean,
+    Expression<double>? canvasAspect,
+    Expression<double>? canvasLine,
     Expression<String>? language,
     Expression<int>? totalPages,
     Expression<String>? scanStatus,
@@ -895,6 +989,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
       if (stackedOn != null) 'stacked_on': stackedOn,
       if (shelfX != null) 'shelf_x': shelfX,
       if (shelfLean != null) 'shelf_lean': shelfLean,
+      if (canvasAspect != null) 'canvas_aspect': canvasAspect,
+      if (canvasLine != null) 'canvas_line': canvasLine,
       if (language != null) 'language': language,
       if (totalPages != null) 'total_pages': totalPages,
       if (scanStatus != null) 'scan_status': scanStatus,
@@ -917,6 +1013,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
     Value<int?>? stackedOn,
     Value<double?>? shelfX,
     Value<int?>? shelfLean,
+    Value<double?>? canvasAspect,
+    Value<double?>? canvasLine,
     Value<String>? language,
     Value<int?>? totalPages,
     Value<ScanStatus>? scanStatus,
@@ -937,6 +1035,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
       stackedOn: stackedOn ?? this.stackedOn,
       shelfX: shelfX ?? this.shelfX,
       shelfLean: shelfLean ?? this.shelfLean,
+      canvasAspect: canvasAspect ?? this.canvasAspect,
+      canvasLine: canvasLine ?? this.canvasLine,
       language: language ?? this.language,
       totalPages: totalPages ?? this.totalPages,
       scanStatus: scanStatus ?? this.scanStatus,
@@ -983,6 +1083,12 @@ class BooksCompanion extends UpdateCompanion<Book> {
     if (shelfLean.present) {
       map['shelf_lean'] = Variable<int>(shelfLean.value);
     }
+    if (canvasAspect.present) {
+      map['canvas_aspect'] = Variable<double>(canvasAspect.value);
+    }
+    if (canvasLine.present) {
+      map['canvas_line'] = Variable<double>(canvasLine.value);
+    }
     if (language.present) {
       map['language'] = Variable<String>(language.value);
     }
@@ -1023,6 +1129,8 @@ class BooksCompanion extends UpdateCompanion<Book> {
           ..write('stackedOn: $stackedOn, ')
           ..write('shelfX: $shelfX, ')
           ..write('shelfLean: $shelfLean, ')
+          ..write('canvasAspect: $canvasAspect, ')
+          ..write('canvasLine: $canvasLine, ')
           ..write('language: $language, ')
           ..write('totalPages: $totalPages, ')
           ..write('scanStatus: $scanStatus, ')
@@ -1138,6 +1246,26 @@ class $PagesTable extends Pages with TableInfo<$PagesTable, BookPage> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  @override
+  late final GeneratedColumnWithTypeConverter<TidyState?, String> tidy =
+      GeneratedColumn<String>(
+        'tidy',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      ).withConverter<TidyState?>($PagesTable.$convertertidyn);
+  static const VerificationMeta _untidiedLinesMeta = const VerificationMeta(
+    'untidiedLines',
+  );
+  @override
+  late final GeneratedColumn<String> untidiedLines = GeneratedColumn<String>(
+    'untidied_lines',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _ocrLinesMeta = const VerificationMeta(
     'ocrLines',
   );
@@ -1192,6 +1320,8 @@ class $PagesTable extends Pages with TableInfo<$PagesTable, BookPage> {
     pageNoManual,
     imagePath,
     ocrText,
+    tidy,
+    untidiedLines,
     ocrLines,
     editedText,
     ocrStatus,
@@ -1264,6 +1394,15 @@ class $PagesTable extends Pages with TableInfo<$PagesTable, BookPage> {
         ocrText.isAcceptableOrUnknown(data['ocr_text']!, _ocrTextMeta),
       );
     }
+    if (data.containsKey('untidied_lines')) {
+      context.handle(
+        _untidiedLinesMeta,
+        untidiedLines.isAcceptableOrUnknown(
+          data['untidied_lines']!,
+          _untidiedLinesMeta,
+        ),
+      );
+    }
     if (data.containsKey('ocr_lines')) {
       context.handle(
         _ocrLinesMeta,
@@ -1323,6 +1462,16 @@ class $PagesTable extends Pages with TableInfo<$PagesTable, BookPage> {
         DriftSqlType.string,
         data['${effectivePrefix}ocr_text'],
       )!,
+      tidy: $PagesTable.$convertertidyn.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}tidy'],
+        ),
+      ),
+      untidiedLines: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}untidied_lines'],
+      ),
       ocrLines: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}ocr_lines'],
@@ -1349,6 +1498,10 @@ class $PagesTable extends Pages with TableInfo<$PagesTable, BookPage> {
     return $PagesTable(attachedDatabase, alias);
   }
 
+  static JsonTypeConverter2<TidyState, String, String> $convertertidy =
+      const EnumNameConverter<TidyState>(TidyState.values);
+  static JsonTypeConverter2<TidyState?, String?, String?> $convertertidyn =
+      JsonTypeConverter2.asNullable($convertertidy);
   static JsonTypeConverter2<OcrStatus, String, String> $converterocrStatus =
       const EnumNameConverter<OcrStatus>(OcrStatus.values);
 }
@@ -1371,6 +1524,13 @@ class BookPage extends DataClass implements Insertable<BookPage> {
   final String? imagePath;
   final String ocrText;
 
+  /// Fotoğraf düzenlendi mi; düzenleme öncesinden kalan sayfada null.
+  final TidyState? tidy;
+
+  /// Düzenlenmiş sayfanın, çekildiği fotoğraftaki satırları ([ocrLines]
+  /// biçiminde); düzenleme geri alınınca yerine konur.
+  final String? untidiedLines;
+
   /// Ham OCR satırları ve konumları (JSON). Paragraf ve bölüm başlığı
   /// tespitini yeniden yapabilmek için saklanır.
   final String? ocrLines;
@@ -1388,6 +1548,8 @@ class BookPage extends DataClass implements Insertable<BookPage> {
     required this.pageNoManual,
     this.imagePath,
     required this.ocrText,
+    this.tidy,
+    this.untidiedLines,
     this.ocrLines,
     this.editedText,
     required this.ocrStatus,
@@ -1408,6 +1570,12 @@ class BookPage extends DataClass implements Insertable<BookPage> {
       map['image_path'] = Variable<String>(imagePath);
     }
     map['ocr_text'] = Variable<String>(ocrText);
+    if (!nullToAbsent || tidy != null) {
+      map['tidy'] = Variable<String>($PagesTable.$convertertidyn.toSql(tidy));
+    }
+    if (!nullToAbsent || untidiedLines != null) {
+      map['untidied_lines'] = Variable<String>(untidiedLines);
+    }
     if (!nullToAbsent || ocrLines != null) {
       map['ocr_lines'] = Variable<String>(ocrLines);
     }
@@ -1437,6 +1605,10 @@ class BookPage extends DataClass implements Insertable<BookPage> {
           ? const Value.absent()
           : Value(imagePath),
       ocrText: Value(ocrText),
+      tidy: tidy == null && nullToAbsent ? const Value.absent() : Value(tidy),
+      untidiedLines: untidiedLines == null && nullToAbsent
+          ? const Value.absent()
+          : Value(untidiedLines),
       ocrLines: ocrLines == null && nullToAbsent
           ? const Value.absent()
           : Value(ocrLines),
@@ -1462,6 +1634,10 @@ class BookPage extends DataClass implements Insertable<BookPage> {
       pageNoManual: serializer.fromJson<bool>(json['pageNoManual']),
       imagePath: serializer.fromJson<String?>(json['imagePath']),
       ocrText: serializer.fromJson<String>(json['ocrText']),
+      tidy: $PagesTable.$convertertidyn.fromJson(
+        serializer.fromJson<String?>(json['tidy']),
+      ),
+      untidiedLines: serializer.fromJson<String?>(json['untidiedLines']),
       ocrLines: serializer.fromJson<String?>(json['ocrLines']),
       editedText: serializer.fromJson<String?>(json['editedText']),
       ocrStatus: $PagesTable.$converterocrStatus.fromJson(
@@ -1482,6 +1658,10 @@ class BookPage extends DataClass implements Insertable<BookPage> {
       'pageNoManual': serializer.toJson<bool>(pageNoManual),
       'imagePath': serializer.toJson<String?>(imagePath),
       'ocrText': serializer.toJson<String>(ocrText),
+      'tidy': serializer.toJson<String?>(
+        $PagesTable.$convertertidyn.toJson(tidy),
+      ),
+      'untidiedLines': serializer.toJson<String?>(untidiedLines),
       'ocrLines': serializer.toJson<String?>(ocrLines),
       'editedText': serializer.toJson<String?>(editedText),
       'ocrStatus': serializer.toJson<String>(
@@ -1500,6 +1680,8 @@ class BookPage extends DataClass implements Insertable<BookPage> {
     bool? pageNoManual,
     Value<String?> imagePath = const Value.absent(),
     String? ocrText,
+    Value<TidyState?> tidy = const Value.absent(),
+    Value<String?> untidiedLines = const Value.absent(),
     Value<String?> ocrLines = const Value.absent(),
     Value<String?> editedText = const Value.absent(),
     OcrStatus? ocrStatus,
@@ -1515,6 +1697,10 @@ class BookPage extends DataClass implements Insertable<BookPage> {
     pageNoManual: pageNoManual ?? this.pageNoManual,
     imagePath: imagePath.present ? imagePath.value : this.imagePath,
     ocrText: ocrText ?? this.ocrText,
+    tidy: tidy.present ? tidy.value : this.tidy,
+    untidiedLines: untidiedLines.present
+        ? untidiedLines.value
+        : this.untidiedLines,
     ocrLines: ocrLines.present ? ocrLines.value : this.ocrLines,
     editedText: editedText.present ? editedText.value : this.editedText,
     ocrStatus: ocrStatus ?? this.ocrStatus,
@@ -1534,6 +1720,10 @@ class BookPage extends DataClass implements Insertable<BookPage> {
           : this.pageNoManual,
       imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
       ocrText: data.ocrText.present ? data.ocrText.value : this.ocrText,
+      tidy: data.tidy.present ? data.tidy.value : this.tidy,
+      untidiedLines: data.untidiedLines.present
+          ? data.untidiedLines.value
+          : this.untidiedLines,
       ocrLines: data.ocrLines.present ? data.ocrLines.value : this.ocrLines,
       editedText: data.editedText.present
           ? data.editedText.value
@@ -1554,6 +1744,8 @@ class BookPage extends DataClass implements Insertable<BookPage> {
           ..write('pageNoManual: $pageNoManual, ')
           ..write('imagePath: $imagePath, ')
           ..write('ocrText: $ocrText, ')
+          ..write('tidy: $tidy, ')
+          ..write('untidiedLines: $untidiedLines, ')
           ..write('ocrLines: $ocrLines, ')
           ..write('editedText: $editedText, ')
           ..write('ocrStatus: $ocrStatus, ')
@@ -1572,6 +1764,8 @@ class BookPage extends DataClass implements Insertable<BookPage> {
     pageNoManual,
     imagePath,
     ocrText,
+    tidy,
+    untidiedLines,
     ocrLines,
     editedText,
     ocrStatus,
@@ -1589,6 +1783,8 @@ class BookPage extends DataClass implements Insertable<BookPage> {
           other.pageNoManual == this.pageNoManual &&
           other.imagePath == this.imagePath &&
           other.ocrText == this.ocrText &&
+          other.tidy == this.tidy &&
+          other.untidiedLines == this.untidiedLines &&
           other.ocrLines == this.ocrLines &&
           other.editedText == this.editedText &&
           other.ocrStatus == this.ocrStatus &&
@@ -1604,6 +1800,8 @@ class PagesCompanion extends UpdateCompanion<BookPage> {
   final Value<bool> pageNoManual;
   final Value<String?> imagePath;
   final Value<String> ocrText;
+  final Value<TidyState?> tidy;
+  final Value<String?> untidiedLines;
   final Value<String?> ocrLines;
   final Value<String?> editedText;
   final Value<OcrStatus> ocrStatus;
@@ -1617,6 +1815,8 @@ class PagesCompanion extends UpdateCompanion<BookPage> {
     this.pageNoManual = const Value.absent(),
     this.imagePath = const Value.absent(),
     this.ocrText = const Value.absent(),
+    this.tidy = const Value.absent(),
+    this.untidiedLines = const Value.absent(),
     this.ocrLines = const Value.absent(),
     this.editedText = const Value.absent(),
     this.ocrStatus = const Value.absent(),
@@ -1631,6 +1831,8 @@ class PagesCompanion extends UpdateCompanion<BookPage> {
     this.pageNoManual = const Value.absent(),
     this.imagePath = const Value.absent(),
     this.ocrText = const Value.absent(),
+    this.tidy = const Value.absent(),
+    this.untidiedLines = const Value.absent(),
     this.ocrLines = const Value.absent(),
     this.editedText = const Value.absent(),
     this.ocrStatus = const Value.absent(),
@@ -1646,6 +1848,8 @@ class PagesCompanion extends UpdateCompanion<BookPage> {
     Expression<bool>? pageNoManual,
     Expression<String>? imagePath,
     Expression<String>? ocrText,
+    Expression<String>? tidy,
+    Expression<String>? untidiedLines,
     Expression<String>? ocrLines,
     Expression<String>? editedText,
     Expression<String>? ocrStatus,
@@ -1660,6 +1864,8 @@ class PagesCompanion extends UpdateCompanion<BookPage> {
       if (pageNoManual != null) 'page_no_manual': pageNoManual,
       if (imagePath != null) 'image_path': imagePath,
       if (ocrText != null) 'ocr_text': ocrText,
+      if (tidy != null) 'tidy': tidy,
+      if (untidiedLines != null) 'untidied_lines': untidiedLines,
       if (ocrLines != null) 'ocr_lines': ocrLines,
       if (editedText != null) 'edited_text': editedText,
       if (ocrStatus != null) 'ocr_status': ocrStatus,
@@ -1676,6 +1882,8 @@ class PagesCompanion extends UpdateCompanion<BookPage> {
     Value<bool>? pageNoManual,
     Value<String?>? imagePath,
     Value<String>? ocrText,
+    Value<TidyState?>? tidy,
+    Value<String?>? untidiedLines,
     Value<String?>? ocrLines,
     Value<String?>? editedText,
     Value<OcrStatus>? ocrStatus,
@@ -1690,6 +1898,8 @@ class PagesCompanion extends UpdateCompanion<BookPage> {
       pageNoManual: pageNoManual ?? this.pageNoManual,
       imagePath: imagePath ?? this.imagePath,
       ocrText: ocrText ?? this.ocrText,
+      tidy: tidy ?? this.tidy,
+      untidiedLines: untidiedLines ?? this.untidiedLines,
       ocrLines: ocrLines ?? this.ocrLines,
       editedText: editedText ?? this.editedText,
       ocrStatus: ocrStatus ?? this.ocrStatus,
@@ -1724,6 +1934,14 @@ class PagesCompanion extends UpdateCompanion<BookPage> {
     if (ocrText.present) {
       map['ocr_text'] = Variable<String>(ocrText.value);
     }
+    if (tidy.present) {
+      map['tidy'] = Variable<String>(
+        $PagesTable.$convertertidyn.toSql(tidy.value),
+      );
+    }
+    if (untidiedLines.present) {
+      map['untidied_lines'] = Variable<String>(untidiedLines.value);
+    }
     if (ocrLines.present) {
       map['ocr_lines'] = Variable<String>(ocrLines.value);
     }
@@ -1752,6 +1970,8 @@ class PagesCompanion extends UpdateCompanion<BookPage> {
           ..write('pageNoManual: $pageNoManual, ')
           ..write('imagePath: $imagePath, ')
           ..write('ocrText: $ocrText, ')
+          ..write('tidy: $tidy, ')
+          ..write('untidiedLines: $untidiedLines, ')
           ..write('ocrLines: $ocrLines, ')
           ..write('editedText: $editedText, ')
           ..write('ocrStatus: $ocrStatus, ')
@@ -4679,6 +4899,8 @@ typedef $$BooksTableCreateCompanionBuilder = BooksCompanion Function({
   Value<int?> stackedOn,
   Value<double?> shelfX,
   Value<int?> shelfLean,
+  Value<double?> canvasAspect,
+  Value<double?> canvasLine,
   Value<String> language,
   Value<int?> totalPages,
   Value<ScanStatus> scanStatus,
@@ -4699,6 +4921,8 @@ typedef $$BooksTableUpdateCompanionBuilder = BooksCompanion Function({
   Value<int?> stackedOn,
   Value<double?> shelfX,
   Value<int?> shelfLean,
+  Value<double?> canvasAspect,
+  Value<double?> canvasLine,
   Value<String> language,
   Value<int?> totalPages,
   Value<ScanStatus> scanStatus,
@@ -4847,6 +5071,16 @@ class $$BooksTableFilterComposer extends Composer<_$AppDatabase, $BooksTable> {
 
   ColumnFilters<int> get shelfLean => $composableBuilder(
     column: $table.shelfLean,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get canvasAspect => $composableBuilder(
+    column: $table.canvasAspect,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get canvasLine => $composableBuilder(
+    column: $table.canvasLine,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5051,6 +5285,16 @@ class $$BooksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<double> get canvasAspect => $composableBuilder(
+    column: $table.canvasAspect,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get canvasLine => $composableBuilder(
+    column: $table.canvasLine,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get language => $composableBuilder(
     column: $table.language,
     builder: (column) => ColumnOrderings(column),
@@ -5132,6 +5376,16 @@ class $$BooksTableAnnotationComposer
 
   GeneratedColumn<int> get shelfLean =>
       $composableBuilder(column: $table.shelfLean, builder: (column) => column);
+
+  GeneratedColumn<double> get canvasAspect => $composableBuilder(
+    column: $table.canvasAspect,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get canvasLine => $composableBuilder(
+    column: $table.canvasLine,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get language =>
       $composableBuilder(column: $table.language, builder: (column) => column);
@@ -5310,6 +5564,8 @@ class $$BooksTableTableManager
                 Value<int?> stackedOn = const Value.absent(),
                 Value<double?> shelfX = const Value.absent(),
                 Value<int?> shelfLean = const Value.absent(),
+                Value<double?> canvasAspect = const Value.absent(),
+                Value<double?> canvasLine = const Value.absent(),
                 Value<String> language = const Value.absent(),
                 Value<int?> totalPages = const Value.absent(),
                 Value<ScanStatus> scanStatus = const Value.absent(),
@@ -5329,6 +5585,8 @@ class $$BooksTableTableManager
                 stackedOn: stackedOn,
                 shelfX: shelfX,
                 shelfLean: shelfLean,
+                canvasAspect: canvasAspect,
+                canvasLine: canvasLine,
                 language: language,
                 totalPages: totalPages,
                 scanStatus: scanStatus,
@@ -5350,6 +5608,8 @@ class $$BooksTableTableManager
                 Value<int?> stackedOn = const Value.absent(),
                 Value<double?> shelfX = const Value.absent(),
                 Value<int?> shelfLean = const Value.absent(),
+                Value<double?> canvasAspect = const Value.absent(),
+                Value<double?> canvasLine = const Value.absent(),
                 Value<String> language = const Value.absent(),
                 Value<int?> totalPages = const Value.absent(),
                 Value<ScanStatus> scanStatus = const Value.absent(),
@@ -5369,6 +5629,8 @@ class $$BooksTableTableManager
                 stackedOn: stackedOn,
                 shelfX: shelfX,
                 shelfLean: shelfLean,
+                canvasAspect: canvasAspect,
+                canvasLine: canvasLine,
                 language: language,
                 totalPages: totalPages,
                 scanStatus: scanStatus,
@@ -5511,6 +5773,8 @@ typedef $$PagesTableCreateCompanionBuilder = PagesCompanion Function({
   Value<bool> pageNoManual,
   Value<String?> imagePath,
   Value<String> ocrText,
+  Value<TidyState?> tidy,
+  Value<String?> untidiedLines,
   Value<String?> ocrLines,
   Value<String?> editedText,
   Value<OcrStatus> ocrStatus,
@@ -5525,6 +5789,8 @@ typedef $$PagesTableUpdateCompanionBuilder = PagesCompanion Function({
   Value<bool> pageNoManual,
   Value<String?> imagePath,
   Value<String> ocrText,
+  Value<TidyState?> tidy,
+  Value<String?> untidiedLines,
   Value<String?> ocrLines,
   Value<String?> editedText,
   Value<OcrStatus> ocrStatus,
@@ -5648,6 +5914,17 @@ class $$PagesTableFilterComposer extends Composer<_$AppDatabase, $PagesTable> {
 
   ColumnFilters<String> get ocrText => $composableBuilder(
     column: $table.ocrText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<TidyState?, TidyState, String> get tidy =>
+      $composableBuilder(
+        column: $table.tidy,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get untidiedLines => $composableBuilder(
+    column: $table.untidiedLines,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5815,6 +6092,16 @@ class $$PagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get tidy => $composableBuilder(
+    column: $table.tidy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get untidiedLines => $composableBuilder(
+    column: $table.untidiedLines,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get ocrLines => $composableBuilder(
     column: $table.ocrLines,
     builder: (column) => ColumnOrderings(column),
@@ -5892,6 +6179,14 @@ class $$PagesTableAnnotationComposer
 
   GeneratedColumn<String> get ocrText =>
       $composableBuilder(column: $table.ocrText, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<TidyState?, String> get tidy =>
+      $composableBuilder(column: $table.tidy, builder: (column) => column);
+
+  GeneratedColumn<String> get untidiedLines => $composableBuilder(
+    column: $table.untidiedLines,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get ocrLines =>
       $composableBuilder(column: $table.ocrLines, builder: (column) => column);
@@ -6047,6 +6342,8 @@ class $$PagesTableTableManager
                 Value<bool> pageNoManual = const Value.absent(),
                 Value<String?> imagePath = const Value.absent(),
                 Value<String> ocrText = const Value.absent(),
+                Value<TidyState?> tidy = const Value.absent(),
+                Value<String?> untidiedLines = const Value.absent(),
                 Value<String?> ocrLines = const Value.absent(),
                 Value<String?> editedText = const Value.absent(),
                 Value<OcrStatus> ocrStatus = const Value.absent(),
@@ -6060,6 +6357,8 @@ class $$PagesTableTableManager
                 pageNoManual: pageNoManual,
                 imagePath: imagePath,
                 ocrText: ocrText,
+                tidy: tidy,
+                untidiedLines: untidiedLines,
                 ocrLines: ocrLines,
                 editedText: editedText,
                 ocrStatus: ocrStatus,
@@ -6075,6 +6374,8 @@ class $$PagesTableTableManager
                 Value<bool> pageNoManual = const Value.absent(),
                 Value<String?> imagePath = const Value.absent(),
                 Value<String> ocrText = const Value.absent(),
+                Value<TidyState?> tidy = const Value.absent(),
+                Value<String?> untidiedLines = const Value.absent(),
                 Value<String?> ocrLines = const Value.absent(),
                 Value<String?> editedText = const Value.absent(),
                 Value<OcrStatus> ocrStatus = const Value.absent(),
@@ -6088,6 +6389,8 @@ class $$PagesTableTableManager
                 pageNoManual: pageNoManual,
                 imagePath: imagePath,
                 ocrText: ocrText,
+                tidy: tidy,
+                untidiedLines: untidiedLines,
                 ocrLines: ocrLines,
                 editedText: editedText,
                 ocrStatus: ocrStatus,

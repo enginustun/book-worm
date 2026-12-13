@@ -6,6 +6,7 @@ import '../../core/db/database.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 import '../scanner/page_camera.dart';
+import 'page_tidy_tile.dart';
 
 /// Sayfayı kitabın 1. sayfası yapar; numarası okunamayan sonraki sayfalar
 /// buradan devam eder.
@@ -79,6 +80,7 @@ Future<void> showPageActions(
               retakePage(context, ref, page);
             },
           ),
+          PageTidyTile(page: page),
           ListTile(
             leading: const Icon(Icons.looks_one_outlined),
             title: Text(l10n.markFirstPage),
