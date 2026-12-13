@@ -162,6 +162,30 @@ class SettingsScreen extends ConsumerWidget {
             value: settings.keepPageImages,
             onChanged: controller.setKeepPageImages,
           ),
+          SwitchListTile(
+            secondary: const Icon(Icons.travel_explore),
+            title: Text(l10n.onlineCoverLookup),
+            subtitle: Text(l10n.onlineCoverLookupHelp),
+            value: settings.onlineCoverLookup,
+            onChanged: controller.setOnlineCoverLookup,
+          ),
+          if (settings.onlineCoverLookup)
+            ListTile(
+              key: const ValueKey('google_books_key'),
+              leading: const Icon(Icons.key_outlined),
+              title: Text(l10n.googleBooksKey),
+              subtitle: Text(
+                settings.googleBooksKey == null
+                    ? l10n.googleBooksKeyNone
+                    : l10n.googleBooksKeySaved(
+                        _keyEnd(settings.googleBooksKey!),
+                      ),
+              ),
+              onTap: () => showDialog<void>(
+                context: context,
+                builder: (_) => const _GoogleBooksKeyDialog(),
+              ),
+            ),
           const Divider(),
           _SectionTitle(l10n.cardsSection),
           ListTile(
@@ -461,6 +485,70 @@ String _steadinessLabel(AppLocalizations l10n, ScanSteadiness s) => switch (s) {
   ScanSteadiness.normal => l10n.steadinessNormal,
   ScanSteadiness.careful => l10n.steadinessCareful,
 };
+
+/// Anahtarın son 4 harfi; çok kısaysa hiç gösterilmez.
+String _keyEnd(String key) =>
+    key.length < 8 ? '' : key.substring(key.length - 4);
+
+/// Google Books anahtarını yapıştırma ve silme. Kayıtlı anahtar alana
+/// doldurulmaz, yalnız son 4 harfi ipucu olarak görünür.
+class _GoogleBooksKeyDialog extends ConsumerStatefulWidget {
+  const _GoogleBooksKeyDialog();
+
+  @override
+  ConsumerState<_GoogleBooksKeyDialog> createState() =>
+      _GoogleBooksKeyDialogState();
+}
+
+class _GoogleBooksKeyDialogState extends ConsumerState<_GoogleBooksKeyDialog> {
+  final _text = TextEditingController();
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _set(String? key) async {
+    Navigator.pop(context);
+    await ref.read(settingsProvider.notifier).setGoogleBooksKey(key);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final saved = ref.read(settingsProvider).googleBooksKey;
+    final empty = _text.text.trim().isEmpty;
+    return AlertDialog(
+      title: Text(l10n.googleBooksKey),
+      content: TextField(
+        controller: _text,
+        autofocus: true,
+        autocorrect: false,
+        enableSuggestions: false,
+        decoration: InputDecoration(
+          hintText: saved == null ? null : '••••${_keyEnd(saved)}',
+        ),
+        onChanged: (_) => setState(() {}),
+        onSubmitted: (v) {
+          if (v.trim().isNotEmpty) _set(v);
+        },
+      ),
+      actions: [
+        if (saved != null)
+          TextButton(onPressed: () => _set(null), child: Text(l10n.delete)),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: empty ? null : () => _set(_text.text),
+          child: Text(l10n.save),
+        ),
+      ],
+    );
+  }
+}
 
 class _SectionTitle extends StatelessWidget {
   const _SectionTitle(this.text);

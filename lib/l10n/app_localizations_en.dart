@@ -1233,6 +1233,50 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get coverLookupSearching => 'Searching online…';
+
+  @override
+  String get coverLookupIsThis => 'Is this the book?';
+
+  @override
+  String get coverLookupUseCover => 'Use cover';
+
+  @override
+  String get coverLookupApplyInfo => 'Use this title and author';
+
+  @override
+  String get onlineCoverLookup => 'Find covers when scanning a shelf';
+
+  @override
+  String get onlineCoverLookupHelp =>
+      'The title and author read from the spine are searched on Open Library and Google Books; nothing else is sent';
+
+  @override
+  String get otherCovers => 'Other covers';
+
+  @override
+  String get otherCoversNone => 'No other covers found';
+
+  @override
+  String get otherCoversFailed =>
+      'Couldn\'t load the covers. Check your internet connection.';
+
+  @override
+  String get coverDownloadFailed => 'Couldn\'t download the cover';
+
+  @override
+  String get googleBooksKey => 'Google Books key';
+
+  @override
+  String googleBooksKeySaved(String end) {
+    return 'Saved (••••$end)';
+  }
+
+  @override
+  String get googleBooksKeyNone =>
+      'None: fewer covers are found for Turkish books';
+
+  @override
   String addToShelfCount(int count) {
     return 'Add to shelf ($count)';
   }

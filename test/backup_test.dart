@@ -1,9 +1,12 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive_io.dart';
 import 'package:bookworm/core/backup/backup.dart';
 import 'package:bookworm/core/backup/card_export.dart';
 import 'package:bookworm/core/db/database.dart';
 import 'package:bookworm/core/files/app_files.dart';
+import 'package:bookworm/core/settings/app_settings.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,6 +51,38 @@ void main() {
     expect((await restored.watchCards().first).single.lemma, 'robot');
     expect(await img.readAsString(), 'resim');
     expect(Directory(p.join(root, 'restore_pending')).existsSync(), isFalse);
+  });
+
+  test('Google Books anahtarı yedeğe girmez, geri yüklemede korunur', () async {
+    final tmp = await Directory.systemTemp.createTemp('lw_backup');
+    addTearDown(() => tmp.delete(recursive: true));
+    final root = p.join(tmp.path, 'docs');
+    final files = AppFiles.at(root);
+    await Directory(root).create(recursive: true);
+    final dbPath = p.join(root, 'bookworm.sqlite');
+    final db = AppDatabase(NativeDatabase(File(dbPath)));
+    await db.writeSetting(googleBooksKeySetting, 'gizli-anahtar-1');
+    await db.writeSetting('daily_goal', '30');
+    final zip = await createBackup(db, files, tempDir: tmp.path);
+    expect((await db.readSettings())[googleBooksKeySetting], 'gizli-anahtar-1');
+
+    // Yedekteki veritabanında ne satır ne de silinmiş metin kalır.
+    final out = p.join(tmp.path, 'acik');
+    await extractFileToDisk(zip, out);
+    final bytes = await File(p.join(out, 'bookworm.sqlite')).readAsBytes();
+    expect(latin1.decode(bytes), isNot(contains('gizli-anahtar')));
+
+    // Yedekten sonra değişen anahtar geri yüklemede telefondaki gibi kalır.
+    await db.writeSetting(googleBooksKeySetting, 'gizli-anahtar-2');
+    await db.writeSetting('daily_goal', '50');
+    await db.close();
+    await stageRestore(zip, files);
+    await applyPendingRestore(root);
+    final restored = AppDatabase(NativeDatabase(File(dbPath)));
+    addTearDown(restored.close);
+    final settings = await restored.readSettings();
+    expect(settings[googleBooksKeySetting], 'gizli-anahtar-2');
+    expect(settings['daily_goal'], '30');
   });
 
   test('yedek olmayan dosya reddedilir', () async {

@@ -2183,6 +2183,84 @@ abstract class AppLocalizations {
   /// **'Kitaplıkta var: {title}'**
   String alreadyInLibrary(String title);
 
+  /// No description provided for @coverLookupSearching.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternette aranıyor…'**
+  String get coverLookupSearching;
+
+  /// No description provided for @coverLookupIsThis.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu kitap mı?'**
+  String get coverLookupIsThis;
+
+  /// No description provided for @coverLookupUseCover.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapağı kullan'**
+  String get coverLookupUseCover;
+
+  /// No description provided for @coverLookupApplyInfo.
+  ///
+  /// In tr, this message translates to:
+  /// **'Adı ve yazarı bununla değiştir'**
+  String get coverLookupApplyInfo;
+
+  /// No description provided for @onlineCoverLookup.
+  ///
+  /// In tr, this message translates to:
+  /// **'Raf taramasında kapak ara'**
+  String get onlineCoverLookup;
+
+  /// No description provided for @onlineCoverLookupHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sırttan okunan ad ve yazar Open Library ve Google Books\'ta aranır; yalnız bunlar gönderilir'**
+  String get onlineCoverLookupHelp;
+
+  /// No description provided for @otherCovers.
+  ///
+  /// In tr, this message translates to:
+  /// **'Diğer kapaklar'**
+  String get otherCovers;
+
+  /// No description provided for @otherCoversNone.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başka kapak bulunamadı'**
+  String get otherCoversNone;
+
+  /// No description provided for @otherCoversFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapaklar alınamadı. İnternet bağlantını kontrol et.'**
+  String get otherCoversFailed;
+
+  /// No description provided for @coverDownloadFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapak indirilemedi'**
+  String get coverDownloadFailed;
+
+  /// No description provided for @googleBooksKey.
+  ///
+  /// In tr, this message translates to:
+  /// **'Google Books anahtarı'**
+  String get googleBooksKey;
+
+  /// No description provided for @googleBooksKeySaved.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kayıtlı (••••{end})'**
+  String googleBooksKeySaved(String end);
+
+  /// No description provided for @googleBooksKeyNone.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yok: Türkçe kitaplarda daha az kapak bulunur'**
+  String get googleBooksKeyNone;
+
   /// No description provided for @addToShelfCount.
   ///
   /// In tr, this message translates to:

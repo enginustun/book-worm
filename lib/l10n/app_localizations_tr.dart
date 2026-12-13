@@ -1197,6 +1197,50 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get coverLookupSearching => 'İnternette aranıyor…';
+
+  @override
+  String get coverLookupIsThis => 'Bu kitap mı?';
+
+  @override
+  String get coverLookupUseCover => 'Kapağı kullan';
+
+  @override
+  String get coverLookupApplyInfo => 'Adı ve yazarı bununla değiştir';
+
+  @override
+  String get onlineCoverLookup => 'Raf taramasında kapak ara';
+
+  @override
+  String get onlineCoverLookupHelp =>
+      'Sırttan okunan ad ve yazar Open Library ve Google Books\'ta aranır; yalnız bunlar gönderilir';
+
+  @override
+  String get otherCovers => 'Diğer kapaklar';
+
+  @override
+  String get otherCoversNone => 'Başka kapak bulunamadı';
+
+  @override
+  String get otherCoversFailed =>
+      'Kapaklar alınamadı. İnternet bağlantını kontrol et.';
+
+  @override
+  String get coverDownloadFailed => 'Kapak indirilemedi';
+
+  @override
+  String get googleBooksKey => 'Google Books anahtarı';
+
+  @override
+  String googleBooksKeySaved(String end) {
+    return 'Kayıtlı (••••$end)';
+  }
+
+  @override
+  String get googleBooksKeyNone =>
+      'Yok: Türkçe kitaplarda daha az kapak bulunur';
+
+  @override
   String addToShelfCount(int count) {
     return 'Rafa ekle ($count)';
   }

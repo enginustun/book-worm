@@ -42,6 +42,9 @@ enum ReaderFont {
   final String? family;
 }
 
+/// Google Books anahtarının ayarlardaki adı; yedek bu satırı dışarıda bırakır.
+const googleBooksKeySetting = 'google_books_key';
+
 class AppSettings {
   const AppSettings({
     this.uiLanguage = 'system',
@@ -70,6 +73,8 @@ class AppSettings {
     this.readingRate = 0.9,
     this.bestCombo = 0,
     this.shelfScanned = false,
+    this.onlineCoverLookup = true,
+    this.googleBooksKey,
     this.badgesEarned,
   });
 
@@ -135,6 +140,14 @@ class AppSettings {
   /// Raftan ekle ile en az bir kez kitap eklendi mi (rozet için).
   final bool shelfScanned;
 
+  /// Raf taramasında sırttan okunan ad ve yazarla internette (Open Library,
+  /// Google Books) kapak aransın mı.
+  final bool onlineCoverLookup;
+
+  /// Kullanıcının kendi Google Books API anahtarı; null: Google'da aranmaz.
+  /// Yalnız telefonda durur, yedeğe girmez (bkz. `createBackup`).
+  final String? googleBooksKey;
+
   /// Kazanılıp kutlanan rozetler ve kazanıldıkları gün (yyyy-mm-dd);
   /// null: rozetlere henüz hiç bakılmadı.
   final Map<String, String>? badgesEarned;
@@ -181,6 +194,10 @@ class AppSettings {
     readingRate: double.tryParse(m['reading_rate'] ?? '') ?? 0.9,
     bestCombo: int.tryParse(m['best_combo'] ?? '') ?? 0,
     shelfScanned: m['shelf_scanned'] == 'true',
+    onlineCoverLookup: m['online_cover_lookup'] != 'false',
+    googleBooksKey: (m[googleBooksKeySetting] ?? '').isEmpty
+        ? null
+        : m[googleBooksKeySetting],
     badgesEarned: m['badges_earned'] == null
         ? null
         : {
@@ -228,6 +245,8 @@ class AppSettings {
     double? readingRate,
     int? bestCombo,
     bool? shelfScanned,
+    bool? onlineCoverLookup,
+    String? Function()? googleBooksKey,
     Map<String, String>? badgesEarned,
   }) => AppSettings(
     uiLanguage: uiLanguage ?? this.uiLanguage,
@@ -256,6 +275,10 @@ class AppSettings {
     readingRate: readingRate ?? this.readingRate,
     bestCombo: bestCombo ?? this.bestCombo,
     shelfScanned: shelfScanned ?? this.shelfScanned,
+    onlineCoverLookup: onlineCoverLookup ?? this.onlineCoverLookup,
+    googleBooksKey: googleBooksKey == null
+        ? this.googleBooksKey
+        : googleBooksKey(),
     badgesEarned: badgesEarned ?? this.badgesEarned,
   );
 }
@@ -393,6 +416,18 @@ class SettingsController extends Notifier<AppSettings> {
     if (state.shelfScanned) return;
     state = state.copyWith(shelfScanned: true);
     await _save('shelf_scanned', 'true');
+  }
+
+  Future<void> setOnlineCoverLookup(bool v) async {
+    state = state.copyWith(onlineCoverLookup: v);
+    await _save('online_cover_lookup', '$v');
+  }
+
+  /// null ya da boş: anahtar silinir.
+  Future<void> setGoogleBooksKey(String? key) async {
+    final k = key?.trim() ?? '';
+    state = state.copyWith(googleBooksKey: () => k.isEmpty ? null : k);
+    await _save(googleBooksKeySetting, k);
   }
 
   /// Yeni kazanılan rozetleri bugünün tarihiyle ekler.

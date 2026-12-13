@@ -677,6 +677,26 @@
       }
     }
   },
+  "coverLookupSearching": "İnternette aranıyor…",
+  "coverLookupIsThis": "Bu kitap mı?",
+  "coverLookupUseCover": "Kapağı kullan",
+  "coverLookupApplyInfo": "Adı ve yazarı bununla değiştir",
+  "onlineCoverLookup": "Raf taramasında kapak ara",
+  "onlineCoverLookupHelp": "Sırttan okunan ad ve yazar Open Library ve Google Books'ta aranır; yalnız bunlar gönderilir",
+  "otherCovers": "Diğer kapaklar",
+  "otherCoversNone": "Başka kapak bulunamadı",
+  "otherCoversFailed": "Kapaklar alınamadı. İnternet bağlantını kontrol et.",
+  "coverDownloadFailed": "Kapak indirilemedi",
+  "googleBooksKey": "Google Books anahtarı",
+  "googleBooksKeySaved": "Kayıtlı (••••{end})",
+  "@googleBooksKeySaved": {
+    "placeholders": {
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "googleBooksKeyNone": "Yok: Türkçe kitaplarda daha az kapak bulunur",
   "addToShelfCount": "Rafa ekle ({count})",
   "@addToShelfCount": {
     "placeholders": {

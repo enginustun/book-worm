@@ -7,18 +7,21 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/db/database.dart';
 import '../../core/dictionary/dictionary.dart';
 import '../../core/languages/languages.dart';
+import '../../core/lookup/book_lookup.dart';
 import '../../core/ocr/vision_ocr.dart';
 import '../../core/providers.dart';
 import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../scanner/page_camera.dart';
 import '../spine/corner_editor.dart';
+import 'cover_options_sheet.dart';
 import 'spine_text.dart';
 
 /// Raftan toplu ekleme: rafın fotoğrafı çekilir, sırtlar ve üstlerindeki
 /// yazılar bulunur; her sırt için ad ve yazar tahmin edilir, kitaplıkta
 /// olanlar işaretlenir. Seçilenler sırt fotoğraflarıyla, fotoğraftaki
-/// sırayla bir rafa eklenir.
+/// sırayla bir rafa eklenir. Ayar açıksa ad ve yazarla internette kapak
+/// aranır; bulunan kapak kullanıcı onaylarsa kitaba eklenir.
 class ShelfScanScreen extends ConsumerStatefulWidget {
   const ShelfScanScreen({super.key, this.photo});
 
@@ -48,6 +51,17 @@ class _Candidate {
   final Book? existing;
   bool selected;
 
+  /// İnternette bulunan kitap ve indirilen kapağı (geçici dosya).
+  BookMatch? match;
+  String? coverFile;
+
+  /// Kaydederken kapak eklensin mi.
+  bool useCover = false;
+  bool searching = false;
+
+  /// "Diğer kapaklar" bir kez açılınca saklanır, yeniden aranmaz.
+  List<CoverOption>? covers;
+
   void dispose() {
     title.dispose();
     author.dispose();
@@ -59,6 +73,9 @@ class _ShelfScanScreenState extends ConsumerState<ShelfScanScreen> {
   bool _busy = false;
   List<_Candidate> _items = [];
 
+  /// Fotoğraf değişince süren arama bırakılsın diye artar.
+  int _lookupRun = 0;
+
   @override
   void initState() {
     super.initState();
@@ -67,6 +84,7 @@ class _ShelfScanScreenState extends ConsumerState<ShelfScanScreen> {
 
   @override
   void dispose() {
+    _lookupRun++;
     for (final c in _items) {
       c.dispose();
     }
@@ -123,9 +141,112 @@ class _ShelfScanScreenState extends ConsumerState<ShelfScanScreen> {
       _items = items;
       _busy = false;
     });
+    _lookupAll();
+  }
+
+  /// Kitaplıkta olmayan adayların kapağını sırayla arar. İnternet yoksa
+  /// ilk hatada bırakır; tarama akışı aramadan bağımsız sürer.
+  Future<void> _lookupAll() async {
+    if (!ref.read(settingsProvider).onlineCoverLookup) return;
+    final run = ++_lookupRun;
+    for (final c in [..._items]) {
+      if (run != _lookupRun || !mounted) return;
+      if (c.existing != null || c.title.text.trim().isEmpty) continue;
+      try {
+        await _lookup(c, run);
+      } catch (e) {
+        debugPrint('Kapak aranamadı: $e');
+        return;
+      }
+    }
+  }
+
+  /// Ad ya da yazar elle düzeltilince yeniden arar.
+  Future<void> _relookup(_Candidate c) async {
+    if (!ref.read(settingsProvider).onlineCoverLookup || c.searching) return;
+    if (c.title.text.trim().isEmpty) return;
+    try {
+      await _lookup(c, _lookupRun);
+    } catch (e) {
+      debugPrint('Kapak aranamadı: $e');
+    }
+  }
+
+  Future<void> _lookup(_Candidate c, int run) async {
+    final lookup = ref.read(bookLookupProvider);
+    setState(() => c.searching = true);
+    BookMatch? match;
+    String? file;
+    try {
+      match = await lookup.find(c.title.text.trim(), c.author.text.trim());
+      if (match != null) {
+        try {
+          file = await lookup.downloadCover(match.coverUrl);
+        } catch (e) {
+          debugPrint('Kapak indirilemedi: $e');
+          match = null;
+        }
+      }
+    } finally {
+      if (mounted && run == _lookupRun) {
+        setState(() {
+          c.searching = false;
+          c.match = match;
+          c.covers = null;
+          c.coverFile = file;
+          c.useCover = match?.confident ?? false;
+        });
+      }
+    }
+  }
+
+  /// Bulunan kitabın diğer baskılarının kapaklarını gösterir; seçileni
+  /// indirip kitaba takar.
+  Future<void> _pickCover(_Candidate c) async {
+    final match = c.match;
+    if (match == null || c.searching) return;
+    final lookup = ref.read(bookLookupProvider);
+    final title = c.title.text.trim(), author = c.author.text.trim();
+    final picked = await showCoverOptions(
+      context,
+      selectedUrl: match.coverUrl,
+      load: () async =>
+          c.covers ??= await lookup.coverOptions(match, title, author),
+    );
+    // Bu arada yeniden arandıysa seçim eski kitaba aittir.
+    if (picked == null || !mounted || c.match != match || c.searching) return;
+    if (picked.url == match.coverUrl) {
+      setState(() => c.useCover = true);
+      return;
+    }
+    final run = _lookupRun;
+    setState(() => c.searching = true);
+    String? file;
+    try {
+      file = await lookup.downloadCover(picked.url);
+    } catch (e) {
+      debugPrint('Kapak indirilemedi: $e');
+    }
+    if (!mounted || run != _lookupRun) return;
+    setState(() {
+      c.searching = false;
+      if (file != null) {
+        c.match = match.copyWith(cover: picked);
+        c.coverFile = file;
+        c.useCover = true;
+      }
+    });
+    if (file == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).coverDownloadFailed),
+        ),
+      );
+    }
   }
 
   void _retake() => setState(() {
+    _lookupRun++;
     for (final c in _items) {
       c.dispose();
     }
@@ -178,20 +299,25 @@ class _ShelfScanScreenState extends ConsumerState<ShelfScanScreen> {
     for (var i = 0; i < chosen.length; i++) {
       final c = chosen[i];
       final spine = await files.saveBookImage(c.cropPath, name: 'spine');
+      final coverFile = c.coverFile;
+      final cover = c.useCover && coverFile != null
+          ? await files.saveBookImage(coverFile, name: 'cover')
+          : null;
       await db.addBook(
         BooksCompanion.insert(
           title: c.title.text.trim(),
           author: Value(c.author.text.trim()),
           language: Value(settings.defaultBookLanguage),
           spinePath: Value(spine),
+          coverPath: Value(cover),
           shelf: Value(target),
           shelfOrder: Value(i),
         ),
       );
     }
-    await ref.read(settingsProvider.notifier).setShelfScanned();
+    final controller = ref.read(settingsProvider.notifier);
     if (target >= settings.shelfCount) {
-      await ref.read(settingsProvider.notifier).setShelfCount(target + 1);
+      await controller.setShelfCount(target + 1);
     }
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -200,6 +326,9 @@ class _ShelfScanScreenState extends ConsumerState<ShelfScanScreen> {
     messenger.showSnackBar(
       SnackBar(content: Text(l10n.booksAddedToShelf(chosen.length))),
     );
+    // En sonda: rozet kazandırıp kutlama penceresi açar; ekran kapanmadan
+    // açılsaydı yukarıdaki pop bu ekranı değil o pencereyi kapatırdı.
+    await controller.setShelfScanned();
   }
 
   @override
@@ -265,6 +394,8 @@ class _ShelfScanScreenState extends ConsumerState<ShelfScanScreen> {
               items: _items,
               onChanged: () => setState(() {}),
               onAdjust: _adjust,
+              onLookup: _relookup,
+              onPickCover: _pickCover,
             ),
       bottomNavigationBar: photo != null && !_busy && _items.isNotEmpty
           ? SafeArea(
@@ -289,12 +420,16 @@ class _Review extends StatelessWidget {
     required this.items,
     required this.onChanged,
     required this.onAdjust,
+    required this.onLookup,
+    required this.onPickCover,
   });
 
   final String photo;
   final List<_Candidate> items;
   final VoidCallback onChanged;
   final void Function(_Candidate) onAdjust;
+  final void Function(_Candidate) onLookup;
+  final void Function(_Candidate) onPickCover;
 
   @override
   Widget build(BuildContext context) {
@@ -340,6 +475,8 @@ class _Review extends StatelessWidget {
             item: items[i],
             onChanged: onChanged,
             onAdjust: () => onAdjust(items[i]),
+            onLookup: () => onLookup(items[i]),
+            onPickCover: () => onPickCover(items[i]),
           ),
       ],
     );
@@ -353,12 +490,16 @@ class _CandidateTile extends StatelessWidget {
     required this.item,
     required this.onChanged,
     required this.onAdjust,
+    required this.onLookup,
+    required this.onPickCover,
   });
 
   final int index;
   final _Candidate item;
   final VoidCallback onChanged;
   final VoidCallback onAdjust;
+  final VoidCallback onLookup;
+  final VoidCallback onPickCover;
 
   @override
   Widget build(BuildContext context) {
@@ -402,6 +543,7 @@ class _CandidateTile extends StatelessWidget {
                     isDense: true,
                   ),
                   onChanged: (_) => onChanged(),
+                  onSubmitted: (_) => onLookup(),
                 ),
                 TextField(
                   controller: item.author,
@@ -409,7 +551,37 @@ class _CandidateTile extends StatelessWidget {
                     labelText: l10n.bookAuthor,
                     isDense: true,
                   ),
+                  onSubmitted: (_) => onLookup(),
                 ),
+                if (item.searching)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Row(
+                      children: [
+                        const SizedBox.square(
+                          dimension: 12,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          l10n.coverLookupSearching,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  )
+                else if ((item.match, item.coverFile) case (
+                  final m?,
+                  final file?,
+                ))
+                  _MatchRow(
+                    index: index,
+                    item: item,
+                    match: m,
+                    coverFile: file,
+                    onChanged: onChanged,
+                    onPickCover: onPickCover,
+                  ),
                 if (existing != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
@@ -429,6 +601,127 @@ class _CandidateTile extends StatelessWidget {
               item.selected = v ?? false;
               onChanged();
             },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// İnternette bulunan kitap: kapak, ad, yazar ve "Kapağı kullan".
+class _MatchRow extends StatelessWidget {
+  const _MatchRow({
+    required this.index,
+    required this.item,
+    required this.match,
+    required this.coverFile,
+    required this.onChanged,
+    required this.onPickCover,
+  });
+
+  final int index;
+  final _Candidate item;
+  final BookMatch match;
+  final String coverFile;
+  final VoidCallback onChanged;
+  final VoidCallback onPickCover;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final small = theme.textTheme.bodySmall;
+    final differs =
+        match.title != item.title.text.trim() ||
+        (match.author.isNotEmpty && match.author != item.author.text.trim());
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GestureDetector(
+            onTap: onPickCover,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: Image.file(
+                File(coverFile),
+                width: 44,
+                height: 66,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) =>
+                    const SizedBox(width: 44, height: 66),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.coverLookupIsThis, style: theme.textTheme.labelSmall),
+                Text(
+                  match.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: small?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  [
+                    if (match.author.isNotEmpty) match.author,
+                    if (match.year != null) '${match.year}',
+                  ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: small,
+                ),
+                Text(
+                  match.source.label,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.outline,
+                  ),
+                ),
+                TextButton(
+                  key: ValueKey('other_covers_$index'),
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: onPickCover,
+                  child: Text(l10n.otherCovers),
+                ),
+                if (differs)
+                  TextButton(
+                    key: ValueKey('apply_match_$index'),
+                    style: TextButton.styleFrom(
+                      padding: EdgeInsets.zero,
+                      minimumSize: const Size(0, 32),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    onPressed: () {
+                      item.title.text = match.title;
+                      if (match.author.isNotEmpty) {
+                        item.author.text = match.author;
+                      }
+                      onChanged();
+                    },
+                    child: Text(l10n.coverLookupApplyInfo),
+                  ),
+              ],
+            ),
+          ),
+          Column(
+            children: [
+              Checkbox(
+                key: ValueKey('use_cover_$index'),
+                value: item.useCover,
+                onChanged: (v) {
+                  item.useCover = v ?? false;
+                  onChanged();
+                },
+              ),
+              Text(l10n.coverLookupUseCover, style: theme.textTheme.labelSmall),
+            ],
           ),
         ],
       ),
