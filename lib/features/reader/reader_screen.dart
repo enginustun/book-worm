@@ -1223,65 +1223,56 @@ class _EditBar extends StatelessWidget {
   }
 }
 
-/// Sayfanın başındaki numara. Okunan sayfada yeşil ve tikli; dokununca
-/// sayfa okunmadı yapılabilir.
-class _PageHeading extends StatelessWidget {
-  const _PageHeading({
+/// Sayfa başlığı satırının en sağındaki okundu işareti. Yer hep ayrılır:
+/// işaret gelince sayfa kaymaz. Dokununca sayfa okunmadı yapılabilir.
+class _ReadMark extends StatelessWidget {
+  const _ReadMark({
     required this.title,
-    required this.style,
     required this.read,
-    required this.readColor,
+    required this.color,
     this.onMarkUnread,
   });
 
+  static const size = 20.0;
+
   final String title;
-  final TextStyle style;
   final bool read;
-  final Color readColor;
+  final Color color;
   final VoidCallback? onMarkUnread;
 
   @override
   Widget build(BuildContext context) {
-    if (!read) return Text(title, style: style, textAlign: TextAlign.center);
+    if (!read) return const SizedBox.square(dimension: size);
     final l10n = AppLocalizations.of(context);
-    final label = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.check_circle, size: 13, color: readColor),
-        const SizedBox(width: 4),
-        Text(
-          title,
-          style: style.copyWith(color: readColor, fontWeight: FontWeight.w600),
-        ),
-      ],
-    );
-    return Semantics(
-      label: '$title, ${l10n.pageReadBadge}',
-      excludeSemantics: true,
-      button: onMarkUnread != null,
-      child: onMarkUnread == null
-          ? label
-          : PopupMenuButton<void>(
-              key: ValueKey('page_read_$title'),
-              tooltip: l10n.pageReadBadge,
-              padding: EdgeInsets.zero,
-              itemBuilder: (_) => [
-                PopupMenuItem<void>(
-                  key: const ValueKey('mark_page_unread'),
-                  onTap: onMarkUnread,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.remove_done),
-                    title: Text(l10n.markPageUnread),
-                    subtitle: Text(l10n.markPageUnreadHelp),
+    final icon = Icon(Icons.done_all, size: 18, color: color);
+    return SizedBox.square(
+      dimension: size,
+      child: Semantics(
+        label: '$title, ${l10n.pageReadBadge}',
+        excludeSemantics: true,
+        button: onMarkUnread != null,
+        child: onMarkUnread == null
+            ? icon
+            : PopupMenuButton<void>(
+                key: ValueKey('page_read_$title'),
+                tooltip: l10n.pageReadBadge,
+                padding: EdgeInsets.zero,
+                iconSize: 18,
+                icon: icon,
+                itemBuilder: (_) => [
+                  PopupMenuItem<void>(
+                    key: const ValueKey('mark_page_unread'),
+                    onTap: onMarkUnread,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.remove_done),
+                      title: Text(l10n.markPageUnread),
+                      subtitle: Text(l10n.markPageUnreadHelp),
+                    ),
                   ),
-                ),
-              ],
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: label,
+                ],
               ),
-            ),
+      ),
     );
   }
 }
@@ -1367,13 +1358,10 @@ class _PageBody extends StatelessWidget {
     final muted = TextStyle(color: colors.muted, fontSize: 12);
     final gap = style.fontSize! * 0.7;
     final status = page.page.ocrStatus;
-    final heading = _PageHeading(
+    final mark = _ReadMark(
       title: title,
-      style: muted,
       read: read,
-      readColor: colors.isDark
-          ? const Color(0xFF81C784)
-          : const Color(0xFF2E7D32),
+      color: colors.isDark ? const Color(0xFF81C784) : const Color(0xFF2E7D32),
       onMarkUnread: onMarkUnread,
     );
     return Column(
@@ -1387,16 +1375,27 @@ class _PageBody extends StatelessWidget {
                 Expanded(child: Divider(color: colors.muted.withAlpha(80))),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
-                  child: heading,
+                  child: Text(title, style: muted),
                 ),
                 Expanded(child: Divider(color: colors.muted.withAlpha(80))),
+                const SizedBox(width: 6),
+                mark,
               ],
             ),
           )
         else
           Padding(
             padding: EdgeInsets.only(bottom: gap),
-            child: Center(child: heading),
+            child: Row(
+              children: [
+                // Başlık ortada kalsın.
+                const SizedBox(width: _ReadMark.size),
+                Expanded(
+                  child: Text(title, style: muted, textAlign: TextAlign.center),
+                ),
+                mark,
+              ],
+            ),
           ),
         for (final e in page.toc)
           InkWell(

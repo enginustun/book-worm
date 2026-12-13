@@ -199,20 +199,23 @@ void main() {
       tester,
     ) async {
       await open(tester, ReaderMode.paged);
-      expect(find.byIcon(Icons.check_circle), findsNothing);
+      expect(find.byIcon(Icons.done_all), findsNothing);
+      final before = tester.getTopLeft(find.text('Paragraph of page 1.')).dy;
       // Kısa sayfa 2 sn ister; süre 5 sn'de bir kaydedilir.
       await tester.pump(const Duration(seconds: 6));
       await settle(tester);
+      // İşaret gelince metin kaymaz.
+      expect(tester.getTopLeft(find.text('Paragraph of page 1.')).dy, before);
       final ids = await tester.runAsync(() => db.readPageIds(bookId));
       final pages = await tester.runAsync(() => db.getPages(bookId));
       expect(ids, {pages![0].id});
-      expect(find.byIcon(Icons.check_circle), findsOneWidget);
-      await tester.tap(find.byIcon(Icons.check_circle));
+      expect(find.byIcon(Icons.done_all), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.done_all));
       await settle(tester);
       await tester.tap(find.byKey(const ValueKey('mark_page_unread')));
       await settle(tester);
       expect(await tester.runAsync(() => db.readPageIds(bookId)), isEmpty);
-      expect(find.byIcon(Icons.check_circle), findsNothing);
+      expect(find.byIcon(Icons.done_all), findsNothing);
     });
 
     testWidgets('kelime seviyesi seçilince o ve üstündekiler renklenir', (

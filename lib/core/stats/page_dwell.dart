@@ -1,16 +1,16 @@
 import 'dart:async';
 
 /// Bir sayfanın okunmuş sayılması için üzerinde durulması gereken süre
-/// (saniye). Dakikada ~400 kelime (hızlı bir yetişkin okuru) esas alınır:
-/// 200 kelimelik sayfa 30 sn. Az yazılı (resimli, boş) sayfaya 2 sn yeter;
-/// süre 3 ile 45 sn arasında tutulur.
+/// (saniye). Dakikada ~200 kelime (rahat bir okur; 400 ile sayfanın yarısı
+/// okunmadan sayılıyordu) esas alınır: 250 kelimelik sayfa 75 sn. Az yazılı
+/// (resimli, boş) sayfaya 2 sn yeter; süre 3 ile 120 sn arasında tutulur.
 int requiredReadSeconds(int words) {
   if (words < 20) return 2;
-  return (words * 60 / readingWordsPerMinute).round().clamp(3, 45);
+  return (words * 60 / readingWordsPerMinute).round().clamp(3, 120);
 }
 
 /// [requiredReadSeconds]'ın esas aldığı okuma hızı.
-const readingWordsPerMinute = 400;
+const readingWordsPerMinute = 200;
 
 /// Metindeki kelime sayısı.
 int wordCount(String text) => _word.allMatches(text).length;

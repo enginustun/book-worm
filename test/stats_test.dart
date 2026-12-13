@@ -102,9 +102,9 @@ void main() {
     expect(wordCount('Hello, world — it’s 2026!'), 5);
     expect(requiredReadSeconds(0), 2);
     expect(requiredReadSeconds(19), 2);
-    expect(requiredReadSeconds(20), 3);
-    expect(requiredReadSeconds(200), 30);
-    expect(requiredReadSeconds(1000), 45);
+    expect(requiredReadSeconds(20), 6);
+    expect(requiredReadSeconds(250), 75);
+    expect(requiredReadSeconds(1000), 120);
   });
 
   test(

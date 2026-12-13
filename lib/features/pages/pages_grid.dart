@@ -264,7 +264,7 @@ class _PageTile extends ConsumerWidget {
                     children: [
                       if (read) ...[
                         Icon(
-                          Icons.check_circle,
+                          Icons.done_all,
                           key: ValueKey('read_badge_${page.id}'),
                           size: 12,
                           color: const Color(0xFF81C784),
