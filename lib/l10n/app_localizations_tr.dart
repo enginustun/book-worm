@@ -1475,4 +1475,64 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get readingPlaceRemoved => 'Kaldığın yer işareti kaldırıldı';
+
+  @override
+  String get standMode => 'Stand modu';
+
+  @override
+  String get standHintStart => 'Kitabı çerçeveye yerleştir';
+
+  @override
+  String get standHintTurn => 'Çekildi. Sayfayı çevir';
+
+  @override
+  String get standHintMoving => 'Sayfa çevriliyor…';
+
+  @override
+  String get standHintSettling => 'Sayfanın oturması bekleniyor…';
+
+  @override
+  String get standHintHand => 'Elini sayfadan çek';
+
+  @override
+  String get standHintSteady => 'Sabit, çekiliyor…';
+
+  @override
+  String get standHintSame => 'Bu sayfa çekildi. Sayfayı çevir';
+
+  @override
+  String get standHintCapturing => 'Çekiliyor…';
+
+  @override
+  String get standIntroTitle => 'Stand modu nasıl kullanılır?';
+
+  @override
+  String get standIntroWarning =>
+      'Telefon bir standa, tripoda ya da sabit bir yere tutturulmuş olmalı. Elde tutarken bu mod çalışmaz, normal taramayı kullan.';
+
+  @override
+  String get standIntroStep1 =>
+      'Telefonu kitabın tam üstüne, ekranı yukarı bakacak biçimde sabitle.';
+
+  @override
+  String get standIntroStep2 =>
+      'Kitabı açıp iki sayfayı (ya da tek sayfayı) görüntüye sığdır.';
+
+  @override
+  String get standIntroStep3 =>
+      'Sayfayı çevir ve elini sayfadan çek. Sayfa oturunca kendiliğinden çekilir.';
+
+  @override
+  String get standIntroStep4 =>
+      'Kısa sesi duyunca sonraki sayfaya geç. Bulanık çıkarsa uyarı sesiyle yeniden çekilir.';
+
+  @override
+  String get standIntroStart => 'Başla';
+
+  @override
+  String get standIntroAnimation =>
+      'Gösterim: sayfa çevrilir, el çekilir, telefon kendiliğinden çeker';
+
+  @override
+  String get standHintNoPage => 'Karede sayfa yok, kitabı yerleştir';
 }

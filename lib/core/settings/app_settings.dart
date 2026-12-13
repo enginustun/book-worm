@@ -53,6 +53,8 @@ class AppSettings {
     this.shelfTheme = ShelfTheme.walnut,
     this.spreadScan = false,
     this.autoScan = true,
+    this.standScan = false,
+    this.standIntroSeen = false,
     this.readerMode = ReaderMode.scroll,
     this.readerTheme = ReaderTheme.auto,
     this.readerFont = ReaderFont.serif,
@@ -91,6 +93,13 @@ class AppSettings {
 
   /// Taramada sayfa sabit kalınca kendiliğinden çekilsin mi.
   final bool autoScan;
+
+  /// Stand modu: telefon kitabın üstüne sabitlenir, sayfa çevrilip el
+  /// çekilince kendiliğinden çekilir (bkz. `StandDetector`).
+  final bool standScan;
+
+  /// Stand modunun nasıl kullanılacağını anlatan pencere görüldü mü.
+  final bool standIntroSeen;
 
   final ReaderMode readerMode;
   final ReaderTheme readerTheme;
@@ -151,6 +160,8 @@ class AppSettings {
     ),
     spreadScan: m['spread_scan'] == 'true',
     autoScan: m['auto_scan'] != 'false',
+    standScan: m['stand_scan'] == 'true',
+    standIntroSeen: m['stand_intro_seen'] == 'true',
     readerMode: _enum(ReaderMode.values, m['reader_mode'], ReaderMode.scroll),
     readerTheme: _enum(ReaderTheme.values, m['reader_theme'], ReaderTheme.auto),
     readerFont: _enum(ReaderFont.values, m['reader_font'], ReaderFont.serif),
@@ -200,6 +211,8 @@ class AppSettings {
     ShelfTheme? shelfTheme,
     bool? spreadScan,
     bool? autoScan,
+    bool? standScan,
+    bool? standIntroSeen,
     ReaderMode? readerMode,
     ReaderTheme? readerTheme,
     ReaderFont? readerFont,
@@ -226,6 +239,8 @@ class AppSettings {
     shelfTheme: shelfTheme ?? this.shelfTheme,
     spreadScan: spreadScan ?? this.spreadScan,
     autoScan: autoScan ?? this.autoScan,
+    standScan: standScan ?? this.standScan,
+    standIntroSeen: standIntroSeen ?? this.standIntroSeen,
     readerMode: readerMode ?? this.readerMode,
     readerTheme: readerTheme ?? this.readerTheme,
     readerFont: readerFont ?? this.readerFont,
@@ -298,6 +313,16 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setAutoScan(bool v) async {
     state = state.copyWith(autoScan: v);
     await _save('auto_scan', '$v');
+  }
+
+  Future<void> setStandScan(bool v) async {
+    state = state.copyWith(standScan: v);
+    await _save('stand_scan', '$v');
+  }
+
+  Future<void> setStandIntroSeen() async {
+    state = state.copyWith(standIntroSeen: true);
+    await _save('stand_intro_seen', 'true');
   }
 
   Future<void> setReaderMode(ReaderMode v) async {

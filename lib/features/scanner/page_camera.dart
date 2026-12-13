@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +10,7 @@ import '../../core/ocr/vision_ocr.dart';
 import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../core/files/system_files.dart';
+import 'stand_detector.dart';
 
 /// Canlı kamera; sayfa ya da kapak kenarlarını bulup yeşil çerçeveyle
 /// gösterir. Kenarlar bir süre sabit kalınca kendiliğinden çeker (tuş da
@@ -27,7 +30,14 @@ class PageCamera extends StatefulWidget {
     this.hint,
     this.steadiness = ScanSteadiness.normal,
     this.correct = true,
+    this.stand = false,
   });
+
+  /// Stand modu: telefon kitabın üstüne sabitlenmiştir. Çekim kararını
+  /// [StandDetector] verir (sayfa çevrildi, oturdu, el yok, yeni sayfa);
+  /// bulanık çekim kendiliğinden yinelenir, ekran açık kalır, geri bildirim
+  /// sesle verilir. Kapalıyken eski akış aynen çalışır.
+  final bool stand;
 
   /// Kapalıyken sayfa kenarı aranmaz, ham fotoğraf döner (kitap sırtı
   /// gibi köşeleri sonra elle düzeltilecek çekimler için).
@@ -73,6 +83,19 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
   List<Offset>? _corners;
   int _stableFrames = 0;
 
+  /// Stand modunda çekim kararı ve bu oturumda kabul edilen çekimlerin
+  /// keskinliği (bulanık çekimi ayırt etmek için).
+  late final StandDetector _stand = StandDetector(
+    stillDiff: widget.steadiness.stillDiff,
+    stableFrames: widget.steadiness.stableFrames,
+    changeDiff: _changeDiff,
+  );
+  final _sharpness = <double>[];
+  int _retakes = 0;
+
+  /// Aynı sayfa bu kadar kez bulanık çıkarsa yine de kaydedilir.
+  static const _maxRetakes = 2;
+
   @override
   void initState() {
     super.initState();
@@ -80,6 +103,7 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
     // Ekran dik kalır; telefon yan tutulsa da önizleme dönmez. Çekilen
     // sayfa yazının yönüne göre dikleştirilir (bkz. correctFile).
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+    if (widget.stand) unawaited(_keepAwake(true));
     _init();
   }
 
@@ -100,6 +124,7 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     SystemChrome.setPreferredOrientations(const []);
+    if (widget.stand) unawaited(_keepAwake(false));
     _controller?.dispose();
     super.dispose();
   }
@@ -149,6 +174,14 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
     }
   }
 
+  static Future<void> _keepAwake(bool on) async {
+    try {
+      await StandVision.keepAwake(on);
+    } catch (e) {
+      debugPrint('Ekran açık tutulamadı: $e');
+    }
+  }
+
   Future<void> _onFrame(CameraImage image) async {
     if (_busy || _capturing) return;
     final now = DateTime.now();
@@ -163,6 +196,10 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
         image.height,
         plane.bytesPerRow,
       );
+      if (widget.stand) {
+        await _onStandFrame(image, signature);
+        return;
+      }
       final diff = _signature == null
           ? double.infinity
           : _signatureDiff(signature, _signature!);
@@ -205,6 +242,54 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
     } finally {
       _busy = false;
     }
+  }
+
+  /// Stand modunda bir kare: el aranır, [StandDetector] karar verir.
+  Future<void> _onStandFrame(CameraImage image, List<double> coarse) async {
+    final plane = image.planes.first;
+    final fine = fineSignature(
+      plane.bytes,
+      image.width,
+      image.height,
+      plane.bytesPerRow,
+    );
+    var hands = const <Rect>[];
+    try {
+      hands = await StandVision.handsInFrame(
+        bytes: plane.bytes,
+        width: image.width,
+        height: image.height,
+        bytesPerRow: plane.bytesPerRow,
+      );
+    } catch (e) {
+      debugPrint('El arama hatası: $e');
+    }
+    if (!mounted || _capturing) return;
+    var shoot = _stand.update(
+      StandFrame(coarse: coarse, fine: fine, hands: hands),
+    );
+    // Kitap yerleştirilirken halıya ya da masaya bakılıp çekilmesin: çekim
+    // kararından sonra karede yazı aranır (her karede değil, pahalı).
+    if (shoot) {
+      var lines = 99;
+      try {
+        lines = await StandVision.textLinesInFrame(
+          bytes: plane.bytes,
+          width: image.width,
+          height: image.height,
+          bytesPerRow: plane.bytesPerRow,
+        );
+      } catch (e) {
+        debugPrint('Sayfa denetimi hatası: $e');
+      }
+      if (!mounted) return;
+      if (!StandDetector.looksLikePage(lines)) {
+        _stand.noPage();
+        shoot = false;
+      }
+    }
+    setState(() {});
+    if (shoot) unawaited(_capture());
   }
 
   /// Karenin 24x32 bloklu gri özeti; her blok 4x4 noktanın ortalaması.
@@ -255,7 +340,8 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
   Future<void> _capture() async {
     final controller = _controller;
     if (controller == null || _capturing) return;
-    HapticFeedback.mediumImpact();
+    // Standda titreşim telefonu sarsıp çekimi bulandırabilir.
+    if (!widget.stand) HapticFeedback.mediumImpact();
     await _process(() async => (await controller.takePicture()).path);
   }
 
@@ -269,7 +355,11 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
     setState(() => _capturing = true);
     try {
       final path = await source();
-      if (path == null) return;
+      if (path == null) {
+        if (widget.stand) _stand.retake();
+        return;
+      }
+      if (widget.stand && !await _standSharpEnough(path)) return;
       var paths = [path];
       if (widget.correct) {
         try {
@@ -283,7 +373,12 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
         }
       }
       if (mounted) widget.onCaptured(paths);
+      if (widget.stand) {
+        _stand.captured();
+        unawaited(StandVision.feedback().catchError((_) {}));
+      }
     } catch (e) {
+      if (widget.stand) _stand.retake();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -300,6 +395,42 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
       }
     }
   }
+
+  /// Stand modunda çekilen fotoğraf bulanıksa siler, yeniden çekim ister ve
+  /// false döner. Ölçülemezse kabul eder.
+  Future<bool> _standSharpEnough(String path) async {
+    double value;
+    try {
+      value = await StandVision.sharpness(path);
+    } catch (e) {
+      debugPrint('Keskinlik ölçülemedi: $e');
+      return true;
+    }
+    if (_retakes < _maxRetakes && StandDetector.isBlurry(value, _sharpness)) {
+      _retakes++;
+      _stand.retake();
+      unawaited(StandVision.feedback(problem: true).catchError((_) {}));
+      try {
+        await File(path).delete();
+      } catch (_) {}
+      return false;
+    }
+    _retakes = 0;
+    _sharpness.add(value);
+    return true;
+  }
+
+  String _standHint(AppLocalizations l10n) => switch (_stand.phase) {
+    StandPhase.waiting =>
+      _sharpness.isEmpty ? l10n.standHintStart : l10n.standHintTurn,
+    StandPhase.moving => l10n.standHintMoving,
+    StandPhase.settling => l10n.standHintSettling,
+    StandPhase.handInFrame => l10n.standHintHand,
+    StandPhase.steady => l10n.standHintSteady,
+    StandPhase.samePage => l10n.standHintSame,
+    StandPhase.noPage => l10n.standHintNoPage,
+    StandPhase.capturing => l10n.standHintCapturing,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -354,19 +485,33 @@ class _PageCameraState extends State<PageCamera> with WidgetsBindingObserver {
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
             child: Column(
               children: [
-                Text(
-                  widget.autoCapture && !_armed && !_capturing
-                      ? l10n.turnPageHint
-                      : widget.splitSpread
-                      ? l10n.spreadHint
-                      : _corners == null
-                      ? (widget.hint ?? l10n.pointAtPage)
-                      : (widget.autoCapture
-                            ? l10n.holdStill
-                            : l10n.pageDetected),
-                  style: const TextStyle(color: Colors.white),
-                  textAlign: TextAlign.center,
-                ),
+                if (widget.stand)
+                  _StandStatus(
+                    text: _capturing
+                        ? l10n.standHintCapturing
+                        : _standHint(l10n),
+                    phase: _capturing ? StandPhase.capturing : _stand.phase,
+                    progress: _stand.progress,
+                    debug: kDebugMode
+                        ? 'Δ ${_stand.lastMotion.toStringAsFixed(1)}'
+                              ' · aynı ${_stand.lastSameness?.toStringAsFixed(2) ?? '-'}'
+                              ' · keskin ${_sharpness.isEmpty ? '-' : _sharpness.last.toStringAsFixed(0)}'
+                        : null,
+                  )
+                else
+                  Text(
+                    widget.autoCapture && !_armed && !_capturing
+                        ? l10n.turnPageHint
+                        : widget.splitSpread
+                        ? l10n.spreadHint
+                        : _corners == null
+                        ? (widget.hint ?? l10n.pointAtPage)
+                        : (widget.autoCapture
+                              ? l10n.holdStill
+                              : l10n.pageDetected),
+                    style: const TextStyle(color: Colors.white),
+                    textAlign: TextAlign.center,
+                  ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -535,6 +680,79 @@ class CaptureImageScreen extends StatelessWidget {
       body: PageCamera(
         onCaptured: (paths) => Navigator.pop(context, paths.first),
       ),
+    );
+  }
+}
+
+/// Stand modunda uzaktan okunacak büyük durum satırı: renkli nokta (ya da
+/// sabitlik halkası) ve kısa yönerge.
+class _StandStatus extends StatelessWidget {
+  const _StandStatus({
+    required this.text,
+    required this.phase,
+    required this.progress,
+    this.debug,
+  });
+
+  final String text;
+  final StandPhase phase;
+  final double progress;
+  final String? debug;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = switch (phase) {
+      StandPhase.handInFrame ||
+      StandPhase.samePage ||
+      StandPhase.noPage => Colors.orangeAccent,
+      StandPhase.steady || StandPhase.capturing => const Color(0xFF5DCAA5),
+      _ => Colors.white70,
+    };
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 28,
+              height: 28,
+              child: phase == StandPhase.steady
+                  ? CircularProgressIndicator(
+                      value: progress,
+                      strokeWidth: 4,
+                      color: color,
+                      backgroundColor: Colors.white24,
+                    )
+                  : DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: color,
+                      ),
+                    ),
+            ),
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                text,
+                key: const ValueKey('stand_status'),
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (debug != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              debug!,
+              style: const TextStyle(color: Colors.white38, fontSize: 11),
+            ),
+          ),
+      ],
     );
   }
 }

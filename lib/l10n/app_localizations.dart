@@ -2692,6 +2692,114 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Kaldığın yer işareti kaldırıldı'**
   String get readingPlaceRemoved;
+
+  /// No description provided for @standMode.
+  ///
+  /// In tr, this message translates to:
+  /// **'Stand modu'**
+  String get standMode;
+
+  /// No description provided for @standHintStart.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitabı çerçeveye yerleştir'**
+  String get standHintStart;
+
+  /// No description provided for @standHintTurn.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çekildi. Sayfayı çevir'**
+  String get standHintTurn;
+
+  /// No description provided for @standHintMoving.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa çevriliyor…'**
+  String get standHintMoving;
+
+  /// No description provided for @standHintSettling.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfanın oturması bekleniyor…'**
+  String get standHintSettling;
+
+  /// No description provided for @standHintHand.
+  ///
+  /// In tr, this message translates to:
+  /// **'Elini sayfadan çek'**
+  String get standHintHand;
+
+  /// No description provided for @standHintSteady.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sabit, çekiliyor…'**
+  String get standHintSteady;
+
+  /// No description provided for @standHintSame.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu sayfa çekildi. Sayfayı çevir'**
+  String get standHintSame;
+
+  /// No description provided for @standHintCapturing.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çekiliyor…'**
+  String get standHintCapturing;
+
+  /// No description provided for @standIntroTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Stand modu nasıl kullanılır?'**
+  String get standIntroTitle;
+
+  /// No description provided for @standIntroWarning.
+  ///
+  /// In tr, this message translates to:
+  /// **'Telefon bir standa, tripoda ya da sabit bir yere tutturulmuş olmalı. Elde tutarken bu mod çalışmaz, normal taramayı kullan.'**
+  String get standIntroWarning;
+
+  /// No description provided for @standIntroStep1.
+  ///
+  /// In tr, this message translates to:
+  /// **'Telefonu kitabın tam üstüne, ekranı yukarı bakacak biçimde sabitle.'**
+  String get standIntroStep1;
+
+  /// No description provided for @standIntroStep2.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitabı açıp iki sayfayı (ya da tek sayfayı) görüntüye sığdır.'**
+  String get standIntroStep2;
+
+  /// No description provided for @standIntroStep3.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfayı çevir ve elini sayfadan çek. Sayfa oturunca kendiliğinden çekilir.'**
+  String get standIntroStep3;
+
+  /// No description provided for @standIntroStep4.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kısa sesi duyunca sonraki sayfaya geç. Bulanık çıkarsa uyarı sesiyle yeniden çekilir.'**
+  String get standIntroStep4;
+
+  /// No description provided for @standIntroStart.
+  ///
+  /// In tr, this message translates to:
+  /// **'Başla'**
+  String get standIntroStart;
+
+  /// No description provided for @standIntroAnimation.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gösterim: sayfa çevrilir, el çekilir, telefon kendiliğinden çeker'**
+  String get standIntroAnimation;
+
+  /// No description provided for @standHintNoPage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Karede sayfa yok, kitabı yerleştir'**
+  String get standHintNoPage;
 }
 
 class _AppLocalizationsDelegate

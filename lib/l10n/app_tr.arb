@@ -848,5 +848,23 @@
       }
     }
   },
-  "readingPlaceRemoved": "Kaldığın yer işareti kaldırıldı"
+  "readingPlaceRemoved": "Kaldığın yer işareti kaldırıldı",
+  "standMode": "Stand modu",
+  "standHintStart": "Kitabı çerçeveye yerleştir",
+  "standHintTurn": "Çekildi. Sayfayı çevir",
+  "standHintMoving": "Sayfa çevriliyor…",
+  "standHintSettling": "Sayfanın oturması bekleniyor…",
+  "standHintHand": "Elini sayfadan çek",
+  "standHintSteady": "Sabit, çekiliyor…",
+  "standHintSame": "Bu sayfa çekildi. Sayfayı çevir",
+  "standHintCapturing": "Çekiliyor…",
+  "standIntroTitle": "Stand modu nasıl kullanılır?",
+  "standIntroWarning": "Telefon bir standa, tripoda ya da sabit bir yere tutturulmuş olmalı. Elde tutarken bu mod çalışmaz, normal taramayı kullan.",
+  "standIntroStep1": "Telefonu kitabın tam üstüne, ekranı yukarı bakacak biçimde sabitle.",
+  "standIntroStep2": "Kitabı açıp iki sayfayı (ya da tek sayfayı) görüntüye sığdır.",
+  "standIntroStep3": "Sayfayı çevir ve elini sayfadan çek. Sayfa oturunca kendiliğinden çekilir.",
+  "standIntroStep4": "Kısa sesi duyunca sonraki sayfaya geç. Bulanık çıkarsa uyarı sesiyle yeniden çekilir.",
+  "standIntroStart": "Başla",
+  "standIntroAnimation": "Gösterim: sayfa çevrilir, el çekilir, telefon kendiliğinden çeker",
+  "standHintNoPage": "Karede sayfa yok, kitabı yerleştir"
 }

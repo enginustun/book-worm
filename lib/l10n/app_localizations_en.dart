@@ -1518,4 +1518,64 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readingPlaceRemoved => 'Reading place removed';
+
+  @override
+  String get standMode => 'Stand mode';
+
+  @override
+  String get standHintStart => 'Place the book in view';
+
+  @override
+  String get standHintTurn => 'Captured. Turn the page';
+
+  @override
+  String get standHintMoving => 'Page turning…';
+
+  @override
+  String get standHintSettling => 'Waiting for the page to settle…';
+
+  @override
+  String get standHintHand => 'Move your hand off the page';
+
+  @override
+  String get standHintSteady => 'Steady, capturing…';
+
+  @override
+  String get standHintSame => 'This page is done. Turn the page';
+
+  @override
+  String get standHintCapturing => 'Capturing…';
+
+  @override
+  String get standIntroTitle => 'How to use stand mode';
+
+  @override
+  String get standIntroWarning =>
+      'The phone must be fixed on a stand, tripod or other steady mount. This mode doesn\'t work handheld; use normal scanning instead.';
+
+  @override
+  String get standIntroStep1 =>
+      'Fix the phone right above the book, screen facing up.';
+
+  @override
+  String get standIntroStep2 =>
+      'Open the book and fit both pages (or one page) in view.';
+
+  @override
+  String get standIntroStep3 =>
+      'Turn the page and take your hand off it. It captures on its own once the page settles.';
+
+  @override
+  String get standIntroStep4 =>
+      'Turn to the next page when you hear the short sound. A blurry shot is retaken after a warning sound.';
+
+  @override
+  String get standIntroStart => 'Start';
+
+  @override
+  String get standIntroAnimation =>
+      'Demo: the page is turned, the hand moves away, the phone captures on its own';
+
+  @override
+  String get standHintNoPage => 'No page in view, place the book';
 }

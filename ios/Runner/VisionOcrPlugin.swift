@@ -1,3 +1,4 @@
+import AudioToolbox
 import Flutter
 import ImageIO
 import UIKit
@@ -97,6 +98,62 @@ final class VisionOcrPlugin: NSObject {
           let response = cropQuad(path: path, corners: corners, tall: tall)
           DispatchQueue.main.async { result(response) }
         }
+      case "analyzeStandFrame":
+        guard let args = call.arguments as? [String: Any],
+          let bytes = args["bytes"] as? FlutterStandardTypedData,
+          let width = args["width"] as? Int,
+          let height = args["height"] as? Int,
+          let bytesPerRow = args["bytesPerRow"] as? Int
+        else {
+          result(FlutterError(code: "bad_args", message: "kare bilgisi eksik", details: nil))
+          return
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+          let image = CIImage(
+            bitmapData: bytes.data, bytesPerRow: bytesPerRow,
+            size: CGSize(width: width, height: height), format: .BGRA8,
+            colorSpace: CGColorSpaceCreateDeviceRGB())
+          let hands = detectHands(in: VNImageRequestHandler(ciImage: image, options: [:]))
+          DispatchQueue.main.async { result(["hands": hands]) }
+        }
+      case "textLinesInFrame":
+        guard let args = call.arguments as? [String: Any],
+          let bytes = args["bytes"] as? FlutterStandardTypedData,
+          let width = args["width"] as? Int,
+          let height = args["height"] as? Int,
+          let bytesPerRow = args["bytesPerRow"] as? Int
+        else {
+          result(FlutterError(code: "bad_args", message: "kare bilgisi eksik", details: nil))
+          return
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+          let image = CIImage(
+            bitmapData: bytes.data, bytesPerRow: bytesPerRow,
+            size: CGSize(width: width, height: height), format: .BGRA8,
+            colorSpace: CGColorSpaceCreateDeviceRGB())
+          let count = textLines(in: VNImageRequestHandler(ciImage: image, options: [:]))
+          DispatchQueue.main.async { result(count) }
+        }
+      case "imageSharpness":
+        guard let path = (call.arguments as? [String: Any])?["path"] as? String else {
+          result(FlutterError(code: "bad_args", message: "path gerekli", details: nil))
+          return
+        }
+        DispatchQueue.global(qos: .userInitiated).async {
+          let value = sharpness(path: path)
+          DispatchQueue.main.async { result(value) }
+        }
+      case "standFeedback":
+        // Stand modunda ekrana bakılmadan anlaşılsın diye kısa sistem
+        // sesleri (sessiz anahtarı açıksa çalmaz). Titreşim standı
+        // sarsabileceği için kullanılmaz.
+        let kind = (call.arguments as? [String: Any])?["kind"] as? String
+        AudioServicesPlaySystemSound(kind == "problem" ? 1053 : 1057)
+        result(nil)
+      case "setKeepAwake":
+        let on = (call.arguments as? [String: Any])?["on"] as? Bool ?? false
+        UIApplication.shared.isIdleTimerDisabled = on
+        result(nil)
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -213,6 +270,96 @@ final class VisionOcrPlugin: NSObject {
       ]
     }
     return ["lines": lines, "ms": ms, "width": width, "height": height]
+  }
+
+  // MARK: - Stand modu
+
+  /// Karedeki ellerin kutuları; 0-1 arası, sol üstten (Dart düzeni). Kutu,
+  /// güvenle bulunan eklem noktalarını kapsar.
+  private static func detectHands(in handler: VNImageRequestHandler) -> [[Double]] {
+    let request = VNDetectHumanHandPoseRequest()
+    request.maximumHandCount = 4
+    do {
+      try handler.perform([request])
+    } catch {
+      return []
+    }
+    return (request.results ?? []).compactMap { obs in
+      guard let points = try? obs.recognizedPoints(.all) else { return nil }
+      let good = points.values.filter { $0.confidence > 0.3 }
+      guard good.count >= 4 else { return nil }
+      let xs = good.map { Double($0.location.x) }
+      let ys = good.map { 1 - Double($0.location.y) }
+      return [xs.min()!, ys.min()!, xs.max()!, ys.max()!]
+    }
+  }
+
+  /// Karede hızlı modda okunan, en az üç harfli ve güvenle tanınan satır
+  /// sayısı. Kare yan ya da ters olabilir; Vision her yöndeki yazıyı bulur.
+  private static func textLines(in handler: VNImageRequestHandler) -> Int {
+    let request = VNRecognizeTextRequest()
+    request.recognitionLevel = .fast
+    request.usesLanguageCorrection = false
+    do {
+      try handler.perform([request])
+    } catch {
+      return 0
+    }
+    return (request.results ?? []).filter { obs in
+      guard let c = obs.topCandidates(1).first, c.confidence > 0.3 else { return false }
+      return c.string.filter { $0.isLetter }.count >= 3
+    }.count
+  }
+
+  /// Fotoğrafın keskinliği: küçük gri kopyanın ortasında Laplace
+  /// süzgecinin varyansı. Yalnızca aynı oturumdaki çekimlerle
+  /// karşılaştırmak için anlamlı (içeriğe göre değişir).
+  private static func sharpness(path: String) -> Any {
+    let url = URL(fileURLWithPath: path) as CFURL
+    let options: [CFString: Any] = [
+      kCGImageSourceCreateThumbnailFromImageAlways: true,
+      kCGImageSourceThumbnailMaxPixelSize: 1200,
+    ]
+    guard let source = CGImageSourceCreateWithURL(url, nil),
+      let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    else {
+      return FlutterError(code: "bad_image", message: "Görüntü açılamadı", details: path)
+    }
+    let w = thumb.width
+    let h = thumb.height
+    var gray = [UInt8](repeating: 0, count: w * h)
+    let drawn: Bool = gray.withUnsafeMutableBytes { buffer in
+      guard let ctx = CGContext(
+        data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8,
+        bytesPerRow: w, space: CGColorSpaceCreateDeviceGray(),
+        bitmapInfo: CGImageAlphaInfo.none.rawValue)
+      else { return false }
+      ctx.draw(thumb, in: CGRect(x: 0, y: 0, width: w, height: h))
+      return true
+    }
+    if !drawn {
+      return FlutterError(code: "bad_image", message: "Görüntü çizilemedi", details: path)
+    }
+    var sum = 0.0
+    var sumSq = 0.0
+    var count = 0.0
+    let x0 = max(1, w / 10), x1 = min(w - 1, w - w / 10)
+    let y0 = max(1, h / 10), y1 = min(h - 1, h - h / 10)
+    if x1 <= x0 || y1 <= y0 { return 0.0 }
+    for y in y0..<y1 {
+      let row = y * w
+      for x in x0..<x1 {
+        let c = Int(gray[row + x])
+        let lap = Double(
+          Int(gray[row + x - 1]) + Int(gray[row + x + 1]) + Int(gray[row - w + x])
+            + Int(gray[row + w + x]) - 4 * c)
+        sum += lap
+        sumSq += lap * lap
+        count += 1
+      }
+    }
+    let mean = sum / count
+    return sumSq / count - mean * mean
   }
 
   // MARK: - Sayfa kenarı bulma

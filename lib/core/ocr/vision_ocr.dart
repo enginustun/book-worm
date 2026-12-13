@@ -183,3 +183,69 @@ class DetectedSpine {
   /// sol alt.
   final List<Offset> corners;
 }
+
+/// Stand modunun yerel yardımcıları (VisionOcrPlugin.swift).
+class StandVision {
+  static const _channel = MethodChannel('bookworm/vision_ocr');
+
+  /// Canlı karedeki (BGRA) ellerin kutuları; 0-1 arası, sol üstten.
+  static Future<List<Rect>> handsInFrame({
+    required Uint8List bytes,
+    required int width,
+    required int height,
+    required int bytesPerRow,
+  }) async {
+    final map = await _channel.invokeMapMethod<String, Object?>(
+      'analyzeStandFrame',
+      {
+        'bytes': bytes,
+        'width': width,
+        'height': height,
+        'bytesPerRow': bytesPerRow,
+      },
+    );
+    return [
+      for (final h in (map?['hands'] as List? ?? const []))
+        if (h case final List<Object?> v when v.length == 4)
+          Rect.fromLTRB(
+            (v[0]! as num).toDouble(),
+            (v[1]! as num).toDouble(),
+            (v[2]! as num).toDouble(),
+            (v[3]! as num).toDouble(),
+          ),
+    ];
+  }
+
+  /// Canlı karede (BGRA) hızlı modda okunan yazı satırı sayısı; karede
+  /// sayfa olup olmadığını anlamak için.
+  static Future<int> textLinesInFrame({
+    required Uint8List bytes,
+    required int width,
+    required int height,
+    required int bytesPerRow,
+  }) async =>
+      (await _channel.invokeMethod<int>('textLinesInFrame', {
+        'bytes': bytes,
+        'width': width,
+        'height': height,
+        'bytesPerRow': bytesPerRow,
+      })) ??
+      0;
+
+  /// Fotoğrafın keskinliği (yalnız aynı oturumdaki çekimlerle
+  /// karşılaştırılır).
+  static Future<double> sharpness(String path) async =>
+      (await _channel.invokeMethod<num>('imageSharpness', {
+        'path': path,
+      }))!.toDouble();
+
+  /// Kısa sistem sesi: [problem] false ise "çekildi, sonraki sayfa".
+  static Future<void> feedback({bool problem = false}) => _channel.invokeMethod(
+    'standFeedback',
+    {'kind': problem ? 'problem' : 'ok'},
+  );
+
+  /// Ekranın kendiliğinden kararıp kilitlenmesini engeller.
+  static Future<void> keepAwake(bool on) =>
+      _channel.invokeMethod('setKeepAwake', {'on': on});
+}

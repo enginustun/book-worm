@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../scanner/page_camera.dart';
+import '../scanner/stand_intro.dart';
 
 /// Toplu sayfa tarama. Her sayfa çekildiği anda kaydedilir, metni arka
 /// planda okunur. "Tamamlandı" yalnızca oturumu kapatır.
@@ -52,6 +53,17 @@ class _ScanPagesScreenState extends ConsumerState<ScanPagesScreen>
     unawaited(ref.read(ocrQueueProvider).kick());
     if (!mounted || added.isEmpty) return;
     setState(() => _captures.add(added));
+  }
+
+  /// Stand modunu açar ya da kapatır. İlk açılışta (ve yardım düğmesiyle)
+  /// nasıl kullanılacağı gösterilir; pencere kapatılırsa mod açılmaz.
+  Future<void> _toggleStand(bool on) async {
+    final settings = ref.read(settingsProvider.notifier);
+    if (on && !ref.read(settingsProvider).standIntroSeen) {
+      if (!await showStandIntro(context)) return;
+      await settings.setStandIntroSeen();
+    }
+    await settings.setStandScan(on);
   }
 
   Future<void> _undoLast() async {
@@ -123,6 +135,7 @@ class _ScanPagesScreenState extends ConsumerState<ScanPagesScreen>
     final last = _captures.isEmpty ? null : _captures.last.first;
     final spread = ref.watch(settingsProvider.select((s) => s.spreadScan));
     final autoScan = ref.watch(settingsProvider.select((s) => s.autoScan));
+    final stand = ref.watch(settingsProvider.select((s) => s.standScan));
     final files = ref.read(appFilesProvider);
 
     return PopScope(
@@ -138,6 +151,22 @@ class _ScanPagesScreenState extends ConsumerState<ScanPagesScreen>
           automaticallyImplyLeading: false,
           title: Text(l10n.scanCounter(_sessionPages.length, total)),
           actions: [
+            if (stand)
+              IconButton(
+                key: const ValueKey('stand_help'),
+                tooltip: l10n.standIntroTitle,
+                onPressed: () => showStandIntro(context),
+                icon: const Icon(Icons.help_outline),
+              ),
+            IconButton(
+              key: const ValueKey('stand_toggle'),
+              tooltip: l10n.standMode,
+              isSelected: stand,
+              color: Colors.white,
+              selectedIcon: const Icon(Icons.videocam),
+              onPressed: () => _toggleStand(!stand),
+              icon: const Icon(Icons.videocam_outlined),
+            ),
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: FilledButton(onPressed: _finish, child: Text(l10n.done)),
@@ -176,15 +205,29 @@ class _ScanPagesScreenState extends ConsumerState<ScanPagesScreen>
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    l10n.autoCapture,
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                  Switch(
-                    value: autoScan,
-                    onChanged: (v) =>
-                        ref.read(settingsProvider.notifier).setAutoScan(v),
-                  ),
+                  // Stand modunda çekim hep kendiliğinden.
+                  if (stand)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        l10n.standMode,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    )
+                  else ...[
+                    Text(
+                      l10n.autoCapture,
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    Switch(
+                      value: autoScan,
+                      onChanged: (v) =>
+                          ref.read(settingsProvider.notifier).setAutoScan(v),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -195,15 +238,34 @@ class _ScanPagesScreenState extends ConsumerState<ScanPagesScreen>
           children: [
             PageCamera(
               // Mod değişince kamera yeni çözünürlükle baştan açılır.
-              key: ValueKey(spread),
+              key: ValueKey((spread, stand)),
               splitSpread: spread,
-              autoCapture: autoScan,
+              autoCapture: stand || autoScan,
+              stand: stand,
               steadiness: ref.watch(
                 settingsProvider.select((s) => s.scanSteadiness),
               ),
               hint: l10n.pointAtPage,
               onCaptured: _onCaptured,
             ),
+            // Stand modunda uzaktan okunacak büyük sayaç.
+            if (stand)
+              Positioned(
+                top: 12,
+                right: 16,
+                child: IgnorePointer(
+                  child: Text(
+                    '${_sessionPages.length}',
+                    key: const ValueKey('stand_counter'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 56,
+                      fontWeight: FontWeight.w700,
+                      shadows: [Shadow(blurRadius: 8)],
+                    ),
+                  ),
+                ),
+              ),
             // Çekim anında kısa beyaz parlama.
             IgnorePointer(
               child: AnimatedBuilder(
