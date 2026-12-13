@@ -98,6 +98,27 @@ final class VisionOcrPlugin: NSObject {
           let response = cropQuad(path: path, corners: corners, tall: tall)
           DispatchQueue.main.async { result(response) }
         }
+      case "compressImage":
+        guard let args = call.arguments as? [String: Any],
+          let path = args["path"] as? String,
+          let output = args["output"] as? String,
+          let maxSide = args["maxSide"] as? Int,
+          let quality = args["quality"] as? Double,
+          let maxBytes = args["maxBytes"] as? Int
+        else {
+          result(FlutterError(code: "bad_args", message: "sıkıştırma bilgisi eksik", details: nil))
+          return
+        }
+        DispatchQueue.global(qos: .utility).async {
+          var response: Any
+          do {
+            response = try PageImageCompressor.compress(
+              path: path, output: output, maxSide: maxSide, quality: quality, maxBytes: maxBytes)
+          } catch {
+            response = FlutterError(code: "compress_failed", message: "\(error)", details: path)
+          }
+          DispatchQueue.main.async { result(response) }
+        }
       case "analyzeStandFrame":
         guard let args = call.arguments as? [String: Any],
           let bytes = args["bytes"] as? FlutterStandardTypedData,

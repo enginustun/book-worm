@@ -6,6 +6,7 @@ import 'files/app_files.dart';
 import 'levels/cefr.dart';
 import 'ocr/chapters.dart';
 import 'ocr/page_numbering.dart';
+import 'ocr/page_image_compressor.dart';
 import 'ocr/page_ocr_queue.dart';
 import 'ocr/page_text.dart';
 import 'ocr/toc_parser.dart';
@@ -183,10 +184,58 @@ final activityProvider = StreamProvider<Map<String, ActivityDay>>(
   (ref) => ref.watch(databaseProvider).watchActivity(),
 );
 
-final ocrQueueProvider = Provider<PageOcrQueue>(
-  (ref) =>
-      PageOcrQueue(ref.watch(databaseProvider), ref.watch(appFilesProvider)),
+final pageImageCompressorProvider = Provider<PageImageCompressor>(
+  (ref) => PageImageCompressor(ref.watch(appFilesProvider)),
 );
+
+final ocrQueueProvider = Provider<PageOcrQueue>(
+  (ref) => PageOcrQueue(
+    ref.watch(databaseProvider),
+    ref.watch(appFilesProvider),
+    ref.watch(pageImageCompressorProvider),
+    onFilesChanged: () => ref.read(storageChangesProvider.notifier).bump(),
+  ),
+);
+
+/// Kitap dosyaları değişince artar; kapladığı yer yeniden hesaplanır.
+final storageChangesProvider = NotifierProvider<StorageChanges, int>(
+  StorageChanges.new,
+);
+
+class StorageChanges extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
+/// Kitabın telefonda kapladığı yer (bayt).
+final bookSizeProvider = FutureProvider.family<int, int>((ref, bookId) {
+  ref.watch(storageChangesProvider);
+  // Sayfa eklenince ve silinince de yenilenir.
+  ref.watch(pageCountsProvider.select((counts) => counts.value?[bookId]));
+  final covers = ref.watch(
+    bookProvider(bookId).select(
+      (b) => (b.value?.coverPath, b.value?.backCoverPath, b.value?.spinePath),
+    ),
+  );
+  return ref
+      .watch(appFilesProvider)
+      .bookSize(bookId, covers: [covers.$1, covers.$2, covers.$3]);
+});
+
+/// Bütün kitapların kapladığı yer ve bunun orijinal fotoğraflara düşeni.
+final storageUsageProvider = FutureProvider<({int total, int originals})>((
+  ref,
+) async {
+  ref.watch(storageChangesProvider);
+  ref.watch(pageCountsProvider);
+  final files = ref.watch(appFilesProvider);
+  return (
+    total: await files.booksSize(),
+    originals: await files.originalsSize(),
+  );
+});
 
 /// Kitabın seviyesi (CEFR), taranmış bütün sayfalarının metninden. Yalnız
 /// İngilizce kitaplarda; metin azsa null. Sayfalar değişince yeniden sayılır.

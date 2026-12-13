@@ -1622,4 +1622,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get standHintNoPage => 'No page in view, place the book';
+
+  @override
+  String get storageSection => 'Storage';
+
+  @override
+  String get storageBooks => 'Space used by books';
+
+  @override
+  String storageOriginals(String size) {
+    return '$size of original page photos';
+  }
+
+  @override
+  String get compressPages => 'Compress existing pages';
+
+  @override
+  String get compressPagesHelp =>
+      'Shrinks page photos while keeping them readable. Originals are kept separately; space is freed once you delete them';
+
+  @override
+  String compressPagesProgress(int done, int total) {
+    return '$done / $total pages';
+  }
+
+  @override
+  String compressPagesDone(int count) {
+    return '$count pages compressed';
+  }
+
+  @override
+  String compressPagesFailed(int count) {
+    return '$count pages could not be compressed; their photos are unchanged';
+  }
+
+  @override
+  String get deleteOriginals => 'Delete original photos';
+
+  @override
+  String deleteOriginalsHelp(String size) {
+    return 'Frees $size; compressed photos stay';
+  }
+
+  @override
+  String get deleteOriginalsTitle => 'Delete original photos?';
+
+  @override
+  String deleteOriginalsWarning(String size) {
+    return 'Frees $size. The compressed page photos stay, but the full-size ones can\'t be recovered.';
+  }
 }

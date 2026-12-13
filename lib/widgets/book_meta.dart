@@ -5,6 +5,7 @@ import '../core/db/database.dart';
 import '../core/levels/cefr.dart';
 import '../core/providers.dart';
 import '../l10n/app_localizations.dart';
+import 'file_size.dart';
 import 'relative_time.dart';
 
 /// Taranan sayfalar girilen sayfa sayısına ulaştı mı. Önsöz ve içindekiler
@@ -32,6 +33,7 @@ class BookMeta extends ConsumerWidget {
     final marks = ref.watch(highlightCountsProvider).value?[book.id] ?? 0;
     final read = ref.watch(readingProgressProvider).value?[book.id];
     final level = ref.watch(bookLevelProvider(book.id)).value;
+    final size = ref.watch(bookSizeProvider(book.id)).value ?? 0;
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final small = theme.textTheme.bodySmall?.copyWith(
@@ -109,6 +111,9 @@ class BookMeta extends ConsumerWidget {
           complete ? Icons.check_circle : Icons.document_scanner_outlined,
           complete ? green : null,
           [TextSpan(text: status)],
+          trailing: size == 0
+              ? null
+              : Text(fileSizeLabel(size, l10n.localeName), style: small),
         ),
         if (words > 0 || marks > 0)
           Padding(

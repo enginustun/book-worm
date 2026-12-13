@@ -463,5 +463,17 @@
   "standIntroStep4": "Turn to the next page when you hear the short sound. A blurry shot is retaken after a warning sound.",
   "standIntroStart": "Start",
   "standIntroAnimation": "Demo: the page is turned, the hand moves away, the phone captures on its own",
-  "standHintNoPage": "No page in view, place the book"
+  "standHintNoPage": "No page in view, place the book",
+  "storageSection": "Storage",
+  "storageBooks": "Space used by books",
+  "storageOriginals": "{size} of original page photos",
+  "compressPages": "Compress existing pages",
+  "compressPagesHelp": "Shrinks page photos while keeping them readable. Originals are kept separately; space is freed once you delete them",
+  "compressPagesProgress": "{done} / {total} pages",
+  "compressPagesDone": "{count} pages compressed",
+  "compressPagesFailed": "{count} pages could not be compressed; their photos are unchanged",
+  "deleteOriginals": "Delete original photos",
+  "deleteOriginalsHelp": "Frees {size}; compressed photos stay",
+  "deleteOriginalsTitle": "Delete original photos?",
+  "deleteOriginalsWarning": "Frees {size}. The compressed page photos stay, but the full-size ones can't be recovered."
 }

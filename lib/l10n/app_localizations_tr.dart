@@ -1579,4 +1579,53 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get standHintNoPage => 'Karede sayfa yok, kitabı yerleştir';
+
+  @override
+  String get storageSection => 'Depolama';
+
+  @override
+  String get storageBooks => 'Kitapların kapladığı alan';
+
+  @override
+  String storageOriginals(String size) {
+    return '$size orijinal sayfa fotoğrafı';
+  }
+
+  @override
+  String get compressPages => 'Var olan sayfaları sıkıştır';
+
+  @override
+  String get compressPagesHelp =>
+      'Sayfa fotoğraflarını okunaklı kalacak kadar küçültür. Orijinaller ayrıca saklanır; yer, onları silince açılır';
+
+  @override
+  String compressPagesProgress(int done, int total) {
+    return '$done / $total sayfa';
+  }
+
+  @override
+  String compressPagesDone(int count) {
+    return '$count sayfa sıkıştırıldı';
+  }
+
+  @override
+  String compressPagesFailed(int count) {
+    return '$count sayfa sıkıştırılamadı; fotoğrafları olduğu gibi duruyor';
+  }
+
+  @override
+  String get deleteOriginals => 'Orijinal fotoğrafları sil';
+
+  @override
+  String deleteOriginalsHelp(String size) {
+    return '$size yer açar; sıkıştırılmış fotoğraflar kalır';
+  }
+
+  @override
+  String get deleteOriginalsTitle => 'Orijinal fotoğraflar silinsin mi?';
+
+  @override
+  String deleteOriginalsWarning(String size) {
+    return '$size yer açılır. Sayfaların sıkıştırılmış fotoğrafları kalır ama tam boy olanlar geri getirilemez.';
+  }
 }

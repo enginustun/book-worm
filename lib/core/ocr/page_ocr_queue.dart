@@ -6,13 +6,14 @@ import 'package:flutter/foundation.dart';
 import '../db/database.dart';
 import '../files/app_files.dart';
 import '../languages/languages.dart';
+import 'page_image_compressor.dart';
 import 'page_text.dart';
 import 'vision_ocr.dart';
 
 /// Bekleyen sayfaları sırayla Apple Vision ile okur. Tarama ekranı
 /// beklemez; uygulama kapanıp açılınca kalan sayfalar kaldığı yerden okunur.
 class PageOcrQueue {
-  PageOcrQueue(this._db, this._files);
+  PageOcrQueue(this._db, this._files, this._compressor, {this.onFilesChanged});
 
   /// Metin çıkarma kuralları (paragraf, üst bilgi, sayfa numarası) her
   /// değiştiğinde artırılır; okunmuş sayfalar saklı OCR satırlarından
@@ -21,6 +22,10 @@ class PageOcrQueue {
 
   final AppDatabase _db;
   final AppFiles _files;
+  final PageImageCompressor _compressor;
+
+  /// Sayfa okunup fotoğrafı küçülünce ya da silinince çağrılır.
+  final VoidCallback? onFilesChanged;
   bool _running = false;
 
   /// Kuyruğu çalıştırır; zaten çalışıyorsa bir şey yapmaz.
@@ -46,7 +51,8 @@ class PageOcrQueue {
       final book = await _db.getBook(page.bookId);
       if (book == null || page.imagePath == null) return;
       final result = await VisionOcr.recognizeFile(
-        _files.resolve(page.imagePath!),
+        // Sıkıştırılmış sayfa yeniden okunurken orijinali kullanılır.
+        _files.resolve(await _files.bestPageImage(page.imagePath!)),
         languages: [languageByCode(book.language).visionCode],
       );
       final lines = [for (final l in result.lines) OcrLine(l.text, l.box)];
@@ -57,7 +63,17 @@ class PageOcrQueue {
         page.id,
         const PagesCompanion(ocrStatus: Value(OcrStatus.failed)),
       );
+      return;
     }
+    // Metin tam çözünürlükten okundu; saklanan fotoğraf artık küçülebilir.
+    // Küçülemezse sayfa okunmuş kalır, fotoğraf olduğu gibi durur.
+    try {
+      final saved = await _db.getPage(page.id);
+      if (saved?.imagePath case final path?) await _compressor.compress(path);
+    } catch (e) {
+      debugPrint('Sayfa ${page.id} sıkıştırılamadı: $e');
+    }
+    onFilesChanged?.call();
   }
 
   Future<void> _save(BookPage page, Book book, List<OcrLine> lines) async {

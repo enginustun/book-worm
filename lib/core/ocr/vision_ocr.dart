@@ -165,6 +165,29 @@ class DocumentDetector {
   }
 }
 
+/// Sayfa fotoğrafının küçük kopyasını yazar (PageImageCompressor.swift).
+class ImageCompressor {
+  static const _channel = MethodChannel('bookworm/vision_ocr');
+
+  /// Küçük kopyayı [output] yoluna yazar; [path] değişmez. Fotoğraf zaten
+  /// küçükse ya da daha önce sıkıştırıldıysa yazmaz ve false döner.
+  static Future<bool> compress(
+    String path,
+    String output, {
+    int maxSide = 2000,
+    double quality = 0.72,
+    int maxBytes = 600000,
+  }) async =>
+      await _channel.invokeMethod<bool>('compressImage', {
+        'path': path,
+        'output': output,
+        'maxSide': maxSide,
+        'quality': quality,
+        'maxBytes': maxBytes,
+      }) ??
+      false;
+}
+
 /// Raf fotoğrafında bulunan bir sırt: 0-1 arası dikdörtgen (sol üstten) ve
 /// üstündeki yazı satırları (metin, harf boyu).
 class DetectedSpine {

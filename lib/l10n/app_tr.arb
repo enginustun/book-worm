@@ -886,5 +886,62 @@
   "standIntroStep4": "Kısa sesi duyunca sonraki sayfaya geç. Bulanık çıkarsa uyarı sesiyle yeniden çekilir.",
   "standIntroStart": "Başla",
   "standIntroAnimation": "Gösterim: sayfa çevrilir, el çekilir, telefon kendiliğinden çeker",
-  "standHintNoPage": "Karede sayfa yok, kitabı yerleştir"
+  "standHintNoPage": "Karede sayfa yok, kitabı yerleştir",
+  "storageSection": "Depolama",
+  "storageBooks": "Kitapların kapladığı alan",
+  "storageOriginals": "{size} orijinal sayfa fotoğrafı",
+  "@storageOriginals": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "compressPages": "Var olan sayfaları sıkıştır",
+  "compressPagesHelp": "Sayfa fotoğraflarını okunaklı kalacak kadar küçültür. Orijinaller ayrıca saklanır; yer, onları silince açılır",
+  "compressPagesProgress": "{done} / {total} sayfa",
+  "@compressPagesProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "compressPagesDone": "{count} sayfa sıkıştırıldı",
+  "@compressPagesDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "compressPagesFailed": "{count} sayfa sıkıştırılamadı; fotoğrafları olduğu gibi duruyor",
+  "@compressPagesFailed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteOriginals": "Orijinal fotoğrafları sil",
+  "deleteOriginalsHelp": "{size} yer açar; sıkıştırılmış fotoğraflar kalır",
+  "@deleteOriginalsHelp": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteOriginalsTitle": "Orijinal fotoğraflar silinsin mi?",
+  "deleteOriginalsWarning": "{size} yer açılır. Sayfaların sıkıştırılmış fotoğrafları kalır ama tam boy olanlar geri getirilemez.",
+  "@deleteOriginalsWarning": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  }
 }

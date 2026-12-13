@@ -2878,6 +2878,78 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Karede sayfa yok, kitabı yerleştir'**
   String get standHintNoPage;
+
+  /// No description provided for @storageSection.
+  ///
+  /// In tr, this message translates to:
+  /// **'Depolama'**
+  String get storageSection;
+
+  /// No description provided for @storageBooks.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitapların kapladığı alan'**
+  String get storageBooks;
+
+  /// No description provided for @storageOriginals.
+  ///
+  /// In tr, this message translates to:
+  /// **'{size} orijinal sayfa fotoğrafı'**
+  String storageOriginals(String size);
+
+  /// No description provided for @compressPages.
+  ///
+  /// In tr, this message translates to:
+  /// **'Var olan sayfaları sıkıştır'**
+  String get compressPages;
+
+  /// No description provided for @compressPagesHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa fotoğraflarını okunaklı kalacak kadar küçültür. Orijinaller ayrıca saklanır; yer, onları silince açılır'**
+  String get compressPagesHelp;
+
+  /// No description provided for @compressPagesProgress.
+  ///
+  /// In tr, this message translates to:
+  /// **'{done} / {total} sayfa'**
+  String compressPagesProgress(int done, int total);
+
+  /// No description provided for @compressPagesDone.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sayfa sıkıştırıldı'**
+  String compressPagesDone(int count);
+
+  /// No description provided for @compressPagesFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} sayfa sıkıştırılamadı; fotoğrafları olduğu gibi duruyor'**
+  String compressPagesFailed(int count);
+
+  /// No description provided for @deleteOriginals.
+  ///
+  /// In tr, this message translates to:
+  /// **'Orijinal fotoğrafları sil'**
+  String get deleteOriginals;
+
+  /// No description provided for @deleteOriginalsHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'{size} yer açar; sıkıştırılmış fotoğraflar kalır'**
+  String deleteOriginalsHelp(String size);
+
+  /// No description provided for @deleteOriginalsTitle.
+  ///
+  /// In tr, this message translates to:
+  /// **'Orijinal fotoğraflar silinsin mi?'**
+  String get deleteOriginalsTitle;
+
+  /// No description provided for @deleteOriginalsWarning.
+  ///
+  /// In tr, this message translates to:
+  /// **'{size} yer açılır. Sayfaların sıkıştırılmış fotoğrafları kalır ama tam boy olanlar geri getirilemez.'**
+  String deleteOriginalsWarning(String size);
 }
 
 class _AppLocalizationsDelegate

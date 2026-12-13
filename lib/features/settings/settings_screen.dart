@@ -17,6 +17,7 @@ import '../../core/srs/card_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../bookshelf/shelf_theme.dart';
 import '../reader/reader_sheets.dart';
+import 'storage_section.dart';
 import 'voice_picker.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -275,6 +276,9 @@ class SettingsScreen extends ConsumerWidget {
             subtitle: Text(l10n.restoreHelp),
             onTap: () => _restore(context, ref),
           ),
+          const Divider(),
+          _SectionTitle(l10n.storageSection),
+          const StorageSection(),
           const Divider(),
           _SectionTitle(l10n.aboutSection),
           ListTile(

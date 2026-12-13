@@ -10,6 +10,7 @@ import '../../core/providers.dart';
 import '../../core/theme/app_mood.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/book_meta.dart';
+import '../../widgets/file_size.dart';
 import '../book3d/book3d.dart';
 import '../book3d/book_open_route.dart';
 import '../spine/spine_capture.dart';
@@ -424,6 +425,7 @@ class _Facts extends ConsumerWidget {
     final counts = ref.watch(pageCountsProvider).value;
     final scanned = counts?[book.id] ?? 0;
     final complete = scanComplete(scanned, book.totalPages);
+    final size = ref.watch(bookSizeProvider(book.id)).value ?? 0;
     // Hiç taranmamış kitapta da girilen sayfa sayısı görünsün.
     final total = scanned == 0 ? book.totalPages : null;
     final parts = [
@@ -449,6 +451,8 @@ class _Facts extends ConsumerWidget {
                 ),
               ),
             ),
+          if (size > 0)
+            TextSpan(text: ' · ${fileSizeLabel(size, l10n.localeName)}'),
         ],
       ),
       style: theme.textTheme.bodyMedium?.copyWith(color: muted),
