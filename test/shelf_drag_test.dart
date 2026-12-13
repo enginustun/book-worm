@@ -1,45 +1,17 @@
-import 'package:bookworm/widgets/book_spine.dart';
-
-import 'dart:io';
-
 import 'package:bookworm/app/app.dart';
 import 'package:bookworm/core/db/database.dart';
 import 'package:bookworm/core/files/app_files.dart';
 import 'package:bookworm/core/providers.dart';
 import 'package:bookworm/core/settings/app_settings.dart';
+import 'package:bookworm/widgets/book_spine.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> load(String family, List<String> files) async {
-  final l = FontLoader(family);
-  for (final f in files) {
-    l.addFont(
-      Future.value(
-        ByteData.sublistView(
-          File(
-            '/opt/homebrew/share/flutter/bin/cache/artifacts/material_fonts/$f',
-          ).readAsBytesSync(),
-        ),
-      ),
-    );
-  }
-  await l.load();
-}
-
 void main() {
   testWidgets('eğik kitaplar uzun basınca sürüklenir', (tester) async {
-    await tester.runAsync(() async {
-      await load('Roboto', [
-        'Roboto-Regular.ttf',
-        'Roboto-Medium.ttf',
-        'Roboto-Bold.ttf',
-      ]);
-      await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
-    });
     final db = AppDatabase(
       DatabaseConnection(
         NativeDatabase.memory(),
@@ -92,10 +64,7 @@ void main() {
             const AppSettings(uiLanguage: 'tr', libraryView: LibraryView.shelf),
           ),
         ],
-        child: Theme(
-          data: ThemeData(fontFamily: 'Roboto'),
-          child: const BookWormApp(),
-        ),
+        child: const BookWormApp(),
       ),
     );
     Future<void> wait() async {
