@@ -11,6 +11,19 @@ import '../book3d/book3d.dart';
 import '../book3d/book_box.dart';
 import '../book3d/book_open_route.dart';
 import '../book_detail/book_detail_screen.dart';
+import 'shelf_spine.dart';
+
+/// Geri uçuşun süresi. Kitap bunun ilk yarısında sırtına döner, kalanında
+/// raftaki görünüşüne karışarak yerine iner.
+const _returnTime = Duration(milliseconds: 480);
+
+/// Uçuşun rafa bitişik bu kadarında (konumun payı) raftaki sırt görünür.
+const _blend = 0.12;
+
+/// Geri uçuşun son bölümü: kitap artık yerinde sayılır. Raftaki kitap görünür,
+/// uçan kitap onun üstünde söner; böylece arada boş kare kalmaz, alt menünün
+/// arkasına giren kısmı da birden kesilmez.
+const _landing = 0.2;
 
 /// Raftaki kitabı öne getirir: kitap rafındaki yerinden ([from], ekran
 /// koordinatı) ekranın üst yarısına uçar, sırttan kapağa döner; altında
@@ -18,7 +31,8 @@ import '../book_detail/book_detail_screen.dart';
 ///
 /// [from] kitabın döndürülmemiş dikdörtgeni (ortası kitabın ortası), [angle]
 /// raftaki ekran açısı: kitap o açıdan kalkar, geri dönerken o açıya iner.
-/// [onReturn] geri uçuş başlarken çağrılır; dönen gelecek uçuş bitince
+/// [onReturn] geri uçuş başlarken, [onLanding] kitap yerine inerken (raftaki
+/// kitap görünsün diye) çağrılır; dönen gelecek uçuş bitince
 /// tamamlanır.
 Future<void> showShelfBook(
   BuildContext context,
@@ -26,11 +40,12 @@ Future<void> showShelfBook(
   Rect from, {
   double angle = 0,
   VoidCallback? onReturn,
+  VoidCallback? onLanding,
 }) async {
   final route = PageRouteBuilder<void>(
     opaque: false,
     transitionDuration: const Duration(milliseconds: 650),
-    reverseTransitionDuration: const Duration(milliseconds: 450),
+    reverseTransitionDuration: _returnTime,
     pageBuilder: (_, anim, _) =>
         ShelfBookPreview(book: book, from: from, angle: angle, animation: anim),
   );
@@ -40,7 +55,17 @@ Future<void> showShelfBook(
 
   final nav = Navigator.of(context, rootNavigator: true);
   final popped = nav.push(route);
-  route.animation!.addStatusListener(watch);
+  final animation = route.animation!..addStatusListener(watch);
+  var landed = false;
+  animation.addListener(() {
+    if (landed ||
+        animation.status == AnimationStatus.forward ||
+        animation.value > _landing) {
+      return;
+    }
+    landed = true;
+    onLanding?.call();
+  });
   await popped;
   await route.completed;
 }
@@ -102,15 +127,29 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
   /// iner ve orada kaybolur.
   bool _toDetail = false;
 
+  // Bir kez kurulur: yarıda kapatılınca uçuş bulunduğu yerden döner.
+  late final _fly = CurvedAnimation(
+    parent: widget.animation,
+    curve: Curves.easeOutCubic,
+    reverseCurve: Curves.easeInCubic,
+  );
+  late final _fade = CurvedAnimation(
+    parent: widget.animation,
+    curve: const Interval(0.35, 1, curve: Curves.easeOut),
+    reverseCurve: const Interval(0, 0.5, curve: Curves.easeIn),
+  );
+
   @override
   void dispose() {
+    _fly.dispose();
+    _fade.dispose();
     _spin.dispose();
     super.dispose();
   }
 
   void _close() {
     // Rafa sırtı dönük girsin.
-    _spin.show(BookFace.spine);
+    _spin.show(BookFace.spine, over: _returnTime ~/ 2);
     Navigator.of(context).pop();
   }
 
@@ -141,16 +180,13 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
     );
     final bookHeight = _bookHeight = stageHeight * 0.86;
     final target = Offset(screen.width / 2, top + stageHeight / 2);
-    final fly = CurvedAnimation(
-      parent: widget.animation,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
-    );
-    final fade = CurvedAnimation(
-      parent: widget.animation,
-      curve: const Interval(0.35, 1, curve: Curves.easeOut),
-      reverseCurve: const Interval(0, 0.5, curve: Curves.easeIn),
-    );
+    final fly = _fly;
+    final fade = _fade;
+    // Yığında yatan kitabın yeri enine verilir.
+    final lying = widget.from.width > widget.from.height;
+    final shelfSize = lying ? widget.from.size.flipped : widget.from.size;
+    // Perspektif sırtı büyütür: rafta tam yerine otursun diye geri alınır.
+    final zoom = spineZoom(bookSizeOf(ref, widget.book, height: bookHeight));
     final book = SpinningBook(
       book: widget.book,
       height: bookHeight,
@@ -187,16 +223,10 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
             ),
             builder: (context, child) {
               final t = fly.value;
-              // Kitap raftaki açısıyla çıkar, aynı açıyla döner. Yığında
-              // yatan kitabın yeri enine verilir.
-              final lying = widget.from.width > widget.from.height;
+              // Kitap raftaki açısıyla çıkar, aynı açıyla döner.
               final (start, startScale) = _toDetail
                   ? (detailBookCenter(context), detailBookHeight / bookHeight)
-                  : (
-                      widget.from.center,
-                      (lying ? widget.from.width : widget.from.height) /
-                          bookHeight,
-                    );
+                  : (widget.from.center, shelfSize.height / bookHeight / zoom);
               final center = Offset.lerp(start, target, t)!;
               final scale = lerpDouble(startScale, 1, t)!;
               final turn = _toDetail ? 0.0 : widget.angle * (1 - t);
@@ -204,11 +234,39 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
                 left: center.dx - screen.width / 2,
                 top: center.dy - stageHeight / 2,
                 child: Opacity(
-                  // Detaydaki kitabın üstüne gelince söner.
-                  opacity: _toDetail ? (t / 0.2).clamp(0.0, 1.0) : 1,
+                  // Detaydaki ya da raftaki kitabın üstüne gelince söner.
+                  opacity: _toDetail
+                      ? (t / 0.2).clamp(0.0, 1.0)
+                      : widget.animation.status == AnimationStatus.forward
+                      ? 1
+                      : (widget.animation.value / _landing).clamp(0.0, 1.0),
                   child: Transform.rotate(
                     angle: turn,
-                    child: Transform.scale(scale: scale, child: child),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Transform.scale(scale: scale, child: child),
+                        if (!_toDetail && t < _blend)
+                          IgnorePointer(
+                            child: Opacity(
+                              opacity: 1 - t / _blend,
+                              child: Transform.scale(
+                                scale:
+                                    scale *
+                                    zoom *
+                                    bookHeight /
+                                    shelfSize.height,
+                                child: ShelfSpine(
+                                  key: const ValueKey('landing_spine'),
+                                  book: widget.book,
+                                  width: shelfSize.width,
+                                  height: shelfSize.height,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               );

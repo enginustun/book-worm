@@ -7,12 +7,13 @@ import '../../core/db/database.dart';
 import '../../core/providers.dart';
 import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
-import '../../widgets/book_spine.dart';
+import '../../widgets/book_spine.dart' show spineWidthRatio;
 import '../book3d/book3d.dart';
 import 'shelf_book_preview.dart';
 import 'shelf_drag.dart';
 import 'shelf_layout.dart';
 import 'shelf_physics.dart';
+import 'shelf_spine.dart';
 import 'shelf_theme.dart';
 import '../../widgets/swipe_to_delete.dart';
 
@@ -228,6 +229,9 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
       // Kitap geri dönmeye başlayınca komşular kalkıp yerini açar.
       onReturn: () {
         if (mounted) setState(() => _gapId = null);
+      },
+      onLanding: () {
+        if (mounted) setState(() => _openId = null);
       },
     );
     if (mounted) {
@@ -1113,8 +1117,31 @@ class _Dropped {
       waiting[b.id]?._arrived(b) ?? false ? waiting.remove(b.id) : null;
 }
 
+/// Yer çekimi (px/sn²). Raftaki kitabın boyuna göre gerçeğinin biraz altında:
+/// düşüş gözle izlenebilsin.
+const _gravity = 7000.0;
+
+/// [distance] kadar düşmenin süresi: yükseklikle değil karekökü ile artar.
+Duration _fallTime(double distance) => Duration(
+  milliseconds: (1000 * math.sqrt(2 * distance.abs() / _gravity)).round().clamp(
+    60,
+    600,
+  ),
+);
+
+/// Durgun hâlden serbest düşüş: yol zamanın karesiyle artar.
+double _fallen(double t) => t * t;
+
+/// Dik duran kitabın devrilmesi: dengesi bozulunca ağırdan başlar, yattıkça
+/// hızlanır, dayanağa değince olduğu yerde durur.
+double _toppled(double t) {
+  const k = 2.6;
+  double sinh(double x) => (math.exp(x) - math.exp(-x)) / 2;
+  return sinh(k * t) / sinh(k);
+}
+
 /// Yığındaki kitabın yeri. Altındaki kitap alınınca (kitap aşağı inince)
-/// yerine yavaşça düşer ve hafifçe sekip oturur.
+/// yerine yer çekimiyle düşer ve sekmeden oturur.
 class _Falling extends StatefulWidget {
   const _Falling({
     super.key,
@@ -1143,10 +1170,7 @@ class _Falling extends StatefulWidget {
 
 class _FallingState extends State<_Falling>
     with SingleTickerProviderStateMixin {
-  late final _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 750),
-  );
+  late final _controller = AnimationController(vsync: this);
   double _from = 0;
   bool _started = false;
 
@@ -1171,13 +1195,22 @@ class _FallingState extends State<_Falling>
   }
 
   double _current(double oldBottom) => _controller.isAnimating
-      ? _from + (oldBottom - _from) * _controller.value
+      ? _from + (oldBottom - _from) * _progress(oldBottom)
       : oldBottom;
+
+  /// Düşerken yer çekimi; kalkarken (kitap geri gelince, araya yer açılınca)
+  /// yumuşak.
+  double _progress(double bottom) => _from > bottom
+      ? _fallen(_controller.value)
+      : Curves.easeOutCubic.transform(_controller.value);
 
   void _fall(double from) {
     if (widget.still || (from - widget.bottom).abs() < 0.5) return;
     _from = from;
     if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) return;
+    _controller.duration = from > widget.bottom
+        ? _fallTime(from - widget.bottom)
+        : const Duration(milliseconds: 260);
     _controller.forward(from: 0);
   }
 
@@ -1197,13 +1230,7 @@ class _FallingState extends State<_Falling>
       child: AnimatedBuilder(
         animation: _controller,
         builder: (context, child) {
-          // Düşerken sekerek oturur; kalkarken (kitap geri gelince) yumuşak.
-          final curve = _from > widget.bottom
-              ? Curves.bounceOut
-              : Curves.easeOutCubic;
-          final t = _controller.isAnimating
-              ? curve.transform(_controller.value)
-              : 1.0;
+          final t = _controller.isAnimating ? _progress(widget.bottom) : 1.0;
           final lift = (_from - widget.bottom) * (1 - t);
           return Transform.translate(offset: Offset(0, -lift), child: child);
         },
@@ -1278,38 +1305,11 @@ class _ShelfBook extends StatelessWidget {
     final areaHeight = angle.abs() > 0.03
         ? math.min(slotHeight, height + 6)
         : slotHeight;
-    Widget spine({double elevation = 2}) => SizedBox(
+    Widget spine({double elevation = 2}) => ShelfSpine(
+      book: book,
       width: width,
       height: height,
-      child: Material(
-        elevation: elevation,
-        shadowColor: Colors.black,
-        borderRadius: BorderRadius.circular(2),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            BookSpine(book: book),
-            // Sırtın yuvarlaklığı: kenarlara doğru gölge, ortada parlama.
-            const IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      Color(0x55000000),
-                      Color(0x00000000),
-                      Color(0x14FFFFFF),
-                      Color(0x00000000),
-                      Color(0x66000000),
-                    ],
-                    stops: [0, 0.18, 0.45, 0.75, 1],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+      elevation: elevation,
     );
     // Dik kitabın dokunma alanı: üstündeki boşluk da.
     Widget area(Widget child) => lying
@@ -1337,34 +1337,37 @@ class _ShelfBook extends StatelessWidget {
       childWhenDragging: area(
         Opacity(opacity: 0.25, child: spine(elevation: 0)),
       ),
-      child: GestureDetector(
-        key: ValueKey('shelf_book_${book.id}'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          // Kitabın ekrandaki yeri: yığında yatan kitapta kapladığı alan;
-          // raftakinde döndürülmemiş boyu, ortası ve ekrandaki açısı.
-          final box = context.findRenderObject()! as RenderBox;
-          if (lying) {
+      // Kendi bağlamı: ölçülen yer kitabın dönüşünü de içerir.
+      child: Builder(
+        builder: (context) => GestureDetector(
+          key: ValueKey('shelf_book_${book.id}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            // Kitabın ekrandaki yeri: yığında yatan kitapta kapladığı alan;
+            // raftakinde döndürülmemiş boyu, ortası ve ekrandaki açısı.
+            final box = context.findRenderObject()! as RenderBox;
+            if (lying) {
+              onOpen(
+                book,
+                MatrixUtils.transformRect(
+                  box.getTransformTo(null),
+                  Offset.zero & box.size,
+                ),
+                -math.pi / 2,
+              );
+              return;
+            }
+            final center = box.localToGlobal(
+              Offset(width / 2, box.size.height - height / 2),
+            );
             onOpen(
               book,
-              MatrixUtils.transformRect(
-                box.getTransformTo(null),
-                Offset.zero & box.size,
-              ),
-              -math.pi / 2,
+              Rect.fromCenter(center: center, width: width, height: height),
+              -angle,
             );
-            return;
-          }
-          final center = box.localToGlobal(
-            Offset(width / 2, box.size.height - height / 2),
-          );
-          onOpen(
-            book,
-            Rect.fromCenter(center: center, width: width, height: height),
-            -angle,
-          );
-        },
-        child: area(spine()),
+          },
+          child: area(spine()),
+        ),
       ),
     );
     // Bırakıldı, kaydı bekleniyor: eski yerinde görünmez.
@@ -1385,7 +1388,7 @@ class _ShelfBook extends StatelessWidget {
 
 /// Dik kitabın duruşu. Duruşu değişince (yanındaki kitap alınınca ya da
 /// eklenince) o yana devrilir: yer çekimiyle hızlanarak döner, dayanağa
-/// değince hafifçe geri seker. Rafa bırakılan kitap önce bırakıldığı yerden
+/// değince sekmeden durur. Rafa bırakılan kitap önce bırakıldığı yerden
 /// düşer, sonra devrilir.
 class _Posed extends StatefulWidget {
   const _Posed({
@@ -1421,7 +1424,7 @@ class _PosedState extends State<_Posed> with SingleTickerProviderStateMixin {
   bool _measuring = false;
 
   /// Düşüşün toplam sürenin içindeki payı.
-  static const _fallShare = 0.35;
+  double _fallShare = 0;
 
   bool get _still => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
@@ -1444,11 +1447,15 @@ class _PosedState extends State<_Posed> with SingleTickerProviderStateMixin {
       _controller.duration = Duration(
         milliseconds: _straightening(_from, widget.angle)
             ? 300
-            : (260 + 420 * math.sqrt(travel)).round(),
+            : _toppleTime(travel),
       );
       _controller.forward(from: 0);
     }
   }
+
+  /// Devrilmenin süresi (ms): uzağa yatan kitap daha uzun döner.
+  static int _toppleTime(double travel) =>
+      (200 + 380 * math.sqrt(travel)).round();
 
   /// Kitap doğruluyor mu: aynı yana daha az eğiliyor ya da dikleşiyor.
   static bool _straightening(double from, double to) =>
@@ -1476,10 +1483,12 @@ class _PosedState extends State<_Posed> with SingleTickerProviderStateMixin {
         _fall = Offset(d.dx, math.min(d.dy + widget.bookHeight / 2, lift));
         _from = _Posed.dragAngle;
         _falling = true;
-        final travel = widget.angle.abs();
-        _controller.duration = Duration(
-          milliseconds: (420 + 420 * math.sqrt(travel)).round(),
-        );
+        // Önce düşer, rafa değince devrilir.
+        final fall = _fallTime(_fall.dy);
+        final total =
+            fall + Duration(milliseconds: _toppleTime(widget.angle.abs()));
+        _fallShare = fall.inMicroseconds / total.inMicroseconds;
+        _controller.duration = total;
         _controller.forward(from: 0);
       });
     });
@@ -1497,11 +1506,8 @@ class _PosedState extends State<_Posed> with SingleTickerProviderStateMixin {
     if (_falling) {
       if (t < _fallShare) {
         final u = t / _fallShare;
-        // Yer çekimi: dikeyde hızlanarak düşer.
-        offset = Offset(
-          _fall.dx * (1 - Curves.easeOutCubic.transform(u)),
-          _fall.dy * (1 - Curves.easeIn.transform(u)),
-        );
+        // Yer çekimi dikeyde hızlandırır, yana kayma sabit hızda.
+        offset = Offset(_fall.dx * (1 - u), _fall.dy * (1 - _fallen(u)));
         return (offset, from * (1 - u));
       }
       v = (t - _fallShare) / (1 - _fallShare);
@@ -1515,13 +1521,7 @@ class _PosedState extends State<_Posed> with SingleTickerProviderStateMixin {
     if (travel.abs() < 0.02) {
       return (offset, from + travel * Curves.easeOut.transform(v));
     }
-    // Devrilme hızlanarak; dayanağa değince küçük bir geri sekme.
-    const hit = 0.82;
-    if (v < hit) {
-      return (offset, from + travel * Curves.easeIn.transform(v / hit));
-    }
-    final w = (v - hit) / (1 - hit);
-    return (offset, target - travel * 0.07 * math.sin(math.pi * w));
+    return (offset, from + travel * _toppled(v));
   }
 
   @override

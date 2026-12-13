@@ -128,8 +128,14 @@ class SpinController extends ChangeNotifier {
   BookFace? _target;
   BookFace? get target => _target;
 
-  void show(BookFace face) {
+  /// Dönüşün süresi; null ise hedefe yumuşakça yaklaşır.
+  Duration? get duration => _duration;
+  Duration? _duration;
+
+  /// [over] verilirse dönüş tam o sürede, tam o yüzde biter.
+  void show(BookFace face, {Duration? over}) {
     _target = face;
+    _duration = over;
     notifyListeners();
   }
 }
@@ -148,6 +154,11 @@ class _SpinningBookState extends State<SpinningBook>
   double _pitchVel = 0;
   double? _snapYaw;
   double? _snapPitch;
+
+  /// Süreli dönüş: başlangıç açıları, geçen ve toplam süre (saniye).
+  (double, double)? _turnFrom;
+  double _turned = 0;
+  double _turnTime = 0;
   late final Ticker _ticker = createTicker(_tick);
   Duration _last = Duration.zero;
 
@@ -203,6 +214,10 @@ class _SpinningBookState extends State<SpinningBook>
     _snapYaw = yaw + turns * 2 * math.pi;
     _snapPitch = pitch;
     _snapRate = 0.0005;
+    final over = widget.controller?.duration;
+    _turnFrom = over == null ? null : (_yaw, _pitch);
+    _turned = 0;
+    _turnTime = (over?.inMicroseconds ?? 0) / 1e6;
     _yawVel = _pitchVel = 0;
     _start();
   }
@@ -221,15 +236,25 @@ class _SpinningBookState extends State<SpinningBook>
     _last = now;
     setState(() {
       if (_snapYaw != null) {
-        // Hedefe yumuşakça yaklaş.
-        final k = 1 - math.pow(_snapRate, dt).toDouble();
-        _yaw += (_snapYaw! - _yaw) * k;
-        _pitch += (_snapPitch! - _pitch) * k;
+        if (_turnFrom case final from?) {
+          _turned += dt;
+          final k = Curves.easeInOut.transform(
+            (_turned / _turnTime).clamp(0.0, 1.0),
+          );
+          _yaw = from.$1 + (_snapYaw! - from.$1) * k;
+          _pitch = from.$2 + (_snapPitch! - from.$2) * k;
+        } else {
+          // Hedefe yumuşakça yaklaş.
+          final k = 1 - math.pow(_snapRate, dt).toDouble();
+          _yaw += (_snapYaw! - _yaw) * k;
+          _pitch += (_snapPitch! - _pitch) * k;
+        }
         if ((_snapYaw! - _yaw).abs() < 0.002 &&
             (_snapPitch! - _pitch).abs() < 0.002) {
           _yaw = _snapYaw!;
           _pitch = _snapPitch!;
           _snapYaw = _snapPitch = null;
+          _turnFrom = null;
           // Kendiliğinden dönen kitap biraz bekleyip sürer.
           if (_autoOn) {
             _idle = 0;
@@ -271,6 +296,7 @@ class _SpinningBookState extends State<SpinningBook>
       onPanDown: (_) {
         _ticker.stop();
         _snapYaw = _snapPitch = null;
+        _turnFrom = null;
         _touching = true;
         _autoRamp = 0;
       },

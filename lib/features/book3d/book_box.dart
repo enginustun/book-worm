@@ -74,6 +74,17 @@ Matrix4 bookRotation(double yaw, double pitch) =>
   BookFace.bottom => (0.0, -math.pi / 2),
 };
 
+/// Kitabın köşegeni; perspektif gözü bunun [_eyeDistance] katı uzaktadır.
+double _extentOf(BookSize s) => math.sqrt(
+  s.width * s.width + s.height * s.height + s.thickness * s.thickness,
+);
+const _eyeDistance = 3;
+
+/// Sırt tam karşıdan görünürken perspektifin onu büyütme oranı: sırt kitabın
+/// ortasından yarım en kadar öndedir.
+double spineZoom(BookSize s) =>
+    1 / (1 - s.width / 2 / (_extentOf(s) * _eyeDistance));
+
 /// Dönüşten sonra yüzün dışa bakan normali (birim vektör).
 Vector3 faceNormal(Matrix4 placed) {
   final o = placed.transform3(Vector3.zero());
@@ -135,12 +146,8 @@ class BookBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final extent = math.sqrt(
-      size.width * size.width +
-          size.height * size.height +
-          size.thickness * size.thickness,
-    );
-    final p = perspective ?? 1 / (extent * 3);
+    final extent = _extentOf(size);
+    final p = perspective ?? 1 / (extent * _eyeDistance);
     final view = Matrix4.identity()..setEntry(3, 2, p);
     return SizedBox.square(
       dimension: extent,

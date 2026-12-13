@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:bookworm/core/files/app_files.dart';
 import 'package:bookworm/core/providers.dart';
 import 'package:bookworm/core/settings/app_settings.dart';
+import 'package:bookworm/features/book3d/book_box.dart';
 import 'package:bookworm/features/bookshelf/shelf_drag.dart';
 import 'package:bookworm/widgets/book_spine.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
@@ -335,6 +336,17 @@ void main() {
             find.descendant(of: moved, matching: find.byType(BookSpine)),
           )
           .localToGlobal(Offset.zero);
+      // Eğimi (yönü fark etmez): kitabın hangi yana düşeceği rastgele.
+      double tilt() {
+        final box = tester.renderObject<RenderBox>(
+          find.descendant(of: moved, matching: find.byType(BookSpine)),
+        );
+        final side =
+            box.localToGlobal(Offset(0, box.size.height)) -
+            box.localToGlobal(Offset.zero);
+        return (side.dx / side.distance).abs();
+      }
+
       final g = await tester.startGesture(
         tester.getCenter(find.byKey(const ValueKey('shelf_book_2'))),
       );
@@ -365,12 +377,23 @@ void main() {
         await blocked;
       });
       final path = <Offset>[];
+      final tilts = <double>[];
       for (var i = 0; i < 120; i++) {
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 2)),
         );
         await tester.pump(const Duration(milliseconds: 16));
-        if (moved.evaluate().isNotEmpty) path.add(top());
+        if (moved.evaluate().isNotEmpty) {
+          path.add(top());
+          tilts.add(tilt());
+        }
+      }
+      // Sekmez: rafa değdikten sonra eğimi hep artar, hiç geri dönmez. İlk
+      // kare ölçüm karesidir, kitap görünmez.
+      final lean = tilts.skip(1).toList();
+      final upright = lean.indexOf(lean.reduce((a, b) => a < b ? a : b));
+      for (var i = upright + 1; i < lean.length; i++) {
+        expect(lean[i], greaterThanOrEqualTo(lean[i - 1] - 1e-6));
       }
       // Yerine birden değil, kare kare iner ve devrilir.
       expect({for (final p in path) p.dx.round()}.length, greaterThan(10));
@@ -383,6 +406,90 @@ void main() {
       );
     },
   );
+
+  testWidgets('raf: incelenen kitap tam raftaki yerine döner', (tester) async {
+    await tester.runAsync(() async {
+      for (final t in ['Bir', 'İki', 'Üç', 'Dört']) {
+        await db.addBook(BooksCompanion.insert(title: t));
+      }
+      // 1 ve 4 dik, 2 eğik; 3 yatık.
+      await db.saveShelfLayout(
+        [
+          [3],
+          [1, 4, 2],
+        ],
+        {3: []},
+        {1: 0, 4: 27.3, 2: 170, 3: 20},
+      );
+    });
+    phoneSize(tester);
+    await tester.pumpWidget(
+      app(
+        settings: const AppSettings(
+          uiLanguage: 'tr',
+          libraryView: LibraryView.shelf,
+        ),
+      ),
+    );
+    await settle(tester);
+    await tester.pump(const Duration(seconds: 2));
+    // Sırtın ekrandaki dört köşesi.
+    List<Offset> corners(Finder of) {
+      final box = tester.renderObject<RenderBox>(
+        find.descendant(of: of, matching: find.byType(BookSpine)),
+      );
+      final s = box.size;
+      return [
+        for (final c in [
+          Offset.zero,
+          Offset(s.width, 0),
+          Offset(0, s.height),
+          Offset(s.width, s.height),
+        ])
+          box.localToGlobal(c),
+      ];
+    }
+
+    double gap(List<Offset> a, List<Offset> b) =>
+        [for (var i = 0; i < 4; i++) (a[i] - b[i]).distance]
+            .reduce((a, b) => a > b ? a : b);
+
+    for (final id in [1, 2, 3]) {
+      final onShelf = find.byKey(ValueKey('shelf_book_$id'));
+      final flying = find.byKey(const ValueKey(BookFace.spine));
+      final before = corners(onShelf);
+      await tester.tap(onShelf);
+      await tester.pump();
+      await tester.pump();
+      await settle(tester);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.tap(find.byKey(const ValueKey('preview_close')));
+      await tester.pump();
+      var last = <Offset>[];
+      var frames = 0;
+      while (flying.evaluate().isNotEmpty && frames++ < 200) {
+        last = corners(flying);
+        await tester.pump(const Duration(milliseconds: 8));
+        // Uçan kitap gitmeden raftaki görünür: arada boş kare yok.
+        if (flying.evaluate().isEmpty) {
+          final hidden = find.ancestor(
+            of: find.descendant(of: onShelf, matching: find.byType(BookSpine)),
+            matching: find.byWidgetPredicate(
+              (w) => w is Opacity && w.opacity == 0,
+            ),
+          );
+          expect(hidden, findsNothing, reason: 'kitap $id');
+        }
+      }
+      // Son karede tam rafındaki yerinde, boyunda ve açısında; raftaki
+      // kitap görününce hiçbir şey oynamaz.
+      expect(frames, greaterThan(20));
+      expect(gap(last, before), lessThan(0.5), reason: 'kitap $id');
+      expect(gap(corners(onShelf), before), lessThan(0.5));
+      await tester.pump(const Duration(seconds: 2));
+      expect(gap(corners(onShelf), before), lessThan(0.5));
+    }
+  });
 
   testWidgets('raftaki kitaba dokununca 3B önizleme açılır', (tester) async {
     await tester.runAsync(() async {
