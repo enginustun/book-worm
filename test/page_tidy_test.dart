@@ -295,7 +295,7 @@ void main() {
         read,
         width: _w,
         height: _h,
-        dewarp: (trace: first.trace, warp: found.warp!),
+        dewarp: (trace: first.trace, warp: found.warp!, stretch: null),
       ).plan!;
       expect(plan.kept, hasLength(read.length));
       // Satır boyunca küçük kutular aynı yüksekliğe gelir.
@@ -322,6 +322,136 @@ void main() {
       );
       expect(first.toMap().containsKey('warp'), isFalse);
     });
+
+    group('cilde yakın daralan harfler', () {
+      // Kâğıttaki x'in fotoğraftaki yeri: 600'den sonra harfler daralır,
+      // sağ kenarda yarı enine iner.
+      double seen(double x) =>
+          x < 600 ? x : x - 0.5 * pow(x - 600, 3) / (3 * 300 * 300);
+      double paper(double x) {
+        var from = 0.0;
+        var to = 1200.0;
+        for (var i = 0; i < 30; i++) {
+          final m = (from + to) / 2;
+          if (seen(m) < x) {
+            from = m;
+          } else {
+            to = m;
+          }
+        }
+        return from;
+      }
+
+      // Kâğıtta satır başına 12 kelime, kelimede 11 piksellik 5 harf.
+      const words = 12;
+      const step = 800 / words;
+      final rows = [for (var i = 0; i < 28; i++) 120.0 + i * 48];
+
+      List<TidyLine> read() => [
+        for (final y in rows)
+          TidyLine([
+            Pt(100, y),
+            Pt(seen(900), y + bend(seen(900), y)),
+            Pt(seen(900), y + 40 + bend(seen(900), y)),
+            Pt(100, y + 40),
+          ], text: List.filled(words, 'nnnnn').join(' ')),
+      ];
+
+      GrayPage photo(TidyTrace trace, {required bool gutter}) {
+        final pixels = Uint8List(trace.width * trace.height);
+        for (var j = 0; j < trace.height; j++) {
+          for (var i = 0; i < trace.width; i++) {
+            final Point(:x, :y) = trace.toPhoto(Pt(i + 0.5, j + 0.5));
+            final flat = paper(x) - 100;
+            final inWord = flat % step;
+            final ink =
+                flat >= 0 &&
+                flat < 800 &&
+                inWord < 55 &&
+                inWord % 11 < 8 &&
+                rows.any((r) {
+                  final top = r + bend(x, r);
+                  return y > top + 12 && y < top + 30;
+                });
+            // Yazının hemen yanında cildin koyu çizgisi.
+            final edge = gutter && x > 858 && x < 862;
+            pixels[j * trace.width + i] = ink || edge ? 60 : 220;
+          }
+        }
+        return GrayPage(pixels, trace.width, trace.height);
+      }
+
+      List<double> widths(TidyPlan plan) => [
+        for (final r in plan.mapBoxes([
+          for (var i = 0; i < words; i++)
+            TidyRect(
+              seen(100 + i * step),
+              rows[12] + bend(seen(125 + i * step), rows[12]),
+              seen(155 + i * step),
+              rows[12] + 40 + bend(seen(125 + i * step), rows[12]),
+            ),
+        ], const []))
+          r.width,
+      ]..sort();
+
+      TidyPlan plan(TidyTrace trace, DewarpResult found, {bool open = true}) =>
+          planTidy(
+            read(),
+            width: _w,
+            height: _h,
+            dewarp: (
+              trace: trace,
+              warp: found.warp!,
+              stretch: open ? found.stretch : null,
+            ),
+          ).plan!;
+
+      for (final gutter in [false, true]) {
+        test('eşit ene gelir${gutter ? ', cilt çizgisi yanıltmaz' : ''}', () {
+          final trace = _plan(read()).plan!.trace;
+          final found = trace.findWarpIn(photo(trace, gutter: gutter));
+          expect(found.stretch, isNotNull);
+          final closed = widths(plan(trace, found, open: false));
+          expect(closed.first / closed.last, lessThan(0.65));
+          final open = widths(plan(trace, found));
+          expect(open.first / open.last, greaterThan(0.9));
+        });
+      }
+
+      test('metin yoksa harf eni ölçülmez, satırlar yine düzleşir', () {
+        final silent = [for (final l in read()) TidyLine(l.quad)];
+        final trace = _plan(silent).plan!.trace;
+        final found = trace.findWarpIn(photo(trace, gutter: false));
+        expect(found.warp, isNotNull);
+        expect(found.stretch, isNull);
+      });
+
+      test('açılan yer geri kapanınca aynı noktaya döner', () {
+        final trace = _plan(read()).plan!.trace;
+        final stretch = trace.findWarpIn(photo(trace, gutter: false)).stretch!;
+        for (var x = 0.0; x < trace.width; x += 37) {
+          for (var y = 0.0; y < trace.height; y += 211) {
+            expect(stretch.close(stretch.open(x, y), y), closeTo(x, 1e-6));
+          }
+        }
+      });
+    });
+  });
+
+  test('üst bilgili sayfa masa payı bırakmadan üste yaslanır', () {
+    // Sayfanın üstünde masa görünüyor; bölüm başı sanılmamalı.
+    final boxes = [
+      for (final r in _page(count: 14))
+        TidyRect(r.left, r.top + 250, r.right, r.bottom + 250),
+    ];
+    const canvas = BookCanvas(aspect: 1.5, lineHeight: 0.04);
+    double top(List<TidyRect> boxes) => _plan([
+      for (final b in boxes) _line(b),
+    ], canvas).plan!.mapBoxes([boxes.first], const []).single.top;
+    expect(top(boxes), lessThan(canvas.height * 0.06));
+    // Üst bilgi yerine uzakta bölüm adı varsa boşluk korunur.
+    final chapter = [const TidyRect(420, 250, 580, 285), ...boxes.skip(2)];
+    expect(top(chapter), greaterThan(canvas.height * 0.1));
   });
 
   test('üst bilgi ve numara düzenlenmiş sayfada da ayrılır', () {

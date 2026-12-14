@@ -233,23 +233,23 @@ class PageOcrQueue {
     final known = book.canvasAspect != null && book.canvasLine != null;
     final lines = [
       for (final l in read.lines)
-        TidyLine([
-          for (final c in l.quad) Pt(c.dx * size.width, c.dy * size.height),
-        ], confidence: l.confidence),
+        TidyLine(
+          [for (final c in l.quad) Pt(c.dx * size.width, c.dy * size.height)],
+          confidence: l.confidence,
+          text: l.text,
+        ),
     ];
-    TidyResult planned([({TidyTrace trace, PageWarp warp})? dewarp]) =>
-        planTidy(
-          lines,
-          width: size.width,
-          height: size.height,
-          canvas: known
-              ? BookCanvas(
-                  aspect: book.canvasAspect!,
-                  lineHeight: book.canvasLine!,
-                )
-              : null,
-          dewarp: dewarp,
-        );
+    TidyResult planned([
+      ({TidyTrace trace, PageWarp warp, PageStretch? stretch})? dewarp,
+    ]) => planTidy(
+      lines,
+      width: size.width,
+      height: size.height,
+      canvas: known
+          ? BookCanvas(aspect: book.canvasAspect!, lineHeight: book.canvasLine!)
+          : null,
+      dewarp: dewarp,
+    );
     final result = planned();
     Future<({TidyState state, VisionOcrResult? after})> leave(
       TidyState state,
@@ -339,13 +339,18 @@ class PageOcrQueue {
   Future<TidyPlan?> _dewarped(
     String path,
     TidyPlan flat,
-    TidyResult Function([({TidyTrace trace, PageWarp warp})?]) planned,
+    TidyResult Function([
+      ({TidyTrace trace, PageWarp warp, PageStretch? stretch})?,
+    ])
+    planned,
   ) async {
     try {
       final trace = flat.trace;
       final found = await compute(_measure, (trace, await _gray(path, trace)));
       final warp = found.warp;
-      return warp == null ? null : planned((trace: trace, warp: warp)).plan;
+      return warp == null
+          ? null
+          : planned((trace: trace, warp: warp, stretch: found.stretch)).plan;
     } catch (e) {
       debugPrint('Kıvrım ölçülemedi: $e');
       return null;

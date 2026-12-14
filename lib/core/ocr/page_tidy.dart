@@ -13,10 +13,11 @@ typedef Pt = Point<double>;
 /// Okunan satır: köşeler piksel, sol üstten (sol üst, sağ üst, sağ alt,
 /// sol alt).
 class TidyLine {
-  const TidyLine(this.quad, {this.confidence = 1});
+  const TidyLine(this.quad, {this.confidence = 1, this.text = ''});
 
   final List<Pt> quad;
   final double confidence;
+  final String text;
 
   Pt get left => _mid(quad[0], quad[3]);
   Pt get right => _mid(quad[1], quad[2]);
@@ -220,6 +221,7 @@ class TidyTrace {
     this.height,
     this.text,
     this.pitch,
+    this._lines,
     this._origin,
     this._scale,
   );
@@ -230,6 +232,11 @@ class TidyTrace {
   final TidyRect text;
   final double pitch;
 
+  /// Sayfanın satırları, fotoğrafta.
+  final List<TidyLine> _lines;
+
+  double get _middle => (text.top + text.bottom) / 2;
+
   /// Düz uzayın başlangıç noktası ve ölçeği.
   final Pt _origin;
   final double _scale;
@@ -239,6 +246,7 @@ class TidyTrace {
   /// Ara görüntüdeki noktanın fotoğraftaki yeri.
   Pt toPhoto(Pt p) => _toPhoto.apply(p);
   late final _toPhoto = _Homography.fromQuads(area.corners, source);
+  late final _fromPhoto = _Homography.fromQuads(source, area.corners);
 
   DewarpResult findWarpIn(GrayPage page) => findWarp(
     page,
@@ -247,6 +255,14 @@ class TidyTrace {
     right: text.right,
     bottom: text.bottom,
     pitch: pitch,
+    lines: [
+      for (final l in _lines)
+        (
+          left: _fromPhoto.apply(l.left),
+          right: _fromPhoto.apply(l.right),
+          text: l.text,
+        ),
+    ],
   );
 
   /// Swift'e giden biçim (PageTidier.gray).
@@ -264,11 +280,12 @@ class _Space {
   _Space(this._toFlat)
     : _fromFlat = _toFlat.inverse(),
       _trace = null,
-      _warp = null;
+      _warp = null,
+      _stretch = null;
 
   /// Ara görüntüdeki kıvrımı da giderir.
-  _Space.warped(TidyTrace trace, PageWarp warp)
-    : _toFlat = _Homography.fromQuads(trace.source, trace.area.corners),
+  _Space.warped(TidyTrace trace, PageWarp warp, this._stretch)
+    : _toFlat = trace._fromPhoto,
       _fromFlat = trace._toPhoto,
       _trace = trace,
       _warp = warp;
@@ -277,18 +294,38 @@ class _Space {
   final _Homography _fromFlat;
   final TidyTrace? _trace;
   final PageWarp? _warp;
+  final PageStretch? _stretch;
+
+  /// Sütunun sol kenarı, açılmış ara görüntüde.
+  late final Pt _origin = () {
+    final trace = _trace!;
+    final o = trace._origin;
+    return Pt(_stretch?.open(o.x, trace._middle) ?? o.x, o.y);
+  }();
 
   Pt toFlat(Pt photo) {
     final p = _toFlat.apply(photo);
     final warp = _warp;
     if (warp == null) return p;
-    return Pt(p.x, warp.flatten(p.x, p.y)) - _trace!._origin;
+    final y = warp.flatten(p.x, p.y);
+    return Pt(_stretch?.open(p.x, y) ?? p.x, y) - _origin;
   }
 
   /// Düz noktanın ara görüntüdeki yeri.
   Pt toTrace(Pt flat) {
-    final p = flat + _trace!._origin;
-    return Pt(p.x, p.y + _warp!.at(p.x, p.y));
+    final p = flat + _origin;
+    final x = _stretch?.close(p.x, p.y) ?? p.x;
+    return Pt(x, p.y + _warp!.at(x, p.y));
+  }
+
+  /// Fotoğrafta [width] enindeki sütunun düz uzaydaki eni.
+  double columnWidth(double width) {
+    final trace = _trace;
+    if (trace == null) return width;
+    final w = width * trace._scale;
+    final stretch = _stretch;
+    if (stretch == null) return w;
+    return stretch.open(trace._origin.x + w, trace._middle) - _origin.x;
   }
 
   Pt toPhoto(Pt flat) => _fromFlat.apply(_warp == null ? flat : toTrace(flat));
@@ -348,7 +385,7 @@ TidyResult planTidy(
   required double width,
   required double height,
   BookCanvas? canvas,
-  ({TidyTrace trace, PageWarp warp})? dewarp,
+  ({TidyTrace trace, PageWarp warp, PageStretch? stretch})? dewarp,
 }) {
   const skip = TidyResult(TidyOutcome.skip);
   final indexes = [
@@ -370,8 +407,8 @@ TidyResult planTidy(
   if (toFlat == null) return skip;
   final space = dewarp == null
       ? _Space(toFlat)
-      : _Space.warped(dewarp.trace, dewarp.warp);
-  final column = block.width * (dewarp?.trace._scale ?? 1);
+      : _Space.warped(dewarp.trace, dewarp.warp, dewarp.stretch);
+  final column = space.columnWidth(block.width);
 
   // Düzlenmiş (henüz ölçeksiz) uzayda hangi satırlar sütuna ait.
   final full = block.longLines >= _fullPageLines;
@@ -424,11 +461,13 @@ TidyResult planTidy(
   final pitch = _pitchOf(kept, line);
   final spacing =
       pitch / text.width * (1 - 2 * BookCanvas.margin) / canvas.lineHeight;
+  // Üst bilgili sayfa bölüm başı değildir: üstte kalan yer masadır.
+  final topGap = _hasRunningHeader(kept, column) ? 0.0 : text.top;
   final place = placeOnCanvas(
     text: text,
     lineHeight: line,
     fullColumn: full || justified >= 5 && spacing > 0.7 && spacing < 1.4,
-    topGap: text.top,
+    topGap: topGap,
     canvas: canvas,
   );
   Pt toCanvas(double x, double y) =>
@@ -439,8 +478,8 @@ TidyResult planTidy(
   final side = line * 0.6;
   // Bölüm başında başlığın üstündeki tek haneli numarayı Vision çoğu zaman
   // okumaz; kesilmesin diye yukarıda birkaç satır daha bırakılır.
-  final above = _isSunk(text.top * place.scale, canvas)
-      ? min(line * 5, text.top)
+  final above = _isSunk(topGap * place.scale, canvas)
+      ? min(line * 5, topGap)
       : pad;
   final a = toCanvas(text.left - side, text.top - above);
   final b = toCanvas(text.right + side, text.bottom + pad);
@@ -460,7 +499,17 @@ TidyResult planTidy(
     TidyPlan(
       trace:
           dewarp?.trace ??
-          _traceOf(text, kept, line: line, space: space, place: place),
+          _traceOf(
+            text,
+            kept,
+            lines: [
+              for (final (i, b) in boxes.indexed)
+                if (kept.contains(b)) readable[i],
+            ],
+            line: line,
+            space: space,
+            place: place,
+          ),
       space: space,
       place: place,
       canvas: canvas,
@@ -510,6 +559,7 @@ double _pitchOf(List<TidyRect> kept, double line) {
 TidyTrace _traceOf(
   TidyRect text,
   List<TidyRect> kept, {
+  required List<TidyLine> lines,
   required double line,
   required _Space space,
   required ({double scale, double dx, double dy}) place,
@@ -534,6 +584,7 @@ TidyTrace _traceOf(
       (text.bottom - area.top) * s,
     ),
     pitch * s,
+    lines,
     Pt(-area.left * s, -area.top * s),
     s,
   );
@@ -578,16 +629,29 @@ List<TidyRect> keepColumnLines(
 /// ilk uzun satırın üstünde, ondan satır aralığından uzak duran kısa kutu.
 /// Uzun satır yoksa karar verilemez, var sayılır.
 bool startsWithHeader(List<TidyRect> lines, double columnWidth) {
+  final gap = _headerGap(lines, columnWidth);
+  return gap == null || gap > 1.15;
+}
+
+/// Üst bilgi gövdenin hemen üstünde mi; bölüm adı gövdeden çok daha uzaktır.
+bool _hasRunningHeader(List<TidyRect> lines, double columnWidth) {
+  final gap = _headerGap(lines, columnWidth);
+  return gap != null && gap > 1.15 && gap < 3.5;
+}
+
+/// En üstteki kutunun ilk uzun satıra uzaklığı, satır aralığı cinsinden;
+/// uzun satır yoksa null.
+double? _headerGap(List<TidyRect> lines, double columnWidth) {
   double middle(TidyRect r) => (r.top + r.bottom) / 2;
   final sorted = [...lines]..sort((a, b) => middle(a).compareTo(middle(b)));
   final body = sorted.indexWhere((r) => r.width > columnWidth * 0.5);
-  if (body < 0 || sorted.length - body < 3) return true;
-  if (body == 0) return false;
+  if (body < 0 || sorted.length - body < 3) return null;
+  if (body == 0) return 0;
   final pitch = _median([
     for (var i = body + 1; i < sorted.length; i++)
       middle(sorted[i]) - middle(sorted[i - 1]),
   ]);
-  return middle(sorted[body]) - middle(sorted.first) > pitch * 1.15;
+  return (middle(sorted[body]) - middle(sorted.first)) / pitch;
 }
 
 /// Alt alta satırların arasındaki yazısız şeritler.

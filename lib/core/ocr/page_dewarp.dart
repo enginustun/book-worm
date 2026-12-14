@@ -100,18 +100,123 @@ class PageWarp {
   }
 }
 
+/// Cilde doğru kıvrılan kâğıtta harfler yandan görünür ve daralır. Satırları
+/// düzlenmiş sayfadaki x ile harflerin eşit enli olduğu sayfadaki x arası:
+/// yazının sol kenarı yerinde kalır, dar yerler açılır.
+class PageStretch {
+  PageStretch._(this._area, this._cells, this.width);
+
+  static const _columns = 96;
+  static const _rows = 12;
+
+  final (double, double, double, double) _area;
+
+  /// Her satırda, sol kenardan başlayan düzlenmiş x'ler.
+  final Float64List _cells;
+
+  /// Yazının açılmış eni.
+  final double width;
+
+  /// [loose]: yerel genişletme, 1 + yüzey.
+  factory PageStretch._from(PageWarp loose) {
+    final (l, t, r, b) = loose._area;
+    const n = _columns;
+    final g = [
+      for (var j = 0; j <= _rows; j++)
+        [
+          for (var i = 0; i < n; i++)
+            1 + loose.at(l + (r - l) * (i + 0.5) / n, t + (b - t) * j / _rows),
+        ],
+    ];
+    final cells = Float64List((_rows + 1) * (n + 1));
+    var width = 0.0;
+    for (final row in g) {
+      final flat = _flatOf(row);
+      for (var i = 0; i < n; i++) {
+        row[i] = row[i].clamp(flat * 0.8, flat * _most);
+      }
+      width += row.reduce((a, b) => a + b) / flat * (r - l) / n / (_rows + 1);
+    }
+    for (final (j, row) in g.indexed) {
+      // Yazının iki kenarı da dik kalsın: bütün satırlar aynı ene gelir.
+      final k = width / row.reduce((a, b) => a + b);
+      for (var i = 0; i < n; i++) {
+        cells[j * (n + 1) + i + 1] = cells[j * (n + 1) + i] + row[i] * k;
+      }
+    }
+    return PageStretch._(loose._area, cells, width);
+  }
+
+  /// Bundan çok açılmaz; harfler seçilmeyecek kadar dardır.
+  static const _most = 2.4;
+
+  /// Sayfanın düz yerindeki genişletme.
+  static double _flatOf(List<double> row) =>
+      ([...row]..sort())[row.length ~/ 4];
+
+  double _cell(int j, double f, int i) =>
+      _cells[j * (_columns + 1) + i] * (1 - f) +
+      _cells[min(j + 1, _rows) * (_columns + 1) + i] * f;
+
+  (int, double) _row(double v) {
+    final (_, t, _, b) = _area;
+    final y = ((v - t) / (b - t)).clamp(0.0, 1.0) * _rows;
+    final j = min(y.floor(), _rows - 1);
+    return (j, y - j);
+  }
+
+  /// Düz satırdaki [x]'in açılmış yeri; [v] satırın yüksekliği.
+  double open(double x, double v) {
+    final (l, _, r, _) = _area;
+    final (j, f) = _row(v);
+    final s = (x - l) / (r - l) * _columns;
+    // Yazının dışında kenardaki ölçek sürer.
+    final i = s.floor().clamp(0, _columns - 1);
+    final a = _cell(j, f, i);
+    return l + a + (_cell(j, f, i + 1) - a) * (s - i);
+  }
+
+  /// [open] işleminin tersi.
+  double close(double x, double v) {
+    final (l, _, r, _) = _area;
+    final (j, f) = _row(v);
+    final to = x - l;
+    var i = 0;
+    var last = _columns - 1;
+    while (i < last) {
+      final m = (i + last + 1) ~/ 2;
+      if (_cell(j, f, m) <= to) {
+        i = m;
+      } else {
+        last = m - 1;
+      }
+    }
+    final a = _cell(j, f, i);
+    return l + (i + (to - a) / (_cell(j, f, i + 1) - a)) * (r - l) / _columns;
+  }
+}
+
 /// Ölçüm sonucu: satırların düz çizgiden ortalama (RMS) sapması, piksel.
 /// [warp] null ise satırlar zaten düzdür ya da kıvrım güvenle ölçülemedi.
 class DewarpResult {
-  const DewarpResult(this.warp, {required this.before, required this.after});
+  const DewarpResult(
+    this.warp, {
+    this.stretch,
+    required this.before,
+    required this.after,
+  });
 
   final PageWarp? warp;
+
+  /// Harf enleri sayfa boyunca zaten eşitse ya da ölçülemediyse null.
+  final PageStretch? stretch;
   final double before;
   final double after;
 }
 
 /// [page] üstündeki kıvrımı ölçer. Alan yazının kapladığı yer, [pitch] iki
-/// satır arası; piksel.
+/// satır arası; piksel. [lines] okunan satırlardır: harf enleri onlardan
+/// ölçülür.
 DewarpResult findWarp(
   GrayPage page, {
   required double left,
@@ -119,6 +224,7 @@ DewarpResult findWarp(
   required double right,
   required double bottom,
   required double pitch,
+  List<TracedLine> lines = const [],
 }) {
   const none = DewarpResult(null, before: 0, after: 0);
   if (right - left < pitch * 6 || bottom - top < pitch * 4 || pitch < 12) {
@@ -144,8 +250,50 @@ DewarpResult findWarp(
   if (!warp._sane(pitch) || after > pitch * 0.12 || before < pitch * 0.035) {
     return DewarpResult(null, before: before, after: before);
   }
-  return DewarpResult(warp, before: before, after: after);
+  return DewarpResult(
+    warp,
+    stretch: tracer.stretch(warp, lines),
+    before: before,
+    after: after,
+  );
 }
+
+/// Okunan satırın kıvrık sayfadaki orta çizgisi (sol ve sağ uç) ve metni.
+typedef TracedLine = ({Point<double> left, Point<double> right, String text});
+
+/// Kelimenin sayfadaki yeri ve harflerinden beklenen eni.
+typedef _Word = ({double from, double to, double size});
+
+/// Harflerin kitap yazısındaki olağan enleri (binde bir punto). Yalnız
+/// birbirine oranları kullanılır, yazı tipi farkı satırlarda ortalanır.
+double _widthOf(String word) {
+  const widths = {
+    278: "iıjlt/",
+    250: ".,:;'‘’!|",
+    333: 'frI()-"',
+    444: 'acçezs?“”',
+    500: 'bdgğhknoöpquüvxy0123456789',
+    556: 'FPS',
+    611: 'ELTZ',
+    667: 'BCR',
+    722: 'wADGHKNOQUVXY',
+    778: 'm',
+    889: 'MW—',
+  };
+  var sum = -40.0;
+  for (final c in word.split('')) {
+    sum += _charWidths[c] ??= widths.entries
+        .firstWhere(
+          (e) => e.value.contains(c),
+          orElse: () => const MapEntry(500, ''),
+        )
+        .key
+        .toDouble();
+  }
+  return sum;
+}
+
+final _charWidths = <String, double>{};
 
 class _Tracer {
   _Tracer(this.page, this.area, this.pitch)
@@ -396,6 +544,236 @@ class _Tracer {
     return out..sort();
   }
 
+  /// Satırda mürekkepli sütun öbekleri: (baş, son).
+  List<(double, double)> _runs(
+    PageWarp warp,
+    double y,
+    double from,
+    double to,
+  ) {
+    final a = max(1, from.round());
+    final b = min(page.width - 2, to.round());
+    final half = (pitch * 0.34).round();
+    final runs = <(double, double)>[];
+    var start = -1;
+    for (var x = a; x <= b + 1; x++) {
+      var dark = 0;
+      if (x <= b) {
+        final middle = y + warp.at(x.toDouble(), y);
+        bool inked(double at) {
+          final row = at.round();
+          return row >= 0 &&
+              row < page.height &&
+              _ink[row * page.width + x] > 0.13;
+        }
+
+        // Satır arasında da süren iz harf değil, sayfanın kenarıdır.
+        var between = 0;
+        for (var i = -2; i <= 2; i++) {
+          if (inked(middle - pitch * 0.5 + i)) between++;
+          if (inked(middle + pitch * 0.5 + i)) between++;
+        }
+        for (var i = -half; i <= half && dark < 2 && between < 7; i++) {
+          if (inked(middle + i)) dark++;
+        }
+      }
+      if (dark == 2 && start < 0) start = x;
+      if (dark < 2 && start >= 0) {
+        runs.add((start.toDouble(), x.toDouble()));
+        start = -1;
+      }
+    }
+    return runs;
+  }
+
+  /// Öbekleri satırın kelimelerine paylaştırır: kelimeler harflerinden
+  /// beklenen ene, araları boşluğa en çok benzesin. [loose] o ana dek
+  /// bulunan genişletme, [slack] kelime eninde beklenen oynama.
+  static List<_Word>? _wordsIn(
+    List<(double, double)> runs,
+    List<double> sizes,
+    double Function(double x) open,
+    double slack,
+  ) {
+    final n = sizes.length;
+    final m = runs.length;
+    if (m < n) return null;
+    final from = [for (final r in runs) open(r.$1)];
+    final to = [for (final r in runs) open(r.$2)];
+    const space = 320;
+    final unit =
+        (to.last - from.first) /
+        (sizes.reduce((a, b) => a + b) + (n - 1) * space);
+    // Satırın başında ve sonunda yazı olmayan izler (cilt gölgesi, parmak)
+    // atlanabilir.
+    double skip(int a, int b) {
+      var ink = 0.0;
+      for (var i = a; i <= b; i++) {
+        ink += (to[i] - from[i]) / unit / 120;
+      }
+      return ink * ink;
+    }
+
+    // cost[i][r]: ilk i + 1 kelime r. öbekte biter.
+    final cost = [for (var i = 0; i < n; i++) List.filled(m, double.infinity)];
+    final starts = [for (var i = 0; i < n; i++) List.filled(m, 0)];
+    for (var i = 0; i < n; i++) {
+      for (var r = i; r < m; r++) {
+        var loose = 0.0;
+        for (var q = r; q >= i; q--) {
+          // Harflerin arası dardır; açık kalan yer kelimenin sınırıdır.
+          if (q < r) {
+            final gap = (from[q + 1] - to[q]) / unit;
+            loose += pow(max(0.0, (gap - 130) / 60), 2);
+          }
+          final size = (to[r] - from[q]) / unit / sizes[i];
+          if (size > 2) break;
+          var c = log(size) / slack;
+          c = c * c + loose;
+          if (i == 0) {
+            c += skip(0, q - 1);
+          } else {
+            final gap = (from[q] - to[q - 1]) / unit;
+            final tight = max(0.0, (220 - gap) / 60);
+            c += cost[i - 1][q - 1] + tight * tight;
+          }
+          if (c < cost[i][r]) {
+            cost[i][r] = c;
+            starts[i][r] = q;
+          }
+        }
+      }
+    }
+    var end = m - 1;
+    double whole(int r) => cost[n - 1][r] + skip(r + 1, m - 1);
+    for (var r = n - 1; r < m; r++) {
+      if (whole(r) < whole(end)) end = r;
+    }
+    if (whole(end).isInfinite) return null;
+    final words = <_Word>[];
+    var r = end;
+    for (var i = n - 1; i >= 0; i--) {
+      final q = starts[i][r];
+      words.add((from: runs[q].$1, to: runs[r].$2, size: sizes[i]));
+      r = q - 1;
+    }
+    return words;
+  }
+
+  /// Harf enlerinin sayfa boyunca değişimi: her kelimenin eni, harflerinden
+  /// beklenenle karşılaştırılır.
+  PageStretch? stretch(PageWarp warp, List<TracedLine> lines) {
+    final all = Float64List(_rows);
+    for (final strip in _profiles(warp)) {
+      for (var i = 0; i < all.length; i++) {
+        all[i] += strip[i];
+      }
+    }
+    final centers = _peaks(all);
+    final found = <(double, List<(double, double)>, List<double>)>[];
+    for (final line in lines) {
+      final words = line.text.split(' ').where((w) => w.isNotEmpty).toList();
+      if (words.length < 4) continue;
+      final span = line.right - line.left;
+      final heights = [
+        for (var i = 0; i <= 8; i++)
+          () {
+            final at = line.left + span * (i / 8);
+            return warp.flatten(at.x, at.y);
+          }(),
+      ]..sort();
+      final y = heights[4];
+      // Satırın gerçek ortası izdedir.
+      final near = [
+        for (final c in centers)
+          if ((_first + c - y).abs() < pitch * 0.45) _first + c.toDouble(),
+      ]..sort((a, b) => (a - y).abs().compareTo((b - y).abs()));
+      if (near.isEmpty) continue;
+      found.add((
+        near.first,
+        _runs(
+          warp,
+          near.first,
+          line.left.x - pitch * 0.3,
+          line.right.x + pitch * 0.3,
+        ),
+        [for (final w in words) _widthOf(w)],
+      ));
+    }
+    var surface = PageWarp._(area, Float64List(PageWarp._size));
+    for (final (slack, error) in const [
+      (0.35, 0.2),
+      (0.25, 0.15),
+      (0.2, 0.1),
+      (0.15, 0.08),
+    ]) {
+      final fit = _Fitter(surface);
+      var used = 0;
+      for (final (y, runs, sizes) in found) {
+        // Bu turdaki yüzeyle açılmış x.
+        final table = Float64List(page.width + 2);
+        for (var x = 0; x <= page.width; x++) {
+          table[x + 1] = table[x] + max(0.3, 1 + surface.at(x + 0.5, y));
+        }
+        double open(double x) => table[x.round()];
+        final words = _wordsIn(runs, sizes, open, slack);
+        if (words == null) continue;
+        double ratio(_Word w) => (open(w.to) - open(w.from)) / w.size;
+        final ratios = [for (final w in words) ratio(w)]..sort();
+        final middle = ratios[ratios.length ~/ 2];
+        final good = [
+          for (final w in words)
+            if (w.size > 600 && log(ratio(w) / middle).abs() < slack * 2) w,
+        ];
+        if (good.length < 3) continue;
+        // Satırın kendi ölçeği (eğik yazı, başlık) bilinmez, elenir.
+        final total = good.fold(0.0, (s, w) => s + w.size);
+        final scale = good.fold(0.0, (s, w) => s + w.to - w.from) / total;
+        for (final w in good) {
+          used++;
+          final width = w.to - w.from;
+          fit.add(
+            [
+              for (final (u, v, k) in _along(w, y)) (u, v, k / width),
+              for (final o in good)
+                for (final (u, v, k) in _along(o, y))
+                  (u, v, -k * w.size / total / width),
+            ],
+            w.size * scale / width - 1,
+            min(1, width / pitch / 2),
+          );
+        }
+      }
+      if (used < 80) return null;
+      // Ölçek serbesttir (hepsi birlikte küçülse de oranlar tutar): yazının
+      // ortası yerinde dursun.
+      final (l, t, r, b) = area;
+      for (var i = 0; i <= 12; i++) {
+        final y = t + (b - t) * i / 12;
+        fit.add(
+          [
+            for (var k = 0; k < 40; k++)
+              (l + (r - l) * (0.2 + 0.6 * (k + 0.5) / 40), y, 1 / 40),
+          ],
+          0,
+          used.toDouble(),
+        );
+      }
+      surface = fit.solve(error, u: 0.006, v: 0.1, level: 0);
+    }
+    return PageStretch._from(surface);
+  }
+
+  /// Kelimenin üstünde integral noktaları.
+  List<(double, double, double)> _along(_Word word, double y) {
+    final size = word.to - word.from;
+    final n = max(2, (size / pitch / 0.35).ceil());
+    return [
+      for (var i = 0; i < n; i++)
+        (word.from + size * (i + 0.5) / n, y, size / n),
+    ];
+  }
+
   /// [warp]'ın düzelttiği kıvrım: satır boyunca ortalama sapma.
   double bow(PageWarp warp) {
     var sum = 0.0;
@@ -437,7 +815,12 @@ class _Fitter {
   }
 
   /// [scale]: olağan ölçüm hatası, piksel.
-  PageWarp solve(double scale) {
+  PageWarp solve(
+    double scale, {
+    double u = 0.003,
+    double v = 0.01,
+    double level = 0.01,
+  }) {
     const nu = PageWarp._nu;
     const nv = PageWarp._nv;
     var c = Float64List(_n);
@@ -451,20 +834,20 @@ class _Fitter {
     }
 
     final amount = _rows.length / _n;
-    for (var v = 0; v < nv; v++) {
-      for (var u = 0; u < nu; u++) {
-        final i = v * nu + u;
-        if (u + 2 < nu) {
-          penalty([(i, 1), (i + 1, -2), (i + 2, 1)], amount * 0.003);
+    for (var row = 0; row < nv; row++) {
+      for (var column = 0; column < nu; column++) {
+        final i = row * nu + column;
+        if (column + 2 < nu) {
+          penalty([(i, 1), (i + 1, -2), (i + 2, 1)], amount * u);
         }
-        if (v + 2 < nv) {
-          penalty([(i, 1), (i + nu, -2), (i + 2 * nu, 1)], amount * 0.01);
+        if (row + 2 < nv) {
+          penalty([(i, 1), (i + nu, -2), (i + 2 * nu, 1)], amount * v);
         }
         // Küçük çekim: ölçüm hiç yoksa kayma da yok.
         penalty([(i, 1)], amount * 1e-5);
       }
       // Satırın ortalama yüksekliği değişmez.
-      penalty([for (var u = 0; u < nu; u++) (v * nu + u, 1)], amount * 0.01);
+      penalty([for (var i = 0; i < nu; i++) (row * nu + i, 1)], amount * level);
     }
     for (var round = 0; round < 6; round++) {
       final a = Float64List.fromList(smooth);

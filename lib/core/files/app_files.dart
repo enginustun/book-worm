@@ -85,7 +85,7 @@ class AppFiles {
 
   /// Düzenleme yönteminin sürümü. Belirgin iyileşince artırılır: eskisiyle
   /// düzenlenmiş sayfalar "Var olan sayfaları düzenle" ile yenilenebilir.
-  static const tidyVersion = 2;
+  static const tidyVersion = 3;
 
   /// Sayfanın düzenlenmiş (kırpılıp düzleştirilmiş) fotoğrafı için yeni yol:
   /// `<ad>_t<sürüm>-<an>.jpg` (ilk sürümde `<ad>_t.jpg`). Her düzenlemede

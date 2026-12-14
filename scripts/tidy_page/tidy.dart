@@ -41,15 +41,21 @@ Future<void> main(List<String> args) async {
     final page = await read(args[0], path);
     final lines = [
       for (final l in page['lines'] as List)
-        TidyLine([
-          for (var i = 0; i < 8; i += 2)
-            Pt(
-              ((l as Map)['quad'][i] as num).toDouble(),
-              (l['quad'][i + 1] as num).toDouble(),
-            ),
-        ], confidence: ((l as Map)['confidence'] as num).toDouble()),
+        TidyLine(
+          [
+            for (var i = 0; i < 8; i += 2)
+              Pt(
+                ((l as Map)['quad'][i] as num).toDouble(),
+                (l['quad'][i + 1] as num).toDouble(),
+              ),
+          ],
+          confidence: ((l as Map)['confidence'] as num).toDouble(),
+          text: l['text'] as String,
+        ),
     ];
-    TidyResult plan0({({TidyTrace trace, PageWarp warp})? dewarp}) => planTidy(
+    TidyResult plan0({
+      ({TidyTrace trace, PageWarp warp, PageStretch? stretch})? dewarp,
+    }) => planTidy(
       lines,
       width: (page['width'] as num).toDouble(),
       height: (page['height'] as num).toDouble(),
@@ -77,7 +83,10 @@ Future<void> main(List<String> args) async {
       final watch = Stopwatch()..start();
       final found = trace.findWarpIn(image);
       if (found.warp case final warp?) {
-        plan = plan0(dewarp: (trace: trace, warp: warp)).plan ?? plan;
+        plan =
+            plan0(dewarp: (trace: trace, warp: warp, stretch: found.stretch))
+                .plan ??
+            plan;
       }
       bend =
           ', kıvrım ${found.before.toStringAsFixed(1)} > '
