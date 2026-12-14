@@ -13,6 +13,7 @@ import 'shelf_book_preview.dart';
 import 'shelf_drag.dart';
 import 'shelf_layout.dart';
 import 'shelf_physics.dart';
+import 'shelf_search.dart';
 import 'shelf_spine.dart';
 import 'shelf_theme.dart';
 import '../../widgets/swipe_to_delete.dart';
@@ -142,6 +143,38 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
 
   double _pileHeight(List<Book> slot) =>
       slot.fold(0.0, (sum, b) => sum + _spineWidth(b));
+
+  /// Son çizimin yerleşimi ve raf yüksekliği (aramada rafa kaydırmak için).
+  ShelfLayout _lastLayout = const [];
+  double _shelfHeight = 300;
+
+  /// Aramada en son kaydırılan raf: aynı rafa yeniden kaydırılmaz.
+  int? _searchShelf;
+
+  /// Aramaya uyan ilk kitabın rafına kaydırır (yığındaki kitaplar dahil).
+  void _scrollToMatch(String? query) {
+    final scroll = _scroll;
+    if (query == null || query.trim().isEmpty || scroll == null) {
+      _searchShelf = null;
+      return;
+    }
+    final byId = {for (final b in widget.books) b.id: b};
+    bool hit(int id) {
+      final b = byId[id];
+      return b != null && shelfSearchMatches(b, query);
+    }
+
+    final shelf = _lastLayout.indexWhere(
+      (s) => s.any((id) => hit(id) || (_piles[id] ?? const []).any(hit)),
+    );
+    if (shelf < 0 || shelf == _searchShelf) return;
+    _searchShelf = shelf;
+    scroll.animateTo(
+      (shelf * _shelfHeight).clamp(0.0, scroll.maxScrollExtent),
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+    );
+  }
 
   /// Raf kaldırılınca artar: kaydırılan rafın anahtarı başka rafa geçmesin.
   int _generation = 0;
@@ -632,6 +665,7 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
   Widget build(BuildContext context) {
     final byId = {for (final b in widget.books) b.id: b};
     _piles = pilesOf(widget.books);
+    ref.listen(shelfQueryProvider, (_, q) => _scrollToMatch(q));
     return LayoutBuilder(
       builder: (context, box) {
         final capacity = box.maxWidth - 2 * _sidePadding;
@@ -642,6 +676,8 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
         _slotHeight = shelfHeight - _plank;
         lastShelfMetrics = (capacity: capacity, bookMax: _bookMax);
         final layout = _layout(capacity);
+        _lastLayout = layout;
+        _shelfHeight = shelfHeight;
         final style = shelfStyle(
           ref.watch(settingsProvider.select((s) => s.shelfTheme)),
         );
@@ -675,7 +711,14 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
               key: const ValueKey('bookshelf'),
               padding: EdgeInsets.only(
                 top: _topPadding,
-                bottom: 24 + MediaQuery.paddingOf(context).bottom,
+                // Arama klavyesi açıkken son raf da üstüne kaydırılabilsin
+                // (alt menü klavyenin arkasında kalır, ikisi toplanmaz).
+                bottom:
+                    24 +
+                    math.max(
+                      MediaQuery.paddingOf(context).bottom,
+                      MediaQuery.viewInsetsOf(context).bottom,
+                    ),
               ),
               itemCount: layout.length,
               itemBuilder: (context, s) {
@@ -1366,7 +1409,7 @@ class _ShelfBook extends StatelessWidget {
               -angle,
             );
           },
-          child: area(spine()),
+          child: area(_SearchDim(book: book, lying: lying, child: spine())),
         ),
       ),
     );
@@ -1548,4 +1591,47 @@ class _PosedState extends State<_Posed> with SingleTickerProviderStateMixin {
       );
     },
   );
+}
+
+/// Rafta arama açıkken aramaya uymayan kitap soluklaşır, uyanın çevresinde
+/// sarı çerçeve belirir (henüz bir şey yazılmadıysa çerçeve yok).
+class _SearchDim extends ConsumerWidget {
+  const _SearchDim({
+    required this.book,
+    required this.lying,
+    required this.child,
+  });
+
+  final Book book;
+
+  /// Yatık kitaplar birbirine değer: çerçeve dışa taşarsa üstteki örter,
+  /// bu yüzden onlarda içeriden çizilir.
+  final bool lying;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final query = ref.watch(shelfQueryProvider);
+    final matches = query != null && shelfSearchMatches(book, query);
+    final dim = query != null && !matches;
+    final found = matches && query.trim().isNotEmpty;
+    return AnimatedOpacity(
+      opacity: dim ? 0.2 : 1,
+      duration: const Duration(milliseconds: 200),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(2),
+          border: Border.all(
+            color: Colors.amber.withValues(alpha: found ? 1 : 0),
+            width: 2,
+            strokeAlign: lying
+                ? BorderSide.strokeAlignInside
+                : BorderSide.strokeAlignOutside,
+          ),
+        ),
+        child: child,
+      ),
+    );
+  }
 }

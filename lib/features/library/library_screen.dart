@@ -12,6 +12,7 @@ import '../../widgets/empty_state.dart';
 import '../book_detail/book_actions.dart';
 import '../bookshelf/bookshelf_view.dart';
 import '../bookshelf/shelf_layout.dart';
+import '../bookshelf/shelf_search.dart';
 import '../bookshelf/shelf_theme.dart';
 import '../stats/weekly_summary.dart';
 
@@ -28,27 +29,57 @@ class LibraryScreen extends ConsumerWidget {
     // Raf görünümünde üst çubuk, düğmeler ve menüler rafın ahşabına uyar.
     final shelfTheme = ref.watch(settingsProvider.select((s) => s.shelfTheme));
     final onShelf = view == LibraryView.shelf;
+    // Rafta arama: açıkken üst çubukta arama kutusu durur.
+    final query = onShelf && hasBooks ? ref.watch(shelfQueryProvider) : null;
     final base = Theme.of(context);
     return AnimatedTheme(
       data: onShelf ? shelfUiTheme(base, shelfTheme) : base,
       // İçerideki menüler ve pencereler raf temasını alsın diye yeni bağlam.
       child: Builder(
         builder: (context) => Scaffold(
+          // Raf boyu ekrandan hesaplanır: arama klavyesi rafları küçültmesin.
+          resizeToAvoidBottomInset: !onShelf,
           appBar: AppBar(
-            title: Text(l10n.navLibrary),
-
+            title: query == null
+                ? Text(l10n.navLibrary)
+                : TextField(
+                    key: const ValueKey('shelf_search_field'),
+                    autofocus: true,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: l10n.shelfSearchHint,
+                      border: InputBorder.none,
+                      prefixIcon: const Icon(Icons.search),
+                    ),
+                    onChanged: ref.read(shelfQueryProvider.notifier).set,
+                  ),
             actions: [
-              const StreakButton(),
-              if (hasBooks)
+              if (query != null)
+                IconButton(
+                  key: const ValueKey('shelf_search_close'),
+                  tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                  icon: const Icon(Icons.close),
+                  onPressed: ref.read(shelfQueryProvider.notifier).close,
+                ),
+              if (query == null) const StreakButton(),
+              if (hasBooks && onShelf && query == null)
+                IconButton(
+                  key: const ValueKey('shelf_search'),
+                  tooltip: l10n.shelfSearch,
+                  icon: const Icon(Icons.search),
+                  onPressed: ref.read(shelfQueryProvider.notifier).open,
+                ),
+              if (hasBooks && query == null)
                 // Görünüm: ızgara, liste ya da raf.
                 PopupMenuButton<LibraryView>(
                   key: const ValueKey('library_view_menu'),
                   tooltip: l10n.libraryViewMode,
                   icon: Icon(viewIcon(view)),
                   initialValue: view,
-                  onSelected: ref
-                      .read(settingsProvider.notifier)
-                      .setLibraryView,
+                  onSelected: (v) {
+                    ref.read(shelfQueryProvider.notifier).close();
+                    ref.read(settingsProvider.notifier).setLibraryView(v);
+                  },
                   itemBuilder: (_) => [
                     for (final v in LibraryView.values)
                       PopupMenuItem(
@@ -69,14 +100,14 @@ class LibraryScreen extends ConsumerWidget {
                       ),
                   ],
                 ),
-              if (hasBooks && view == LibraryView.shelf)
+              if (hasBooks && onShelf && query == null)
                 IconButton(
                   key: const ValueKey('shelf_scan'),
                   tooltip: l10n.shelfScan,
                   icon: const Icon(Icons.document_scanner_outlined),
                   onPressed: () => context.push('/shelf-scan'),
                 ),
-              if (hasBooks && view == LibraryView.shelf)
+              if (hasBooks && onShelf && query == null)
                 PopupMenuButton<String>(
                   key: const ValueKey('shelf_menu'),
                   onSelected: (v) => switch (v) {

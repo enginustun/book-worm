@@ -1376,6 +1376,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sortShelves => 'Sort shelves';
 
   @override
+  String get shelfSearch => 'Search the shelf';
+
+  @override
+  String get shelfSearchHint => 'Title or author';
+
+  @override
   String get sortByTitle => 'By title';
 
   @override

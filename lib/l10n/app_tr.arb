@@ -748,6 +748,8 @@
   "themeOak": "Açık meşe",
   "themeWhite": "Beyaz",
   "sortShelves": "Rafları sırala",
+  "shelfSearch": "Rafta ara",
+  "shelfSearchHint": "Kitap adı ya da yazar",
   "sortByTitle": "Ada göre",
   "sortByAuthor": "Yazara göre",
   "sortByAdded": "Eklenme sırasına göre",

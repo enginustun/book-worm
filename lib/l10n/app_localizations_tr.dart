@@ -1340,6 +1340,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get sortShelves => 'Rafları sırala';
 
   @override
+  String get shelfSearch => 'Rafta ara';
+
+  @override
+  String get shelfSearchHint => 'Kitap adı ya da yazar';
+
+  @override
   String get sortByTitle => 'Ada göre';
 
   @override

@@ -392,6 +392,8 @@
   "themeOak": "Light oak",
   "themeWhite": "White",
   "sortShelves": "Sort shelves",
+  "shelfSearch": "Search the shelf",
+  "shelfSearchHint": "Title or author",
   "sortByTitle": "By title",
   "sortByAuthor": "By author",
   "sortByAdded": "By date added",

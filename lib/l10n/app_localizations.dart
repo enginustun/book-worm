@@ -2447,6 +2447,18 @@ abstract class AppLocalizations {
   /// **'Rafları sırala'**
   String get sortShelves;
 
+  /// No description provided for @shelfSearch.
+  ///
+  /// In tr, this message translates to:
+  /// **'Rafta ara'**
+  String get shelfSearch;
+
+  /// No description provided for @shelfSearchHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitap adı ya da yazar'**
+  String get shelfSearchHint;
+
   /// No description provided for @sortByTitle.
   ///
   /// In tr, this message translates to:
