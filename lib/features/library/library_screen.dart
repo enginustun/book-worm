@@ -14,6 +14,7 @@ import '../bookshelf/bookshelf_view.dart';
 import '../bookshelf/shelf_layout.dart';
 import '../bookshelf/shelf_search.dart';
 import '../bookshelf/shelf_theme.dart';
+import '../room/room_view.dart';
 import '../stats/weekly_summary.dart';
 
 class LibraryScreen extends ConsumerWidget {
@@ -28,17 +29,21 @@ class LibraryScreen extends ConsumerWidget {
 
     // Raf görünümünde üst çubuk, düğmeler ve menüler rafın ahşabına uyar.
     final shelfTheme = ref.watch(settingsProvider.select((s) => s.shelfTheme));
-    final onShelf = view == LibraryView.shelf;
+    // Odada kitaplığa girilince raf ekranı açılır: raf düğmeleri de gelir.
+    final roomShelf =
+        view == LibraryView.room && ref.watch(roomShelfOpenProvider);
+    final onShelf = view == LibraryView.shelf || roomShelf;
+    final woody = onShelf || view == LibraryView.room;
     // Rafta arama: açıkken üst çubukta arama kutusu durur.
     final query = onShelf && hasBooks ? ref.watch(shelfQueryProvider) : null;
     final base = Theme.of(context);
     return AnimatedTheme(
-      data: onShelf ? shelfUiTheme(base, shelfTheme) : base,
+      data: woody ? shelfUiTheme(base, shelfTheme) : base,
       // İçerideki menüler ve pencereler raf temasını alsın diye yeni bağlam.
       child: Builder(
         builder: (context) => Scaffold(
           // Raf boyu ekrandan hesaplanır: arama klavyesi rafları küçültmesin.
-          resizeToAvoidBottomInset: !onShelf,
+          resizeToAvoidBottomInset: !woody,
           appBar: AppBar(
             title: query == null
                 ? Text(l10n.navLibrary)
@@ -125,14 +130,15 @@ class LibraryScreen extends ConsumerWidget {
                     _ => _pickTheme(context, ref),
                   },
                   itemBuilder: (_) => [
-                    PopupMenuItem(
-                      value: 'add',
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.add_box_outlined),
-                        title: Text(l10n.addShelf),
+                    if (!roomShelf)
+                      PopupMenuItem(
+                        value: 'add',
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.add_box_outlined),
+                          title: Text(l10n.addShelf),
+                        ),
                       ),
-                    ),
                     PopupMenuItem(
                       value: 'sort',
                       child: ListTile(
@@ -141,14 +147,15 @@ class LibraryScreen extends ConsumerWidget {
                         title: Text(l10n.sortShelves),
                       ),
                     ),
-                    PopupMenuItem(
-                      value: 'theme',
-                      child: ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.palette_outlined),
-                        title: Text(l10n.shelfTheme),
+                    if (!roomShelf)
+                      PopupMenuItem(
+                        value: 'theme',
+                        child: ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(Icons.palette_outlined),
+                          title: Text(l10n.shelfTheme),
+                        ),
                       ),
-                    ),
                   ],
                 ),
             ],
@@ -183,6 +190,7 @@ class LibraryScreen extends ConsumerWidget {
                 );
               }
               if (view == LibraryView.shelf) return BookshelfView(books: list);
+              if (view == LibraryView.room) return RoomView(books: list);
               return view == LibraryView.grid
                   ? GridView.builder(
                       padding: EdgeInsets.fromLTRB(
@@ -224,12 +232,14 @@ IconData viewIcon(LibraryView v) => switch (v) {
   LibraryView.grid => Icons.grid_view,
   LibraryView.list => Icons.view_list,
   LibraryView.shelf => Icons.shelves,
+  LibraryView.room => Icons.weekend_outlined,
 };
 
 String viewLabel(AppLocalizations l10n, LibraryView v) => switch (v) {
   LibraryView.grid => l10n.viewGrid,
   LibraryView.list => l10n.viewList,
   LibraryView.shelf => l10n.viewShelf,
+  LibraryView.room => l10n.viewRoom,
 };
 
 Future<void> _pickTheme(BuildContext context, WidgetRef ref) async {

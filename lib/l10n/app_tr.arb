@@ -1049,5 +1049,153 @@
   "tidyPageFailed": "Bu sayfa düzenlenemedi (az yazı, resim ya da hata); olduğu gibi duruyor",
   "pageReadBadge": "Okundu",
   "markPageUnread": "Okunmadı olarak işaretle",
-  "markPageUnreadHelp": "Sayfa yeniden okununca sayılır"
+  "markPageUnreadHelp": "Sayfa yeniden okununca sayılır",
+  "shareBook": "Kitabı paylaş",
+  "shareBookPreparing": "Kitap dosyası hazırlanıyor…",
+  "shareBookFailed": "Kitap dosyası hazırlanamadı.",
+  "importBook": "Kitap içe aktar",
+  "importBookHelp": "Biri “Kitabı paylaş” ile kitap gönderdiyse o dosyayı seç",
+  "importBookWorking": "Kitap ekleniyor…",
+  "importBookInvalid": "Bu dosya paylaşılmış bir LingoWorm kitabı değil.",
+  "importBookFailed": "Kitap eklenemedi.",
+  "importBookDone": "“{title}” kitaplığa eklendi",
+  "@importBookDone": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "importBookOpen": "Aç",
+  "scanMarks": "Çizilmiş yerleri vurgula",
+  "scanMarksHelp": "Sayfa fotoğraflarında fosforlu kalemle boyanmış ya da altı çizilmiş yerler aranıyor; bulunanlar vurgu olur.",
+  "scanMarksNone": "Çizilmiş yer bulunamadı",
+  "scanMarksProgress": "{done} / {total} sayfa",
+  "@scanMarksProgress": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "scanMarksDone": "{count} vurgu eklendi",
+  "@scanMarksDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewRoom": "Oda",
+  "roomMarket": "Dekorasyon marketi",
+  "roomCoins": "{count} jeton",
+  "@roomCoins": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "roomCoinsHelp": "Okuduğun her dakika 1, öğrendiğin her kelime 5, bitirdiğin her kitap 100, en uzun serinin her günü 10 jeton getirir.",
+  "roomBuy": "{price} jeton",
+  "@roomBuy": {
+    "placeholders": {
+      "price": {
+        "type": "int"
+      }
+    }
+  },
+  "roomPlace": "Yerleştir",
+  "roomStore": "Kaldır",
+  "roomTime": "Günün saati",
+  "roomTimeNow": "Şu an",
+  "roomTimePlay": "Bir günü oynat",
+  "roomTimeHint": "Güneş, saate ve mevsime göre pencereden girer. Saati kaydırıp günün her anını görebilirsin.",
+  "roomLamps": "Lambalar",
+  "roomLampsAuto": "Otomatik",
+  "roomLampsOn": "Açık",
+  "roomLampsOff": "Kapalı",
+  "roomBackToRoom": "Odaya dön",
+  "roomOverflow": "{count} kitap kitaplığa sığmadı",
+  "@roomOverflow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "decorDesk": "Çalışma masası",
+  "decorDeskLamp": "Masa lambası",
+  "decorArmchair": "Okuma koltuğu",
+  "decorFloorLamp": "Lambader",
+  "decorMonstera": "Deve tabanı",
+  "decorFicus": "Kauçuk ağacı",
+  "decorRugWarm": "Kiremit halı",
+  "decorRugBlue": "Lacivert halı",
+  "decorCurtains": "Keten perde",
+  "decorBlinds": "Jaluzi",
+  "decorPoster": "Dağ posteri",
+  "decorWallClock": "Duvar saati",
+  "decorTrailingPlant": "Sarmaşık saksı",
+  "decorGlobe": "Dünya küresi",
+  "decorSmallPlant": "Küçük saksı",
+  "decorShell": "Deniz kabuğu",
+  "decorTableClock": "Masa saati",
+  "decorShelfLights": "Raf ışıkları",
+  "decorFairyLights": "Peri ışıkları",
+  "roomMove": "Yerini değiştir",
+  "roomPick": "{item}: yerini seç",
+  "roomBrightness": "Oda ışığı",
+  "roomWhereDesk": "Sol duvarın dibine",
+  "roomWhereFloor": "Yere: köşe, pencere yanı, ön taraf",
+  "roomWhereSeat": "Yere: halının iki yanı",
+  "roomWhereRug": "Odanın ortasına",
+  "roomWhereWindow": "Pencereye",
+  "roomWhereWall": "Duvara",
+  "roomWhereSmall": "Kitaplığın üstü ya da gözleri, masa, pencere önü",
+  "roomWhereShelfLights": "Kitaplığın gözlerine",
+  "roomWhereFairy": "Arka duvarın üstüne",
+  "@roomPick": {
+    "placeholders": {
+      "item": {
+        "type": "String"
+      }
+    }
+  },
+  "roomMarketCases": "Kitaplık",
+  "roomMarketRoom": "Oda",
+  "roomSecModels": "Kitaplık modelleri",
+  "roomSecFinishes": "Renkler",
+  "roomSecCaseDecor": "Kitaplık süsleri ve ışığı",
+  "roomSecFurniture": "Mobilya",
+  "roomSecLighting": "Aydınlatma",
+  "roomSecPlants": "Bitkiler",
+  "roomSecWindow": "Pencere",
+  "roomSecWall": "Duvar",
+  "roomUse": "Kullan",
+  "roomInUse": "Kullanımda",
+  "caseClassic": "Klasik kitaplık",
+  "caseThin": "İnce kitaplık",
+  "caseShort": "Kısa kitaplık",
+  "caseWall": "Duvar rafı",
+  "caseTall": "Uzun kitaplık",
+  "caseWide": "Geniş kitaplık",
+  "caseGlass": "Cam raflı kitaplık",
+  "caseClassicHint": "Standart boy ve en",
+  "caseThinHint": "Dar, köşeye sığar",
+  "caseShortHint": "Alçak, üstü süs yeri",
+  "caseWallHint": "Duvara asılı yüzen raflar",
+  "caseTallHint": "Tavana yakın, çok raf",
+  "caseWideHint": "1,5 m geniş, çok kitap",
+  "caseGlassHint": "Cam raflar, ince çerçeve",
+  "finishOak": "Açık meşe",
+  "finishWalnut": "Ceviz",
+  "finishWhite": "Beyaz",
+  "finishBlack": "Siyah",
+  "finishSage": "Adaçayı",
+  "finishNavy": "Lacivert",
+  "finishRose": "Pudra pembesi"
 }

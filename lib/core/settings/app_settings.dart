@@ -7,7 +7,7 @@ import '../srs/card_type.dart';
 import '../dictionary/speech.dart';
 import '../providers.dart';
 
-enum LibraryView { grid, list, shelf }
+enum LibraryView { grid, list, shelf, room }
 
 /// Raf görünümünün teması.
 enum ShelfTheme { walnut, oak, white, dark }
@@ -79,6 +79,7 @@ class AppSettings {
     this.internetPin,
     this.googleBooksKey,
     this.badgesEarned,
+    this.room = '',
   });
 
   /// 'system' (cihaz dili), 'tr' ya da 'en'.
@@ -170,6 +171,9 @@ class AppSettings {
   /// null: rozetlere henüz hiç bakılmadı.
   final Map<String, String>? badgesEarned;
 
+  /// Oda görünümünün eşyaları ve harcanan jetonlar (`RoomState.encode`).
+  final String room;
+
   factory AppSettings.fromMap(Map<String, String> m) => AppSettings(
     uiLanguage: m['ui_language'] ?? 'system',
     defaultBookLanguage: m['default_book_language'] ?? 'en',
@@ -225,6 +229,7 @@ class AppSettings {
             for (final e in m['badges_earned']!.split(','))
               if (e.contains('@')) e.split('@')[0]: e.split('@')[1],
           },
+    room: m['room'] ?? '',
   );
 
   static Set<StudyCardType> _cardTypes(String? raw) {
@@ -272,6 +277,7 @@ class AppSettings {
     String? internetPin,
     String? Function()? googleBooksKey,
     Map<String, String>? badgesEarned,
+    String? room,
   }) => AppSettings(
     uiLanguage: uiLanguage ?? this.uiLanguage,
     defaultBookLanguage: defaultBookLanguage ?? this.defaultBookLanguage,
@@ -307,6 +313,7 @@ class AppSettings {
         ? this.googleBooksKey
         : googleBooksKey(),
     badgesEarned: badgesEarned ?? this.badgesEarned,
+    room: room ?? this.room,
   );
 }
 
@@ -491,6 +498,11 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setReaderLevel(int level) async {
     state = state.copyWith(readerLevel: level);
     await _save('reader_level', '$level');
+  }
+
+  Future<void> setRoom(String v) async {
+    state = state.copyWith(room: v);
+    await _save('room', v);
   }
 
   Future<void> setLibraryView(LibraryView v) async {

@@ -3238,6 +3238,582 @@ abstract class AppLocalizations {
   /// In tr, this message translates to:
   /// **'Sayfa yeniden okununca sayılır'**
   String get markPageUnreadHelp;
+
+  /// No description provided for @shareBook.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitabı paylaş'**
+  String get shareBook;
+
+  /// No description provided for @shareBookPreparing.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitap dosyası hazırlanıyor…'**
+  String get shareBookPreparing;
+
+  /// No description provided for @shareBookFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitap dosyası hazırlanamadı.'**
+  String get shareBookFailed;
+
+  /// No description provided for @importBook.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitap içe aktar'**
+  String get importBook;
+
+  /// No description provided for @importBookHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Biri “Kitabı paylaş” ile kitap gönderdiyse o dosyayı seç'**
+  String get importBookHelp;
+
+  /// No description provided for @importBookWorking.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitap ekleniyor…'**
+  String get importBookWorking;
+
+  /// No description provided for @importBookInvalid.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bu dosya paylaşılmış bir LingoWorm kitabı değil.'**
+  String get importBookInvalid;
+
+  /// No description provided for @importBookFailed.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitap eklenemedi.'**
+  String get importBookFailed;
+
+  /// No description provided for @importBookDone.
+  ///
+  /// In tr, this message translates to:
+  /// **'“{title}” kitaplığa eklendi'**
+  String importBookDone(String title);
+
+  /// No description provided for @importBookOpen.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aç'**
+  String get importBookOpen;
+
+  /// No description provided for @scanMarks.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çizilmiş yerleri vurgula'**
+  String get scanMarks;
+
+  /// No description provided for @scanMarksHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sayfa fotoğraflarında fosforlu kalemle boyanmış ya da altı çizilmiş yerler aranıyor; bulunanlar vurgu olur.'**
+  String get scanMarksHelp;
+
+  /// No description provided for @scanMarksNone.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çizilmiş yer bulunamadı'**
+  String get scanMarksNone;
+
+  /// No description provided for @scanMarksProgress.
+  ///
+  /// In tr, this message translates to:
+  /// **'{done} / {total} sayfa'**
+  String scanMarksProgress(int done, int total);
+
+  /// No description provided for @scanMarksDone.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} vurgu eklendi'**
+  String scanMarksDone(int count);
+
+  /// No description provided for @viewRoom.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oda'**
+  String get viewRoom;
+
+  /// No description provided for @roomMarket.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dekorasyon marketi'**
+  String get roomMarket;
+
+  /// No description provided for @roomCoins.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} jeton'**
+  String roomCoins(int count);
+
+  /// No description provided for @roomCoinsHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okuduğun her dakika 1, öğrendiğin her kelime 5, bitirdiğin her kitap 100, en uzun serinin her günü 10 jeton getirir.'**
+  String get roomCoinsHelp;
+
+  /// No description provided for @roomBuy.
+  ///
+  /// In tr, this message translates to:
+  /// **'{price} jeton'**
+  String roomBuy(int price);
+
+  /// No description provided for @roomPlace.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yerleştir'**
+  String get roomPlace;
+
+  /// No description provided for @roomStore.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kaldır'**
+  String get roomStore;
+
+  /// No description provided for @roomTime.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günün saati'**
+  String get roomTime;
+
+  /// No description provided for @roomTimeNow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şu an'**
+  String get roomTimeNow;
+
+  /// No description provided for @roomTimePlay.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bir günü oynat'**
+  String get roomTimePlay;
+
+  /// No description provided for @roomTimeHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Güneş, saate ve mevsime göre pencereden girer. Saati kaydırıp günün her anını görebilirsin.'**
+  String get roomTimeHint;
+
+  /// No description provided for @roomLamps.
+  ///
+  /// In tr, this message translates to:
+  /// **'Lambalar'**
+  String get roomLamps;
+
+  /// No description provided for @roomLampsAuto.
+  ///
+  /// In tr, this message translates to:
+  /// **'Otomatik'**
+  String get roomLampsAuto;
+
+  /// No description provided for @roomLampsOn.
+  ///
+  /// In tr, this message translates to:
+  /// **'Açık'**
+  String get roomLampsOn;
+
+  /// No description provided for @roomLampsOff.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapalı'**
+  String get roomLampsOff;
+
+  /// No description provided for @roomBackToRoom.
+  ///
+  /// In tr, this message translates to:
+  /// **'Odaya dön'**
+  String get roomBackToRoom;
+
+  /// No description provided for @roomOverflow.
+  ///
+  /// In tr, this message translates to:
+  /// **'{count} kitap kitaplığa sığmadı'**
+  String roomOverflow(int count);
+
+  /// No description provided for @decorDesk.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çalışma masası'**
+  String get decorDesk;
+
+  /// No description provided for @decorDeskLamp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Masa lambası'**
+  String get decorDeskLamp;
+
+  /// No description provided for @decorArmchair.
+  ///
+  /// In tr, this message translates to:
+  /// **'Okuma koltuğu'**
+  String get decorArmchair;
+
+  /// No description provided for @decorFloorLamp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Lambader'**
+  String get decorFloorLamp;
+
+  /// No description provided for @decorMonstera.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deve tabanı'**
+  String get decorMonstera;
+
+  /// No description provided for @decorFicus.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kauçuk ağacı'**
+  String get decorFicus;
+
+  /// No description provided for @decorRugWarm.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kiremit halı'**
+  String get decorRugWarm;
+
+  /// No description provided for @decorRugBlue.
+  ///
+  /// In tr, this message translates to:
+  /// **'Lacivert halı'**
+  String get decorRugBlue;
+
+  /// No description provided for @decorCurtains.
+  ///
+  /// In tr, this message translates to:
+  /// **'Keten perde'**
+  String get decorCurtains;
+
+  /// No description provided for @decorBlinds.
+  ///
+  /// In tr, this message translates to:
+  /// **'Jaluzi'**
+  String get decorBlinds;
+
+  /// No description provided for @decorPoster.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dağ posteri'**
+  String get decorPoster;
+
+  /// No description provided for @decorWallClock.
+  ///
+  /// In tr, this message translates to:
+  /// **'Duvar saati'**
+  String get decorWallClock;
+
+  /// No description provided for @decorTrailingPlant.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sarmaşık saksı'**
+  String get decorTrailingPlant;
+
+  /// No description provided for @decorGlobe.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dünya küresi'**
+  String get decorGlobe;
+
+  /// No description provided for @decorSmallPlant.
+  ///
+  /// In tr, this message translates to:
+  /// **'Küçük saksı'**
+  String get decorSmallPlant;
+
+  /// No description provided for @decorShell.
+  ///
+  /// In tr, this message translates to:
+  /// **'Deniz kabuğu'**
+  String get decorShell;
+
+  /// No description provided for @decorTableClock.
+  ///
+  /// In tr, this message translates to:
+  /// **'Masa saati'**
+  String get decorTableClock;
+
+  /// No description provided for @decorShelfLights.
+  ///
+  /// In tr, this message translates to:
+  /// **'Raf ışıkları'**
+  String get decorShelfLights;
+
+  /// No description provided for @decorFairyLights.
+  ///
+  /// In tr, this message translates to:
+  /// **'Peri ışıkları'**
+  String get decorFairyLights;
+
+  /// No description provided for @roomMove.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yerini değiştir'**
+  String get roomMove;
+
+  /// No description provided for @roomPick.
+  ///
+  /// In tr, this message translates to:
+  /// **'{item}: yerini seç'**
+  String roomPick(String item);
+
+  /// No description provided for @roomBrightness.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oda ışığı'**
+  String get roomBrightness;
+
+  /// No description provided for @roomWhereDesk.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sol duvarın dibine'**
+  String get roomWhereDesk;
+
+  /// No description provided for @roomWhereFloor.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yere: köşe, pencere yanı, ön taraf'**
+  String get roomWhereFloor;
+
+  /// No description provided for @roomWhereSeat.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yere: halının iki yanı'**
+  String get roomWhereSeat;
+
+  /// No description provided for @roomWhereRug.
+  ///
+  /// In tr, this message translates to:
+  /// **'Odanın ortasına'**
+  String get roomWhereRug;
+
+  /// No description provided for @roomWhereWindow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Pencereye'**
+  String get roomWhereWindow;
+
+  /// No description provided for @roomWhereWall.
+  ///
+  /// In tr, this message translates to:
+  /// **'Duvara'**
+  String get roomWhereWall;
+
+  /// No description provided for @roomWhereSmall.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitaplığın üstü ya da gözleri, masa, pencere önü'**
+  String get roomWhereSmall;
+
+  /// No description provided for @roomWhereShelfLights.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitaplığın gözlerine'**
+  String get roomWhereShelfLights;
+
+  /// No description provided for @roomWhereFairy.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arka duvarın üstüne'**
+  String get roomWhereFairy;
+
+  /// No description provided for @roomMarketCases.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitaplık'**
+  String get roomMarketCases;
+
+  /// No description provided for @roomMarketRoom.
+  ///
+  /// In tr, this message translates to:
+  /// **'Oda'**
+  String get roomMarketRoom;
+
+  /// No description provided for @roomSecModels.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitaplık modelleri'**
+  String get roomSecModels;
+
+  /// No description provided for @roomSecFinishes.
+  ///
+  /// In tr, this message translates to:
+  /// **'Renkler'**
+  String get roomSecFinishes;
+
+  /// No description provided for @roomSecCaseDecor.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kitaplık süsleri ve ışığı'**
+  String get roomSecCaseDecor;
+
+  /// No description provided for @roomSecFurniture.
+  ///
+  /// In tr, this message translates to:
+  /// **'Mobilya'**
+  String get roomSecFurniture;
+
+  /// No description provided for @roomSecLighting.
+  ///
+  /// In tr, this message translates to:
+  /// **'Aydınlatma'**
+  String get roomSecLighting;
+
+  /// No description provided for @roomSecPlants.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bitkiler'**
+  String get roomSecPlants;
+
+  /// No description provided for @roomSecWindow.
+  ///
+  /// In tr, this message translates to:
+  /// **'Pencere'**
+  String get roomSecWindow;
+
+  /// No description provided for @roomSecWall.
+  ///
+  /// In tr, this message translates to:
+  /// **'Duvar'**
+  String get roomSecWall;
+
+  /// No description provided for @roomUse.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kullan'**
+  String get roomUse;
+
+  /// No description provided for @roomInUse.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kullanımda'**
+  String get roomInUse;
+
+  /// No description provided for @caseClassic.
+  ///
+  /// In tr, this message translates to:
+  /// **'Klasik kitaplık'**
+  String get caseClassic;
+
+  /// No description provided for @caseThin.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnce kitaplık'**
+  String get caseThin;
+
+  /// No description provided for @caseShort.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kısa kitaplık'**
+  String get caseShort;
+
+  /// No description provided for @caseWall.
+  ///
+  /// In tr, this message translates to:
+  /// **'Duvar rafı'**
+  String get caseWall;
+
+  /// No description provided for @caseTall.
+  ///
+  /// In tr, this message translates to:
+  /// **'Uzun kitaplık'**
+  String get caseTall;
+
+  /// No description provided for @caseWide.
+  ///
+  /// In tr, this message translates to:
+  /// **'Geniş kitaplık'**
+  String get caseWide;
+
+  /// No description provided for @caseGlass.
+  ///
+  /// In tr, this message translates to:
+  /// **'Cam raflı kitaplık'**
+  String get caseGlass;
+
+  /// No description provided for @caseClassicHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Standart boy ve en'**
+  String get caseClassicHint;
+
+  /// No description provided for @caseThinHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dar, köşeye sığar'**
+  String get caseThinHint;
+
+  /// No description provided for @caseShortHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Alçak, üstü süs yeri'**
+  String get caseShortHint;
+
+  /// No description provided for @caseWallHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Duvara asılı yüzen raflar'**
+  String get caseWallHint;
+
+  /// No description provided for @caseTallHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tavana yakın, çok raf'**
+  String get caseTallHint;
+
+  /// No description provided for @caseWideHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'1,5 m geniş, çok kitap'**
+  String get caseWideHint;
+
+  /// No description provided for @caseGlassHint.
+  ///
+  /// In tr, this message translates to:
+  /// **'Cam raflar, ince çerçeve'**
+  String get caseGlassHint;
+
+  /// No description provided for @finishOak.
+  ///
+  /// In tr, this message translates to:
+  /// **'Açık meşe'**
+  String get finishOak;
+
+  /// No description provided for @finishWalnut.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ceviz'**
+  String get finishWalnut;
+
+  /// No description provided for @finishWhite.
+  ///
+  /// In tr, this message translates to:
+  /// **'Beyaz'**
+  String get finishWhite;
+
+  /// No description provided for @finishBlack.
+  ///
+  /// In tr, this message translates to:
+  /// **'Siyah'**
+  String get finishBlack;
+
+  /// No description provided for @finishSage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Adaçayı'**
+  String get finishSage;
+
+  /// No description provided for @finishNavy.
+  ///
+  /// In tr, this message translates to:
+  /// **'Lacivert'**
+  String get finishNavy;
+
+  /// No description provided for @finishRose.
+  ///
+  /// In tr, this message translates to:
+  /// **'Pudra pembesi'**
+  String get finishRose;
 }
 
 class _AppLocalizationsDelegate

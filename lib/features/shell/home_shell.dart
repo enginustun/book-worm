@@ -22,7 +22,9 @@ class HomeShell extends ConsumerWidget {
     final (view, shelfTheme) = ref.watch(
       settingsProvider.select((s) => (s.libraryView, s.shelfTheme)),
     );
-    final onShelf = shell.currentIndex == 0 && view == LibraryView.shelf;
+    final onShelf =
+        shell.currentIndex == 0 &&
+        (view == LibraryView.shelf || view == LibraryView.room);
     final base = Theme.of(context);
     void go(int i) =>
         shell.goBranch(i, initialLocation: i == shell.currentIndex);

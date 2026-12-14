@@ -1,4 +1,4 @@
-import 'dart:ui' show lerpDouble;
+import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -283,7 +283,11 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
                   ? (detailBookCenter(context), detailBookHeight / bookHeight)
                   : (widget.from.center, shelfSize.height / bookHeight / zoom);
               final center = Offset.lerp(start, target, t)!;
-              final scale = lerpDouble(startScale, 1, t)!;
+              // Büyüme üstel ve geç gider: raf küçükken (oda) kitap yolun başında
+              // kocaman görünmesin; dönerken de önce küçülür, sonra rafına gider.
+              final scale = startScale <= 0
+                  ? 1.0
+                  : startScale * math.pow(1 / startScale, t * t).toDouble();
               final turn = _toDetail ? 0.0 : widget.angle * (1 - t);
               return Positioned(
                 left: center.dx - screen.width / 2,

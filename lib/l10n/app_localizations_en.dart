@@ -1837,4 +1837,310 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get markPageUnreadHelp => 'Counts again once you read it';
+
+  @override
+  String get shareBook => 'Share book';
+
+  @override
+  String get shareBookPreparing => 'Preparing the book file…';
+
+  @override
+  String get shareBookFailed => 'Couldn\'t prepare the book file.';
+
+  @override
+  String get importBook => 'Import a book';
+
+  @override
+  String get importBookHelp =>
+      'If someone sent you a book with “Share book”, choose that file';
+
+  @override
+  String get importBookWorking => 'Adding the book…';
+
+  @override
+  String get importBookInvalid => 'This file is not a shared LingoWorm book.';
+
+  @override
+  String get importBookFailed => 'Couldn\'t add the book.';
+
+  @override
+  String importBookDone(String title) {
+    return '“$title” added to your library';
+  }
+
+  @override
+  String get importBookOpen => 'Open';
+
+  @override
+  String get scanMarks => 'Highlight marked passages';
+
+  @override
+  String get scanMarksHelp =>
+      'Looking for highlighter and underlined passages in the page photos; found ones become highlights.';
+
+  @override
+  String get scanMarksNone => 'No marked passages found';
+
+  @override
+  String scanMarksProgress(int done, int total) {
+    return '$done / $total pages';
+  }
+
+  @override
+  String scanMarksDone(int count) {
+    return '$count highlights added';
+  }
+
+  @override
+  String get viewRoom => 'Room';
+
+  @override
+  String get roomMarket => 'Decor shop';
+
+  @override
+  String roomCoins(int count) {
+    return '$count coins';
+  }
+
+  @override
+  String get roomCoinsHelp =>
+      'Every minute you read earns 1 coin, every word you learn 5, every book you finish 100 and each day of your longest streak 10.';
+
+  @override
+  String roomBuy(int price) {
+    return '$price coins';
+  }
+
+  @override
+  String get roomPlace => 'Place';
+
+  @override
+  String get roomStore => 'Put away';
+
+  @override
+  String get roomTime => 'Time of day';
+
+  @override
+  String get roomTimeNow => 'Now';
+
+  @override
+  String get roomTimePlay => 'Play a day';
+
+  @override
+  String get roomTimeHint =>
+      'Sunlight comes through the window by the hour and season. Drag the time to see any moment of the day.';
+
+  @override
+  String get roomLamps => 'Lamps';
+
+  @override
+  String get roomLampsAuto => 'Auto';
+
+  @override
+  String get roomLampsOn => 'On';
+
+  @override
+  String get roomLampsOff => 'Off';
+
+  @override
+  String get roomBackToRoom => 'Back to room';
+
+  @override
+  String roomOverflow(int count) {
+    return '$count books didn\'t fit on the bookcase';
+  }
+
+  @override
+  String get decorDesk => 'Desk';
+
+  @override
+  String get decorDeskLamp => 'Desk lamp';
+
+  @override
+  String get decorArmchair => 'Reading chair';
+
+  @override
+  String get decorFloorLamp => 'Floor lamp';
+
+  @override
+  String get decorMonstera => 'Monstera';
+
+  @override
+  String get decorFicus => 'Rubber plant';
+
+  @override
+  String get decorRugWarm => 'Terracotta rug';
+
+  @override
+  String get decorRugBlue => 'Navy rug';
+
+  @override
+  String get decorCurtains => 'Linen curtains';
+
+  @override
+  String get decorBlinds => 'Blinds';
+
+  @override
+  String get decorPoster => 'Mountain poster';
+
+  @override
+  String get decorWallClock => 'Wall clock';
+
+  @override
+  String get decorTrailingPlant => 'Trailing plant';
+
+  @override
+  String get decorGlobe => 'Globe';
+
+  @override
+  String get decorSmallPlant => 'Small plant';
+
+  @override
+  String get decorShell => 'Seashell';
+
+  @override
+  String get decorTableClock => 'Table clock';
+
+  @override
+  String get decorShelfLights => 'Shelf lights';
+
+  @override
+  String get decorFairyLights => 'Fairy lights';
+
+  @override
+  String get roomMove => 'Move';
+
+  @override
+  String roomPick(String item) {
+    return '$item: pick a spot';
+  }
+
+  @override
+  String get roomBrightness => 'Room light';
+
+  @override
+  String get roomWhereDesk => 'Against the left wall';
+
+  @override
+  String get roomWhereFloor => 'Floor: corner, by the window, front';
+
+  @override
+  String get roomWhereSeat => 'Floor: either side of the rug';
+
+  @override
+  String get roomWhereRug => 'Middle of the room';
+
+  @override
+  String get roomWhereWindow => 'On the window';
+
+  @override
+  String get roomWhereWall => 'On the wall';
+
+  @override
+  String get roomWhereSmall => 'Bookcase top or shelves, desk, window sill';
+
+  @override
+  String get roomWhereShelfLights => 'Inside the bookcase';
+
+  @override
+  String get roomWhereFairy => 'Along the back wall';
+
+  @override
+  String get roomMarketCases => 'Bookcase';
+
+  @override
+  String get roomMarketRoom => 'Room';
+
+  @override
+  String get roomSecModels => 'Bookcase models';
+
+  @override
+  String get roomSecFinishes => 'Colors';
+
+  @override
+  String get roomSecCaseDecor => 'Bookcase decor and lights';
+
+  @override
+  String get roomSecFurniture => 'Furniture';
+
+  @override
+  String get roomSecLighting => 'Lighting';
+
+  @override
+  String get roomSecPlants => 'Plants';
+
+  @override
+  String get roomSecWindow => 'Window';
+
+  @override
+  String get roomSecWall => 'Wall';
+
+  @override
+  String get roomUse => 'Use';
+
+  @override
+  String get roomInUse => 'In use';
+
+  @override
+  String get caseClassic => 'Classic bookcase';
+
+  @override
+  String get caseThin => 'Slim bookcase';
+
+  @override
+  String get caseShort => 'Low bookcase';
+
+  @override
+  String get caseWall => 'Wall shelves';
+
+  @override
+  String get caseTall => 'Tall bookcase';
+
+  @override
+  String get caseWide => 'Wide bookcase';
+
+  @override
+  String get caseGlass => 'Glass-shelf bookcase';
+
+  @override
+  String get caseClassicHint => 'Standard height and width';
+
+  @override
+  String get caseThinHint => 'Narrow, fits a corner';
+
+  @override
+  String get caseShortHint => 'Low, room on top';
+
+  @override
+  String get caseWallHint => 'Floating shelves on the wall';
+
+  @override
+  String get caseTallHint => 'Near the ceiling, many shelves';
+
+  @override
+  String get caseWideHint => '1.5 m wide, lots of books';
+
+  @override
+  String get caseGlassHint => 'Glass shelves, slim frame';
+
+  @override
+  String get finishOak => 'Light oak';
+
+  @override
+  String get finishWalnut => 'Walnut';
+
+  @override
+  String get finishWhite => 'White';
+
+  @override
+  String get finishBlack => 'Black';
+
+  @override
+  String get finishSage => 'Sage';
+
+  @override
+  String get finishNavy => 'Navy';
+
+  @override
+  String get finishRose => 'Blush pink';
 }

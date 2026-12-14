@@ -1793,4 +1793,312 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get markPageUnreadHelp => 'Sayfa yeniden okununca sayılır';
+
+  @override
+  String get shareBook => 'Kitabı paylaş';
+
+  @override
+  String get shareBookPreparing => 'Kitap dosyası hazırlanıyor…';
+
+  @override
+  String get shareBookFailed => 'Kitap dosyası hazırlanamadı.';
+
+  @override
+  String get importBook => 'Kitap içe aktar';
+
+  @override
+  String get importBookHelp =>
+      'Biri “Kitabı paylaş” ile kitap gönderdiyse o dosyayı seç';
+
+  @override
+  String get importBookWorking => 'Kitap ekleniyor…';
+
+  @override
+  String get importBookInvalid =>
+      'Bu dosya paylaşılmış bir LingoWorm kitabı değil.';
+
+  @override
+  String get importBookFailed => 'Kitap eklenemedi.';
+
+  @override
+  String importBookDone(String title) {
+    return '“$title” kitaplığa eklendi';
+  }
+
+  @override
+  String get importBookOpen => 'Aç';
+
+  @override
+  String get scanMarks => 'Çizilmiş yerleri vurgula';
+
+  @override
+  String get scanMarksHelp =>
+      'Sayfa fotoğraflarında fosforlu kalemle boyanmış ya da altı çizilmiş yerler aranıyor; bulunanlar vurgu olur.';
+
+  @override
+  String get scanMarksNone => 'Çizilmiş yer bulunamadı';
+
+  @override
+  String scanMarksProgress(int done, int total) {
+    return '$done / $total sayfa';
+  }
+
+  @override
+  String scanMarksDone(int count) {
+    return '$count vurgu eklendi';
+  }
+
+  @override
+  String get viewRoom => 'Oda';
+
+  @override
+  String get roomMarket => 'Dekorasyon marketi';
+
+  @override
+  String roomCoins(int count) {
+    return '$count jeton';
+  }
+
+  @override
+  String get roomCoinsHelp =>
+      'Okuduğun her dakika 1, öğrendiğin her kelime 5, bitirdiğin her kitap 100, en uzun serinin her günü 10 jeton getirir.';
+
+  @override
+  String roomBuy(int price) {
+    return '$price jeton';
+  }
+
+  @override
+  String get roomPlace => 'Yerleştir';
+
+  @override
+  String get roomStore => 'Kaldır';
+
+  @override
+  String get roomTime => 'Günün saati';
+
+  @override
+  String get roomTimeNow => 'Şu an';
+
+  @override
+  String get roomTimePlay => 'Bir günü oynat';
+
+  @override
+  String get roomTimeHint =>
+      'Güneş, saate ve mevsime göre pencereden girer. Saati kaydırıp günün her anını görebilirsin.';
+
+  @override
+  String get roomLamps => 'Lambalar';
+
+  @override
+  String get roomLampsAuto => 'Otomatik';
+
+  @override
+  String get roomLampsOn => 'Açık';
+
+  @override
+  String get roomLampsOff => 'Kapalı';
+
+  @override
+  String get roomBackToRoom => 'Odaya dön';
+
+  @override
+  String roomOverflow(int count) {
+    return '$count kitap kitaplığa sığmadı';
+  }
+
+  @override
+  String get decorDesk => 'Çalışma masası';
+
+  @override
+  String get decorDeskLamp => 'Masa lambası';
+
+  @override
+  String get decorArmchair => 'Okuma koltuğu';
+
+  @override
+  String get decorFloorLamp => 'Lambader';
+
+  @override
+  String get decorMonstera => 'Deve tabanı';
+
+  @override
+  String get decorFicus => 'Kauçuk ağacı';
+
+  @override
+  String get decorRugWarm => 'Kiremit halı';
+
+  @override
+  String get decorRugBlue => 'Lacivert halı';
+
+  @override
+  String get decorCurtains => 'Keten perde';
+
+  @override
+  String get decorBlinds => 'Jaluzi';
+
+  @override
+  String get decorPoster => 'Dağ posteri';
+
+  @override
+  String get decorWallClock => 'Duvar saati';
+
+  @override
+  String get decorTrailingPlant => 'Sarmaşık saksı';
+
+  @override
+  String get decorGlobe => 'Dünya küresi';
+
+  @override
+  String get decorSmallPlant => 'Küçük saksı';
+
+  @override
+  String get decorShell => 'Deniz kabuğu';
+
+  @override
+  String get decorTableClock => 'Masa saati';
+
+  @override
+  String get decorShelfLights => 'Raf ışıkları';
+
+  @override
+  String get decorFairyLights => 'Peri ışıkları';
+
+  @override
+  String get roomMove => 'Yerini değiştir';
+
+  @override
+  String roomPick(String item) {
+    return '$item: yerini seç';
+  }
+
+  @override
+  String get roomBrightness => 'Oda ışığı';
+
+  @override
+  String get roomWhereDesk => 'Sol duvarın dibine';
+
+  @override
+  String get roomWhereFloor => 'Yere: köşe, pencere yanı, ön taraf';
+
+  @override
+  String get roomWhereSeat => 'Yere: halının iki yanı';
+
+  @override
+  String get roomWhereRug => 'Odanın ortasına';
+
+  @override
+  String get roomWhereWindow => 'Pencereye';
+
+  @override
+  String get roomWhereWall => 'Duvara';
+
+  @override
+  String get roomWhereSmall =>
+      'Kitaplığın üstü ya da gözleri, masa, pencere önü';
+
+  @override
+  String get roomWhereShelfLights => 'Kitaplığın gözlerine';
+
+  @override
+  String get roomWhereFairy => 'Arka duvarın üstüne';
+
+  @override
+  String get roomMarketCases => 'Kitaplık';
+
+  @override
+  String get roomMarketRoom => 'Oda';
+
+  @override
+  String get roomSecModels => 'Kitaplık modelleri';
+
+  @override
+  String get roomSecFinishes => 'Renkler';
+
+  @override
+  String get roomSecCaseDecor => 'Kitaplık süsleri ve ışığı';
+
+  @override
+  String get roomSecFurniture => 'Mobilya';
+
+  @override
+  String get roomSecLighting => 'Aydınlatma';
+
+  @override
+  String get roomSecPlants => 'Bitkiler';
+
+  @override
+  String get roomSecWindow => 'Pencere';
+
+  @override
+  String get roomSecWall => 'Duvar';
+
+  @override
+  String get roomUse => 'Kullan';
+
+  @override
+  String get roomInUse => 'Kullanımda';
+
+  @override
+  String get caseClassic => 'Klasik kitaplık';
+
+  @override
+  String get caseThin => 'İnce kitaplık';
+
+  @override
+  String get caseShort => 'Kısa kitaplık';
+
+  @override
+  String get caseWall => 'Duvar rafı';
+
+  @override
+  String get caseTall => 'Uzun kitaplık';
+
+  @override
+  String get caseWide => 'Geniş kitaplık';
+
+  @override
+  String get caseGlass => 'Cam raflı kitaplık';
+
+  @override
+  String get caseClassicHint => 'Standart boy ve en';
+
+  @override
+  String get caseThinHint => 'Dar, köşeye sığar';
+
+  @override
+  String get caseShortHint => 'Alçak, üstü süs yeri';
+
+  @override
+  String get caseWallHint => 'Duvara asılı yüzen raflar';
+
+  @override
+  String get caseTallHint => 'Tavana yakın, çok raf';
+
+  @override
+  String get caseWideHint => '1,5 m geniş, çok kitap';
+
+  @override
+  String get caseGlassHint => 'Cam raflar, ince çerçeve';
+
+  @override
+  String get finishOak => 'Açık meşe';
+
+  @override
+  String get finishWalnut => 'Ceviz';
+
+  @override
+  String get finishWhite => 'Beyaz';
+
+  @override
+  String get finishBlack => 'Siyah';
+
+  @override
+  String get finishSage => 'Adaçayı';
+
+  @override
+  String get finishNavy => 'Lacivert';
+
+  @override
+  String get finishRose => 'Pudra pembesi';
 }
