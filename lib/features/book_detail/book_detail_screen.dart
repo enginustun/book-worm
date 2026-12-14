@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,20 +6,20 @@ import '../../core/db/database.dart';
 import '../../core/languages/languages.dart';
 import '../../core/levels/cefr.dart';
 import '../../core/providers.dart';
+import '../../core/settings/app_settings.dart';
 import '../../core/theme/app_mood.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/book_meta.dart';
 import '../../widgets/file_size.dart';
 import '../book3d/book3d.dart';
 import '../book3d/book_open_route.dart';
-import '../spine/spine_capture.dart';
 import 'toc_list.dart';
 import '../cards/card_list.dart';
 import '../cards/cards_screen.dart';
 import '../highlights/highlights_ui.dart';
 import '../pages/pages_grid.dart';
-import '../scanner/page_camera.dart';
 import 'book_actions.dart';
+import 'book_photos.dart';
 
 /// Detaydaki dönen kitabın boyu ve alanı (raftan gelen kitap buraya iner).
 const detailBookHeight = 220.0;
@@ -125,6 +124,9 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final book = ref.watch(bookProvider(widget.bookId));
+    final online = ref.watch(
+      settingsProvider.select((s) => s.internetFeatures),
+    );
     return book.when(
       loading: () =>
           const Scaffold(body: Center(child: CircularProgressIndicator())),
@@ -149,10 +151,31 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
                 PopupMenuButton<String>(
                   onSelected: (v) {
                     if (v == 'delete') confirmDeleteBook(context, book);
-                    if (v == 'back') _addBackCover(context, ref, book);
-                    if (v == 'spine') _addSpine(context, ref, book);
+                    switch (v) {
+                      case 'front':
+                        retakeBookPhoto(context, ref, book, BookPhoto.front);
+                      case 'front_online':
+                        _fetchCover(book);
+                      case 'back':
+                        retakeBookPhoto(context, ref, book, BookPhoto.back);
+                      case 'spine':
+                        retakeBookPhoto(context, ref, book, BookPhoto.spine);
+                    }
                   },
                   itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'front',
+                      child: Text(
+                        book.coverPath == null
+                            ? l10n.addFrontCover
+                            : l10n.retakeFrontCover,
+                      ),
+                    ),
+                    if (online)
+                      PopupMenuItem(
+                        value: 'front_online',
+                        child: Text(l10n.fetchCoverOnline),
+                      ),
                     PopupMenuItem(
                       value: 'back',
                       child: Text(
@@ -229,37 +252,14 @@ class _BookDetailScreenState extends ConsumerState<BookDetailScreen> {
     );
   }
 
-  Future<void> _addBackCover(
-    BuildContext context,
-    WidgetRef ref,
-    Book book,
-  ) async {
-    final l10n = AppLocalizations.of(context);
-    final path = await Navigator.of(context, rootNavigator: true).push<String>(
-      MaterialPageRoute(
-        fullscreenDialog: true,
-        builder: (_) => CaptureImageScreen(title: l10n.stepBackCover),
-      ),
-    );
-    if (path == null) return;
-    final files = ref.read(appFilesProvider);
-    final saved = await files.saveBookImage(path, name: 'back');
-    await ref
-        .read(databaseProvider)
-        .updateBook(book.id, BooksCompanion(backCoverPath: Value(saved)));
-    await files.deleteIfExists(book.backCoverPath);
+  /// Kapağı internetten getirir; bulunamazsa ya da indirilemezse not.
+  Future<void> _fetchCover(Book book) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final result = await fetchCoverOnline(context, ref, book);
+    if (result.note case final note?) {
+      messenger.showSnackBar(SnackBar(content: Text(note)));
+    }
   }
-}
-
-Future<void> _addSpine(BuildContext context, WidgetRef ref, Book book) async {
-  final path = await captureSpine(context);
-  if (path == null) return;
-  final files = ref.read(appFilesProvider);
-  final saved = await files.saveBookImage(path, name: 'spine');
-  await ref
-      .read(databaseProvider)
-      .updateBook(book.id, BooksCompanion(spinePath: Value(saved)));
-  await files.deleteIfExists(book.spinePath);
 }
 
 class _Header extends StatefulWidget {

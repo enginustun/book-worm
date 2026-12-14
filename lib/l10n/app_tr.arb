@@ -698,6 +698,21 @@
   "otherCoversNone": "Başka kapak bulunamadı",
   "otherCoversFailed": "Kapaklar alınamadı. İnternet bağlantını kontrol et.",
   "coverDownloadFailed": "Kapak indirilemedi",
+  "fetchCover": "İnternetten getir",
+  "@fetchCover": {
+    "description": "Kapağı olmayan kitabın kapağını ada ve yazara göre internetten bulup takar"
+  },
+  "coverNotFound": "İnternette bu kitabın kapağı bulunamadı",
+  "fetchCoverOnline": "Kapağı internetten getir",
+  "addFrontCover": "Ön kapak ekle",
+  "retakeFrontCover": "Ön kapağı yeniden çek",
+  "retakeCover": "Kapağı yeniden çek",
+  "pickFrontCover": "Kapağı seç",
+  "pickBackCover": "Arka kapak da bulundu: istersen seç",
+  "bookPhotos": "Fotoğraflar",
+  "@bookPhotos": {
+    "description": "Kitabın kapak ve sırt fotoğraflarını değiştirme penceresi"
+  },
   "googleBooksKey": "Google Books anahtarı",
   "googleBooksKeySaved": "Kayıtlı (••••{end})",
   "@googleBooksKeySaved": {

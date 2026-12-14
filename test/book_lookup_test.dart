@@ -145,6 +145,9 @@ void main() {
       (ol(3), null),
     ]);
     expect(r.first.previewUrl, endsWith('/1-M.jpg'));
+    // Aynı kapağın başka baskısındaki ek görsel (arka kapak) korunur.
+    expect(r.first.extraImages, [ol(99)]);
+    expect(r[1].extraImages, isEmpty);
   });
 
   test('çok baskıda en yeni $maxEditionCovers kapak kalır', () {

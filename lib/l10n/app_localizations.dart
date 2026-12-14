@@ -2309,6 +2309,60 @@ abstract class AppLocalizations {
   /// **'Kapak indirilemedi'**
   String get coverDownloadFailed;
 
+  /// Kapağı olmayan kitabın kapağını ada ve yazara göre internetten bulup takar
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternetten getir'**
+  String get fetchCover;
+
+  /// No description provided for @coverNotFound.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternette bu kitabın kapağı bulunamadı'**
+  String get coverNotFound;
+
+  /// No description provided for @fetchCoverOnline.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapağı internetten getir'**
+  String get fetchCoverOnline;
+
+  /// No description provided for @addFrontCover.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ön kapak ekle'**
+  String get addFrontCover;
+
+  /// No description provided for @retakeFrontCover.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ön kapağı yeniden çek'**
+  String get retakeFrontCover;
+
+  /// No description provided for @retakeCover.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapağı yeniden çek'**
+  String get retakeCover;
+
+  /// No description provided for @pickFrontCover.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapağı seç'**
+  String get pickFrontCover;
+
+  /// No description provided for @pickBackCover.
+  ///
+  /// In tr, this message translates to:
+  /// **'Arka kapak da bulundu: istersen seç'**
+  String get pickBackCover;
+
+  /// Kitabın kapak ve sırt fotoğraflarını değiştirme penceresi
+  ///
+  /// In tr, this message translates to:
+  /// **'Fotoğraflar'**
+  String get bookPhotos;
+
   /// No description provided for @googleBooksKey.
   ///
   /// In tr, this message translates to:

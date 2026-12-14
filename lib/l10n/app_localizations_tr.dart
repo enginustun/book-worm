@@ -1264,6 +1264,33 @@ class AppLocalizationsTr extends AppLocalizations {
   String get coverDownloadFailed => 'Kapak indirilemedi';
 
   @override
+  String get fetchCover => 'İnternetten getir';
+
+  @override
+  String get coverNotFound => 'İnternette bu kitabın kapağı bulunamadı';
+
+  @override
+  String get fetchCoverOnline => 'Kapağı internetten getir';
+
+  @override
+  String get addFrontCover => 'Ön kapak ekle';
+
+  @override
+  String get retakeFrontCover => 'Ön kapağı yeniden çek';
+
+  @override
+  String get retakeCover => 'Kapağı yeniden çek';
+
+  @override
+  String get pickFrontCover => 'Kapağı seç';
+
+  @override
+  String get pickBackCover => 'Arka kapak da bulundu: istersen seç';
+
+  @override
+  String get bookPhotos => 'Fotoğraflar';
+
+  @override
   String get googleBooksKey => 'Google Books anahtarı';
 
   @override

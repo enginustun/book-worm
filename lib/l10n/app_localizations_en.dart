@@ -1300,6 +1300,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coverDownloadFailed => 'Couldn\'t download the cover';
 
   @override
+  String get fetchCover => 'Get online';
+
+  @override
+  String get coverNotFound => 'Couldn\'t find a cover for this book online';
+
+  @override
+  String get fetchCoverOnline => 'Find cover online';
+
+  @override
+  String get addFrontCover => 'Add front cover';
+
+  @override
+  String get retakeFrontCover => 'Retake front cover';
+
+  @override
+  String get retakeCover => 'Retake cover';
+
+  @override
+  String get pickFrontCover => 'Choose the cover';
+
+  @override
+  String get pickBackCover => 'A back cover was found too: pick it if you like';
+
+  @override
+  String get bookPhotos => 'Photos';
+
+  @override
   String get googleBooksKey => 'Google Books key';
 
   @override

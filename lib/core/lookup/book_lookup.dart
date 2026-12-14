@@ -63,10 +63,19 @@ class BookMatch {
 
 /// Bir kitabın seçilebilecek kapaklarından biri.
 class CoverOption {
-  const CoverOption({required this.url, required this.source, this.year});
+  const CoverOption({
+    required this.url,
+    required this.source,
+    this.year,
+    this.extraImages = const [],
+  });
 
   final String url;
   final LookupSource source;
+
+  /// Baskının ön kapaktan sonraki görselleri (büyük boy). Open Library'de
+  /// çoğu zaman arka kapaktır ama etiketli değildir: kullanıcı seçer.
+  final List<String> extraImages;
 
   /// Baskının yılı.
   final int? year;
@@ -77,13 +86,27 @@ class CoverOption {
       : url;
 }
 
-/// Aynı kapağı bir kez, ilk geçtiği yerde bırakır.
+/// Aynı kapağı bir kez, ilk geçtiği yerde bırakır. Sonraki kopyada baskının
+/// diğer görselleri varsa onlar alınır.
 List<CoverOption> uniqueCovers(Iterable<CoverOption> covers) {
-  final seen = <String>{};
-  return [
-    for (final c in covers)
-      if (seen.add(c.url)) c,
-  ];
+  final out = <CoverOption>[];
+  final at = <String, int>{};
+  for (final c in covers) {
+    final i = at[c.url];
+    if (i == null) {
+      at[c.url] = out.length;
+      out.add(c);
+    } else if (out[i].extraImages.isEmpty && c.extraImages.isNotEmpty) {
+      final kept = out[i];
+      out[i] = CoverOption(
+        url: kept.url,
+        source: kept.source,
+        year: kept.year ?? c.year,
+        extraImages: c.extraImages,
+      );
+    }
+  }
+  return out;
 }
 
 enum LookupSource {
@@ -214,17 +237,19 @@ List<CoverOption> parseEditions(Map<String, dynamic> json) {
     final year = RegExp(r'\b(1[5-9]|20)\d\d\b')
         .firstMatch('${e['publish_date'] ?? ''}')
         ?.group(0);
-    // Baskının ilk görseli ön kapaktır; silinen görsel -1 ya da null olur.
-    final id = (e['covers'] as List? ?? const [])
+    // Baskının ilk görseli ön kapaktır, varsa sonrakiler çoğunlukla arka
+    // kapak; silinen görsel -1 ya da null olur.
+    final ids = (e['covers'] as List? ?? const [])
         .whereType<int>()
         .where((c) => c > 0)
-        .firstOrNull;
-    if (id == null) continue;
+        .toList();
+    if (ids.isEmpty) continue;
     covers.add(
       CoverOption(
-        url: _openLibraryCover(id),
+        url: _openLibraryCover(ids.first),
         source: LookupSource.openLibrary,
         year: year == null ? null : int.parse(year),
+        extraImages: [for (final id in ids.skip(1)) _openLibraryCover(id)],
       ),
     );
   }

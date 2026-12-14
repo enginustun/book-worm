@@ -4,22 +4,38 @@ import '../../core/lookup/book_lookup.dart';
 import '../../l10n/app_localizations.dart';
 
 /// Bulunan kitabın diğer baskılarının kapakları; seçilen kapak döner.
+/// [title] verilmezse "Diğer kapaklar"; [minCovers]'tan az kapak bulunursa
+/// seçecek bir şey yok sayılır.
 Future<CoverOption?> showCoverOptions(
   BuildContext context, {
   required String selectedUrl,
   required Future<List<CoverOption>> Function() load,
+  String? title,
+  int minCovers = 2,
 }) => showModalBottomSheet<CoverOption>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,
-  builder: (_) => _CoverOptionsSheet(selectedUrl: selectedUrl, load: load),
+  builder: (_) => _CoverOptionsSheet(
+    selectedUrl: selectedUrl,
+    load: load,
+    title: title,
+    minCovers: minCovers,
+  ),
 );
 
 class _CoverOptionsSheet extends StatefulWidget {
-  const _CoverOptionsSheet({required this.selectedUrl, required this.load});
+  const _CoverOptionsSheet({
+    required this.selectedUrl,
+    required this.load,
+    this.title,
+    this.minCovers = 2,
+  });
 
   final String selectedUrl;
   final Future<List<CoverOption>> Function() load;
+  final String? title;
+  final int minCovers;
 
   @override
   State<_CoverOptionsSheet> createState() => _CoverOptionsSheetState();
@@ -40,7 +56,10 @@ class _CoverOptionsSheetState extends State<_CoverOptionsSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Text(l10n.otherCovers, style: theme.textTheme.titleMedium),
+              child: Text(
+                widget.title ?? l10n.otherCovers,
+                style: theme.textTheme.titleMedium,
+              ),
             ),
             Expanded(
               child: FutureBuilder(
@@ -62,7 +81,7 @@ class _CoverOptionsSheetState extends State<_CoverOptionsSheet> {
                     );
                   }
                   // Yalnız şu anki kapak varsa seçecek bir şey yoktur.
-                  if (covers.length < 2) {
+                  if (covers.length < widget.minCovers) {
                     return _Message(text: l10n.otherCoversNone);
                   }
                   return GridView.builder(

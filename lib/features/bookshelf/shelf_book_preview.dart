@@ -5,12 +5,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
+import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/book_meta.dart';
 import '../book3d/book3d.dart';
 import '../book3d/book_box.dart';
 import '../book3d/book_open_route.dart';
 import '../book_detail/book_detail_screen.dart';
+import '../book_detail/book_photos.dart';
 import 'shelf_spine.dart';
 
 /// Geri uçuşun süresi. Kitap bunun ilk yarısında sırtına döner, kalanında
@@ -95,6 +97,62 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
   final _bookKey = GlobalKey();
   final _detailsKey = GlobalKey();
 
+  /// İnternetten kapak takılınca önizleme yeni kapakla yenilenir.
+  late Book _book = widget.book;
+
+  /// Kapak internette aranıyor mu.
+  bool _fetchingCover = false;
+
+  /// Kapak bulunamadıysa ya da indirilemediyse düğmenin altındaki not.
+  String? _coverNote;
+
+  /// Ada ve yazara göre internette kapak arar, bulunan kapakları listeler;
+  /// seçilen kapak takılır.
+  Future<void> _fetchCover() async {
+    if (_fetchingCover) return;
+    setState(() {
+      _fetchingCover = true;
+      _coverNote = null;
+    });
+    final result = await fetchCoverOnline(context, ref, _book);
+    if (!mounted) return;
+    setState(() {
+      _fetchingCover = false;
+      _coverNote = result.note;
+      if (result.book case final book?) _book = book;
+    });
+    if (result.book != null) _spin.show(BookFace.front);
+  }
+
+  /// Fotoğrafları yeniden çekme ya da kapağı internetten getirme.
+  Future<void> _photos() async {
+    final action = await showBookPhotosSheet(context, _book);
+    if (!mounted) return;
+    switch (action) {
+      case null:
+        return;
+      case FetchCoverOnline():
+        await _fetchCover();
+      case RetakePhoto(:final photo):
+        await _retake(photo);
+    }
+  }
+
+  /// Fotoğrafı kamerayla yeniden çeker; önizleme o yüzüne döner.
+  Future<void> _retake(BookPhoto photo) async {
+    final book = await retakeBookPhoto(context, ref, _book, photo);
+    if (book == null || !mounted) return;
+    setState(() {
+      _book = book;
+      _coverNote = null;
+    });
+    _spin.show(switch (photo) {
+      BookPhoto.front => BookFace.front,
+      BookPhoto.back => BookFace.back,
+      BookPhoto.spine => BookFace.spine,
+    });
+  }
+
   /// Alttaki ayrıntıların boyu: kitap üstte kalan bütün alanı kullanır.
   /// İlk karede tahmin, sonra ölçülür.
   double _detailsHeight = 300;
@@ -112,11 +170,11 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
   /// Okumaya geçiş detaydaki gibi: kitap ön yüzüne döner, oradan açılır.
   /// Önizleme altta kalır; okumadan dönünce kitap yine burada kapanır.
   void _read() {
-    if (widget.book.scanStatus == ScanStatus.none) return;
+    if (_book.scanStatus == ScanStatus.none) return;
     openBookForReading(
       context,
       ref,
-      book: widget.book,
+      book: _book,
       spin: _spin,
       bookKey: _bookKey,
       height: _bookHeight,
@@ -157,10 +215,7 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
     setState(() => _toDetail = true);
     final router = GoRouter.of(context);
     Navigator.of(context).pop();
-    router.go(
-      '/library/book/${widget.book.id}',
-      extra: const FromShelfPreview(),
-    );
+    router.go('/library/book/${_book.id}', extra: const FromShelfPreview());
   }
 
   @override
@@ -186,9 +241,9 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
     final lying = widget.from.width > widget.from.height;
     final shelfSize = lying ? widget.from.size.flipped : widget.from.size;
     // Perspektif sırtı büyütür: rafta tam yerine otursun diye geri alınır.
-    final zoom = spineZoom(bookSizeOf(ref, widget.book, height: bookHeight));
+    final zoom = spineZoom(bookSizeOf(ref, _book, height: bookHeight));
     final book = SpinningBook(
-      book: widget.book,
+      book: _book,
       height: bookHeight,
       controller: _spin,
       from: BookFace.spine,
@@ -258,7 +313,7 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
                                     shelfSize.height,
                                 child: ShelfSpine(
                                   key: const ValueKey('landing_spine'),
-                                  book: widget.book,
+                                  book: _book,
                                   width: shelfSize.width,
                                   height: shelfSize.height,
                                 ),
@@ -286,9 +341,13 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
                 ).animate(fade),
                 child: _Details(
                   key: _detailsKey,
-                  book: widget.book,
+                  book: _book,
                   onDetails: _openDetails,
                   onRead: _read,
+                  onFetchCover: _fetchCover,
+                  onRetakeCover: () => _retake(BookPhoto.front),
+                  fetchingCover: _fetchingCover,
+                  coverNote: _coverNote,
                 ),
               ),
             ),
@@ -298,12 +357,23 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
             right: 4,
             child: FadeTransition(
               opacity: fade,
-              child: IconButton(
-                key: const ValueKey('preview_close'),
-                tooltip: l10n.close,
-                color: Colors.white,
-                icon: const Icon(Icons.close),
-                onPressed: _close,
+              child: Row(
+                children: [
+                  IconButton(
+                    key: const ValueKey('preview_photos'),
+                    tooltip: l10n.bookPhotos,
+                    color: Colors.white,
+                    icon: const Icon(Icons.add_a_photo_outlined),
+                    onPressed: _fetchingCover ? null : _photos,
+                  ),
+                  IconButton(
+                    key: const ValueKey('preview_close'),
+                    tooltip: l10n.close,
+                    color: Colors.white,
+                    icon: const Icon(Icons.close),
+                    onPressed: _close,
+                  ),
+                ],
               ),
             ),
           ),
@@ -339,21 +409,37 @@ class _ShelfBookPreviewState extends ConsumerState<ShelfBookPreview> {
   }
 }
 
-class _Details extends StatelessWidget {
+class _Details extends ConsumerWidget {
   const _Details({
     super.key,
     required this.book,
     required this.onDetails,
     required this.onRead,
+    required this.onFetchCover,
+    required this.onRetakeCover,
+    this.fetchingCover = false,
+    this.coverNote,
   });
 
   final Book book;
   final VoidCallback onDetails;
   final VoidCallback onRead;
 
+  /// Kapağı internetten getirir (yalnız kapak yoksa ve internet
+  /// özellikleri açıksa görünür).
+  final VoidCallback onFetchCover;
+
+  /// Ön kapağı kamerayla yeniden çeker (bütün fotoğraflar varken görünür).
+  final VoidCallback onRetakeCover;
+  final bool fetchingCover;
+  final String? coverNote;
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final online = ref.watch(
+      settingsProvider.select((s) => s.internetFeatures),
+    );
     final dark = ThemeData(
       brightness: Brightness.dark,
       colorSchemeSeed: Theme.of(context).colorScheme.primary,
@@ -399,18 +485,66 @@ class _Details extends StatelessWidget {
                 const SizedBox(height: 14),
                 BookMeta(book: book),
                 // Raftan eklenen kitapların kapakları yoktur.
-                if (book.coverPath == null || book.backCoverPath == null) ...[
-                  const SizedBox(height: 16),
-                  FilledButton.tonalIcon(
-                    key: const ValueKey('preview_complete'),
-                    onPressed: () =>
-                        go('/add-book?book=${book.id}', push: true),
-                    icon: const Icon(Icons.add_a_photo_outlined),
-                    label: Text(
-                      book.coverPath == null
-                          ? l10n.completeBook
-                          : l10n.addBackCoverLabel,
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      // Eksik fotoğraf varsa tamamlama sihirbazı, yoksa
+                      // kapağı yeniden çekme.
+                      child:
+                          book.coverPath == null || book.backCoverPath == null
+                          ? FilledButton.tonalIcon(
+                              key: const ValueKey('preview_complete'),
+                              onPressed: () =>
+                                  go('/add-book?book=${book.id}', push: true),
+                              style: _compactButton,
+                              icon: const Icon(Icons.add_a_photo_outlined),
+                              label: _OneLine(
+                                book.coverPath == null
+                                    ? l10n.completeBook
+                                    : l10n.addBackCoverLabel,
+                              ),
+                            )
+                          : FilledButton.tonalIcon(
+                              key: const ValueKey('preview_retake_cover'),
+                              onPressed: fetchingCover ? null : onRetakeCover,
+                              style: _compactButton,
+                              icon: const Icon(Icons.photo_camera_outlined),
+                              label: _OneLine(l10n.retakeCover),
+                            ),
                     ),
+                    // Ada ve yazara göre internetten (kapak varsa da
+                    // yeniden getirilebilir).
+                    if (online) ...[
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          key: const ValueKey('preview_fetch_cover'),
+                          onPressed: fetchingCover ? null : onFetchCover,
+                          style: _compactButton,
+                          icon: fetchingCover
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.cloud_download_outlined),
+                          label: _OneLine(l10n.fetchCover),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (coverNote case final note?) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    note,
+                    key: const ValueKey('preview_cover_note'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: Colors.white70,
+                    ),
+                    textAlign: TextAlign.center,
                   ),
                 ],
                 const SizedBox(height: 18),
