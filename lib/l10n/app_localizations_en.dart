@@ -1252,6 +1252,41 @@ class AppLocalizationsEn extends AppLocalizations {
       'The title and author read from the spine are searched on Open Library and Google Books; nothing else is sent';
 
   @override
+  String get internetSection => 'Internet';
+
+  @override
+  String get internetFeatures => 'Internet features';
+
+  @override
+  String get internetFeaturesHelp =>
+      'When off, web lookup, online meanings and translations, and cover search when scanning a shelf are hidden. You can turn this off when children use the app.';
+
+  @override
+  String get internetPinSet => 'Set internet PIN';
+
+  @override
+  String get internetPinSetHelp =>
+      'This PIN is asked to turn internet features back on.';
+
+  @override
+  String get internetPinEnter => 'Internet PIN';
+
+  @override
+  String get internetPinLabel => 'PIN (4–8 digits)';
+
+  @override
+  String get internetPinRepeat => 'Repeat PIN';
+
+  @override
+  String get internetPinMismatch => 'The PINs don\'t match';
+
+  @override
+  String get internetPinWrong => 'Wrong PIN';
+
+  @override
+  String get internetPinChange => 'Change internet PIN';
+
+  @override
   String get otherCovers => 'Other covers';
 
   @override

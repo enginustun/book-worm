@@ -8,6 +8,7 @@ import '../../core/dictionary/online_translate.dart';
 import '../../core/files/system_files.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/internet_only.dart';
 import '../dictionary/translate_flow.dart';
 
 /// Kartın anlamını düzenleme: cihazda çeviri (Apple, yedek ML Kit),
@@ -167,20 +168,24 @@ class _CardMeaningEditorState extends State<_CardMeaningEditor> {
                   label: Text(l10n.translateOnDevice),
                   onPressed: _busy ? null : _onDevice,
                 ),
-                OutlinedButton.icon(
-                  key: const ValueKey('card_translate_online'),
-                  icon: const Icon(Icons.public),
-                  label: Text(l10n.translateOnline),
-                  onPressed: _busy ? null : _online,
+                InternetOnly(
+                  child: OutlinedButton.icon(
+                    key: const ValueKey('card_translate_online'),
+                    icon: const Icon(Icons.public),
+                    label: Text(l10n.translateOnline),
+                    onPressed: _busy ? null : _online,
+                  ),
                 ),
-                TextButton.icon(
-                  icon: const Icon(Icons.open_in_new),
-                  label: Text(l10n.searchWeb),
-                  onPressed: () => SystemFiles.openUrl(
-                    webDictionaryUri(
-                      card.lemma,
-                      source: card.sourceLanguage,
-                      target: card.targetLanguage,
+                InternetOnly(
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.open_in_new),
+                    label: Text(l10n.searchWeb),
+                    onPressed: () => SystemFiles.openUrl(
+                      webDictionaryUri(
+                        card.lemma,
+                        source: card.sourceLanguage,
+                        target: card.targetLanguage,
+                      ),
                     ),
                   ),
                 ),

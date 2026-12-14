@@ -815,11 +815,26 @@ class AppDatabase extends _$AppDatabase {
 
   // --- Sayfalar ---
 
-  Stream<List<BookPage>> watchPages(int bookId) =>
-      (select(pages)
-            ..where((p) => p.bookId.equals(bookId))
-            ..orderBy([(p) => OrderingTerm.asc(p.sortIndex)]))
-          .watch();
+  /// Kitabın sayfaları, ekranlar için. [Pages.untidiedLines] yalnız OCR
+  /// sırasının işidir ve ham satırlar kadar yer tutar; burada okunmaz (null
+  /// gelir, gerekirse [getPage]). Drift sayfalar tablosundaki her yazımda
+  /// (başka kitabınki de) sorguyu yeniden çalıştırır; liste aynıysa yeniden
+  /// yayılmaz, böylece okuma ekranı ve galeri boşuna yeniden kurulmaz.
+  Stream<List<BookPage>> watchPages(int bookId) {
+    final columns = [
+      for (final c in pages.$columns)
+        if (c.name != pages.untidiedLines.name)
+          c.escapedNameFor(SqlDialect.sqlite),
+    ].join(', ');
+    return customSelect(
+          'SELECT $columns FROM pages WHERE book_id = ? ORDER BY sort_index',
+          variables: [Variable.withInt(bookId)],
+          readsFrom: {pages},
+        )
+        .watch()
+        .map((rows) => [for (final r in rows) pages.map(r.data)])
+        .distinct(_samePages);
+  }
 
   Future<List<BookPage>> getPages(int bookId) =>
       (select(pages)
@@ -945,4 +960,12 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> writeSetting(String key, String value) => into(settings)
       .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value));
+}
+
+bool _samePages(List<BookPage> a, List<BookPage> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
 }

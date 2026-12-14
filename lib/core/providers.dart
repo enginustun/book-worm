@@ -7,8 +7,8 @@ import 'levels/cefr.dart';
 import 'ocr/chapters.dart';
 import 'ocr/page_numbering.dart';
 import 'ocr/page_image_compressor.dart';
+import 'ocr/page_lines_cache.dart';
 import 'ocr/page_ocr_queue.dart';
-import 'ocr/page_text.dart';
 import 'ocr/toc_parser.dart';
 
 /// main() içinde gerçek örneklerle değiştirilir.
@@ -60,11 +60,7 @@ final pageNumbersProvider = Provider.family<Map<int, PageNo>, int>((
 /// İçindekiler sayfası olarak işaretlenen sayfalardan çıkarılan bölümler.
 final tocProvider = Provider.family<List<TocEntry>, int>((ref, bookId) {
   final pages = ref.watch(pagesProvider(bookId)).value ?? const [];
-  return [
-    for (final p in pages)
-      if (p.isToc && p.ocrLines != null)
-        ...parseToc(decodeOcrLines(p.ocrLines!)),
-  ];
+  return [for (final p in pages) ...tocOfPage(p)];
 });
 
 final bookmarksProvider = StreamProvider.family<List<Bookmark>, int>(
@@ -161,10 +157,8 @@ final chaptersProvider = Provider.family<List<Chapter>, int>((ref, bookId) {
   }
   return [
     for (var i = 0; i < pages.length; i++)
-      if (!pages[i].isToc && pages[i].ocrLines != null)
-        if (detectChapterHeading(decodeOcrLines(pages[i].ocrLines!))
-            case final title?)
-          Chapter(title, pageNo: numbers[pages[i].id]?.number, pageIndex: i),
+      if (chapterHeadingOfPage(pages[i]) case final title?)
+        Chapter(title, pageNo: numbers[pages[i].id]?.number, pageIndex: i),
   ];
 });
 
@@ -251,7 +245,33 @@ final bookLevelProvider = FutureProvider.family<BookLevel?, int>((
   final book = ref.watch(bookProvider(bookId)).value;
   if (book == null || book.language != 'en') return null;
   final dict = ref.watch(dictionaryProvider).value;
-  final pages = ref.watch(pagesProvider(bookId)).value;
-  if (dict == null || pages == null || pages.isEmpty) return null;
-  return bookLevelOfAsync([for (final p in pages) p.ocrText], dict);
+  // Yalnız metinler değişince yeniden sayılır (sayfa listesi tarama
+  // sürerken numara, durum gibi başka alanlar için de sık değişir).
+  final texts = ref.watch(
+    pagesProvider(bookId).select((a) => _PageTexts.of(a.value)),
+  );
+  if (dict == null || texts == null || texts.list.isEmpty) return null;
+  return bookLevelOfAsync(texts.list, dict);
 });
+
+/// Sayfa metinleri; içerikleri aynıysa eşit sayılır.
+class _PageTexts {
+  const _PageTexts(this.list);
+
+  static _PageTexts? of(List<BookPage>? pages) =>
+      pages == null ? null : _PageTexts([for (final p in pages) p.ocrText]);
+
+  final List<String> list;
+
+  @override
+  bool operator ==(Object other) {
+    if (other is! _PageTexts || other.list.length != list.length) return false;
+    for (var i = 0; i < list.length; i++) {
+      if (other.list[i] != list[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hashAll(list);
+}

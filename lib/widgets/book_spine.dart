@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/db/database.dart';
 import '../core/providers.dart';
+import 'sized_file_image.dart';
 
 /// Kapağın baskın rengi (küçük kopyanın ortalaması); kapak yoksa null.
 /// Sırt fotoğrafı olmayan kitapların sırtı bu renkle üretilir.
@@ -79,7 +80,7 @@ class BookSpine extends ConsumerWidget {
     );
     final path = book.spinePath;
     if (path == null) return generated;
-    return Image.file(
+    return SizedFileImage(
       File(ref.read(appFilesProvider).resolve(path)),
       fit: BoxFit.fill,
       errorBuilder: (_, _, _) => generated,

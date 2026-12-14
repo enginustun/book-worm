@@ -1,5 +1,5 @@
 import '../../core/db/database.dart';
-import '../../core/ocr/page_text.dart';
+import '../../core/ocr/page_lines_cache.dart';
 import '../../core/ocr/toc_parser.dart';
 
 /// Okuma ekranında bir sayfa: paragrafları ve önceki sayfadan devam edip
@@ -32,9 +32,7 @@ List<ReaderPage> buildReaderPages(List<BookPage> pages) {
   final result = <ReaderPage>[];
   String? previousLast;
   for (final page in pages) {
-    final toc = page.isToc && page.ocrLines != null
-        ? parseToc(decodeOcrLines(page.ocrLines!))
-        : const <TocEntry>[];
+    final toc = tocOfPage(page);
     if (toc.isNotEmpty) {
       result.add(ReaderPage(page, const [], toc: toc));
       previousLast = null;

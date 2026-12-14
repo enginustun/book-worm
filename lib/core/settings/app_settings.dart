@@ -75,6 +75,8 @@ class AppSettings {
     this.bestCombo = 0,
     this.shelfScanned = false,
     this.onlineCoverLookup = true,
+    this.internetFeatures = true,
+    this.internetPin,
     this.googleBooksKey,
     this.badgesEarned,
   });
@@ -148,6 +150,18 @@ class AppSettings {
   /// Google Books) kapak aransın mı.
   final bool onlineCoverLookup;
 
+  /// İnternete çıkan özellikler (web'de bakma, internetten anlam ve çeviri,
+  /// kapak arama) açık mı. Çocuklar kullanırken kapatılabilir; kapalıyken
+  /// bu düğmeler hiç görünmez.
+  final bool internetFeatures;
+
+  /// İnternet özelliklerini yeniden açmak için sorulan PIN; null: henüz
+  /// belirlenmedi (kapatılırken belirlenir).
+  final String? internetPin;
+
+  /// Raf taramasında internette kapak aranabilir mi.
+  bool get coverLookupAllowed => internetFeatures && onlineCoverLookup;
+
   /// Kullanıcının kendi Google Books API anahtarı; null: Google'da aranmaz.
   /// Yalnız telefonda durur, yedeğe girmez (bkz. `createBackup`).
   final String? googleBooksKey;
@@ -200,6 +214,8 @@ class AppSettings {
     bestCombo: int.tryParse(m['best_combo'] ?? '') ?? 0,
     shelfScanned: m['shelf_scanned'] == 'true',
     onlineCoverLookup: m['online_cover_lookup'] != 'false',
+    internetFeatures: m['internet_features'] != 'false',
+    internetPin: (m['internet_pin'] ?? '').isEmpty ? null : m['internet_pin'],
     googleBooksKey: (m[googleBooksKeySetting] ?? '').isEmpty
         ? null
         : m[googleBooksKeySetting],
@@ -252,6 +268,8 @@ class AppSettings {
     int? bestCombo,
     bool? shelfScanned,
     bool? onlineCoverLookup,
+    bool? internetFeatures,
+    String? internetPin,
     String? Function()? googleBooksKey,
     Map<String, String>? badgesEarned,
   }) => AppSettings(
@@ -283,6 +301,8 @@ class AppSettings {
     bestCombo: bestCombo ?? this.bestCombo,
     shelfScanned: shelfScanned ?? this.shelfScanned,
     onlineCoverLookup: onlineCoverLookup ?? this.onlineCoverLookup,
+    internetFeatures: internetFeatures ?? this.internetFeatures,
+    internetPin: internetPin ?? this.internetPin,
     googleBooksKey: googleBooksKey == null
         ? this.googleBooksKey
         : googleBooksKey(),
@@ -433,6 +453,16 @@ class SettingsController extends Notifier<AppSettings> {
   Future<void> setOnlineCoverLookup(bool v) async {
     state = state.copyWith(onlineCoverLookup: v);
     await _save('online_cover_lookup', '$v');
+  }
+
+  Future<void> setInternetFeatures(bool v) async {
+    state = state.copyWith(internetFeatures: v);
+    await _save('internet_features', '$v');
+  }
+
+  Future<void> setInternetPin(String pin) async {
+    state = state.copyWith(internetPin: pin);
+    await _save('internet_pin', pin);
   }
 
   /// null ya da boş: anahtar silinir.

@@ -2219,6 +2219,72 @@ abstract class AppLocalizations {
   /// **'Sırttan okunan ad ve yazar Open Library ve Google Books\'ta aranır; yalnız bunlar gönderilir'**
   String get onlineCoverLookupHelp;
 
+  /// No description provided for @internetSection.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet'**
+  String get internetSection;
+
+  /// No description provided for @internetFeatures.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet özellikleri'**
+  String get internetFeatures;
+
+  /// No description provided for @internetFeaturesHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kapalıyken web\'de bakma, internetten anlam ve çeviri bulma, raf taramasında kapak arama gizlenir. Çocuklar kullanırken kapatabilirsin.'**
+  String get internetFeaturesHelp;
+
+  /// No description provided for @internetPinSet.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet PIN\'i belirle'**
+  String get internetPinSet;
+
+  /// No description provided for @internetPinSetHelp.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet özelliklerini yeniden açmak için bu PIN sorulur.'**
+  String get internetPinSetHelp;
+
+  /// No description provided for @internetPinEnter.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet PIN\'i'**
+  String get internetPinEnter;
+
+  /// No description provided for @internetPinLabel.
+  ///
+  /// In tr, this message translates to:
+  /// **'PIN (4-8 rakam)'**
+  String get internetPinLabel;
+
+  /// No description provided for @internetPinRepeat.
+  ///
+  /// In tr, this message translates to:
+  /// **'PIN\'i tekrar yaz'**
+  String get internetPinRepeat;
+
+  /// No description provided for @internetPinMismatch.
+  ///
+  /// In tr, this message translates to:
+  /// **'PIN\'ler aynı değil'**
+  String get internetPinMismatch;
+
+  /// No description provided for @internetPinWrong.
+  ///
+  /// In tr, this message translates to:
+  /// **'PIN yanlış'**
+  String get internetPinWrong;
+
+  /// No description provided for @internetPinChange.
+  ///
+  /// In tr, this message translates to:
+  /// **'İnternet PIN\'ini değiştir'**
+  String get internetPinChange;
+
   /// No description provided for @otherCovers.
   ///
   /// In tr, this message translates to:

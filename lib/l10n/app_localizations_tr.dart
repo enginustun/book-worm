@@ -1216,6 +1216,41 @@ class AppLocalizationsTr extends AppLocalizations {
       'Sırttan okunan ad ve yazar Open Library ve Google Books\'ta aranır; yalnız bunlar gönderilir';
 
   @override
+  String get internetSection => 'İnternet';
+
+  @override
+  String get internetFeatures => 'İnternet özellikleri';
+
+  @override
+  String get internetFeaturesHelp =>
+      'Kapalıyken web\'de bakma, internetten anlam ve çeviri bulma, raf taramasında kapak arama gizlenir. Çocuklar kullanırken kapatabilirsin.';
+
+  @override
+  String get internetPinSet => 'İnternet PIN\'i belirle';
+
+  @override
+  String get internetPinSetHelp =>
+      'İnternet özelliklerini yeniden açmak için bu PIN sorulur.';
+
+  @override
+  String get internetPinEnter => 'İnternet PIN\'i';
+
+  @override
+  String get internetPinLabel => 'PIN (4-8 rakam)';
+
+  @override
+  String get internetPinRepeat => 'PIN\'i tekrar yaz';
+
+  @override
+  String get internetPinMismatch => 'PIN\'ler aynı değil';
+
+  @override
+  String get internetPinWrong => 'PIN yanlış';
+
+  @override
+  String get internetPinChange => 'İnternet PIN\'ini değiştir';
+
+  @override
   String get otherCovers => 'Diğer kapaklar';
 
   @override

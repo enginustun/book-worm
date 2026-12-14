@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/providers.dart';
+import 'sized_file_image.dart';
 
 /// Kitap kapağı; kapak yoksa başlıklı bir yer tutucu çizer.
 class BookCover extends ConsumerWidget {
@@ -41,7 +42,7 @@ class BookCover extends ConsumerWidget {
       borderRadius: BorderRadius.circular(borderRadius),
       child: path == null
           ? placeholder
-          : Image.file(
+          : SizedFileImage(
               File(ref.read(appFilesProvider).resolve(path!)),
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => placeholder,

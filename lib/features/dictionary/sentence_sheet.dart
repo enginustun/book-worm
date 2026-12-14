@@ -6,6 +6,7 @@ import '../../core/dictionary/speech.dart';
 import '../../core/languages/languages.dart';
 import '../pronunciation/pronunciation_sheet.dart';
 import '../../l10n/app_localizations.dart';
+import '../../widgets/internet_only.dart';
 
 /// Seçim bir cümle gibi mi (sözlükte aranacak kelime ya da deyim değil)?
 bool looksLikeSentence(String text) =>
@@ -185,10 +186,12 @@ class _SentenceSheetState extends State<SentenceSheet> {
                   ),
                 const Spacer(),
                 if (!_online && _status != _Status.working)
-                  FilledButton.tonalIcon(
-                    icon: const Icon(Icons.public),
-                    label: Text(l10n.translateOnline),
-                    onPressed: _fromInternet,
+                  InternetOnly(
+                    child: FilledButton.tonalIcon(
+                      icon: const Icon(Icons.public),
+                      label: Text(l10n.translateOnline),
+                      onPressed: _fromInternet,
+                    ),
                   ),
               ],
             ),

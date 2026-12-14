@@ -10,6 +10,7 @@ import '../../core/files/system_files.dart';
 import '../../core/dictionary/speech.dart';
 import '../../core/languages/languages.dart';
 import '../../core/providers.dart';
+import '../../core/settings/app_settings.dart';
 import '../cards/card_answer.dart';
 import '../pronunciation/pronunciation_sheet.dart';
 import '../../l10n/app_localizations.dart';
@@ -207,7 +208,7 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
         ),
         actions: [
           // Daha çok anlam için sözlük sitesi, uygulama içinde.
-          if (webWord != null)
+          if (webWord != null && ref.read(settingsProvider).internetFeatures)
             TextButton(
               onPressed: () => SystemFiles.openUrl(_webDictionary(webWord)),
               child: Text(l10n.searchWeb),
@@ -418,6 +419,9 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final online = ref.watch(
+      settingsProvider.select((s) => s.internetFeatures),
+    );
     final dict = _supported ? ref.watch(dictionaryProvider) : null;
     final looked = dict?.value?.lookup(widget.word);
     final dictFound = looked != null && !looked.isEmpty;
@@ -474,7 +478,7 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
         busy: _busy,
         onAddMeaning: () => _addMeaning(dictMeanings),
         onTranslate: () => _translateAndAdd(dictMeanings),
-        onOnline: () => _onlineAndAdd(dictMeanings),
+        onOnline: online ? () => _onlineAndAdd(dictMeanings) : null,
       );
     } else {
       body = _ResultView(
@@ -507,11 +511,12 @@ class _MeaningSheetState extends ConsumerState<MeaningSheet> {
                         ? null
                         : () => _translateAndAdd(dictMeanings),
                   ),
-                TextButton.icon(
-                  icon: const Icon(Icons.public),
-                  label: Text(l10n.translateOnline),
-                  onPressed: _busy ? null : () => _onlineAndAdd(dictMeanings),
-                ),
+                if (online)
+                  TextButton.icon(
+                    icon: const Icon(Icons.public),
+                    label: Text(l10n.translateOnline),
+                    onPressed: _busy ? null : () => _onlineAndAdd(dictMeanings),
+                  ),
               ],
             ),
             const SizedBox(height: 12),
@@ -937,7 +942,7 @@ class _NotFound extends StatelessWidget {
     required this.busy,
     required this.onAddMeaning,
     required this.onTranslate,
-    required this.onOnline,
+    this.onOnline,
   });
 
   final String word;
@@ -945,7 +950,9 @@ class _NotFound extends StatelessWidget {
   final bool busy;
   final VoidCallback onAddMeaning;
   final VoidCallback onTranslate;
-  final VoidCallback onOnline;
+
+  /// null: internet özellikleri kapalı, düğme gösterilmez.
+  final VoidCallback? onOnline;
 
   @override
   Widget build(BuildContext context) {
@@ -962,12 +969,14 @@ class _NotFound extends StatelessWidget {
             onPressed: busy ? null : onTranslate,
           ),
           const SizedBox(height: 8),
-          FilledButton.tonalIcon(
-            icon: const Icon(Icons.public),
-            label: Text(l10n.translateOnline),
-            onPressed: busy ? null : onOnline,
-          ),
-          const SizedBox(height: 8),
+          if (onOnline != null) ...[
+            FilledButton.tonalIcon(
+              icon: const Icon(Icons.public),
+              label: Text(l10n.translateOnline),
+              onPressed: busy ? null : onOnline,
+            ),
+            const SizedBox(height: 8),
+          ],
           OutlinedButton.icon(
             icon: const Icon(Icons.edit_note),
             label: Text(l10n.addOwnMeaning),

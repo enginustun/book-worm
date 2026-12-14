@@ -147,7 +147,7 @@ class _ShelfScanScreenState extends ConsumerState<ShelfScanScreen> {
   /// Kitaplıkta olmayan adayların kapağını sırayla arar. İnternet yoksa
   /// ilk hatada bırakır; tarama akışı aramadan bağımsız sürer.
   Future<void> _lookupAll() async {
-    if (!ref.read(settingsProvider).onlineCoverLookup) return;
+    if (!ref.read(settingsProvider).coverLookupAllowed) return;
     final run = ++_lookupRun;
     for (final c in [..._items]) {
       if (run != _lookupRun || !mounted) return;
@@ -163,7 +163,7 @@ class _ShelfScanScreenState extends ConsumerState<ShelfScanScreen> {
 
   /// Ad ya da yazar elle düzeltilince yeniden arar.
   Future<void> _relookup(_Candidate c) async {
-    if (!ref.read(settingsProvider).onlineCoverLookup || c.searching) return;
+    if (!ref.read(settingsProvider).coverLookupAllowed || c.searching) return;
     if (c.title.text.trim().isEmpty) return;
     try {
       await _lookup(c, _lookupRun);

@@ -17,6 +17,7 @@ import '../../core/srs/card_type.dart';
 import '../../l10n/app_localizations.dart';
 import '../bookshelf/shelf_theme.dart';
 import '../reader/reader_sheets.dart';
+import 'internet_pin.dart';
 import 'storage_section.dart';
 import 'voice_picker.dart';
 
@@ -171,14 +172,15 @@ class SettingsScreen extends ConsumerWidget {
             value: settings.keepPageImages,
             onChanged: controller.setKeepPageImages,
           ),
-          SwitchListTile(
-            secondary: const Icon(Icons.travel_explore),
-            title: Text(l10n.onlineCoverLookup),
-            subtitle: Text(l10n.onlineCoverLookupHelp),
-            value: settings.onlineCoverLookup,
-            onChanged: controller.setOnlineCoverLookup,
-          ),
-          if (settings.onlineCoverLookup)
+          if (settings.internetFeatures)
+            SwitchListTile(
+              secondary: const Icon(Icons.travel_explore),
+              title: Text(l10n.onlineCoverLookup),
+              subtitle: Text(l10n.onlineCoverLookupHelp),
+              value: settings.onlineCoverLookup,
+              onChanged: controller.setOnlineCoverLookup,
+            ),
+          if (settings.coverLookupAllowed)
             ListTile(
               key: const ValueKey('google_books_key'),
               leading: const Icon(Icons.key_outlined),
@@ -264,6 +266,26 @@ class SettingsScreen extends ConsumerWidget {
               }
             },
           ),
+          const Divider(),
+          _SectionTitle(l10n.internetSection),
+          SwitchListTile(
+            key: const ValueKey('internet_features'),
+            secondary: const Icon(Icons.public),
+            title: Text(l10n.internetFeatures),
+            subtitle: Text(l10n.internetFeaturesHelp),
+            value: settings.internetFeatures,
+            onChanged: (v) => setInternetFeaturesWithPin(context, ref, v),
+          ),
+          if (settings.internetFeatures && settings.internetPin != null)
+            ListTile(
+              key: const ValueKey('internet_pin_change'),
+              leading: const Icon(Icons.pin_outlined),
+              title: Text(l10n.internetPinChange),
+              onTap: () async {
+                final pin = await chooseInternetPin(context);
+                if (pin != null) await controller.setInternetPin(pin);
+              },
+            ),
           const Divider(),
           _SectionTitle(l10n.dataSection),
           ListTile(
