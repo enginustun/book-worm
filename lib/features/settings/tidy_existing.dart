@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/db/database.dart';
+import '../../core/files/app_files.dart';
 import '../../core/providers.dart';
 import '../../l10n/app_localizations.dart';
 
@@ -32,11 +33,15 @@ class TidyExisting extends Notifier<TidyProgress?> {
   TidyProgress? build() => null;
 
   /// Düzenlenebilecek sayfa mı. Uygun olmadığı anlaşılan ve tek tek geri
-  /// alınan sayfalara yeniden girilmez.
+  /// alınan sayfalara yeniden girilmez. Eski sürümle düzenlenmiş sayfa
+  /// yenilenir.
   static bool isCandidate(BookPage page) =>
       page.imagePath != null &&
       page.ocrStatus == OcrStatus.done &&
-      (page.tidy == null || page.tidy == TidyState.waiting);
+      (page.tidy == null || page.tidy == TidyState.waiting || isOutdated(page));
+
+  static bool isOutdated(BookPage page) =>
+      isTidied(page) && AppFiles.isOutdatedTidy(page.imagePath!);
 
   static bool isTidied(BookPage page) =>
       page.imagePath != null && page.tidy == TidyState.done;
@@ -217,7 +222,13 @@ class _BookPicker extends ConsumerWidget {
           (
             book: book,
             total: pages.where((p) => p.imagePath != null).length,
-            tidied: pages.where(TidyExisting.isTidied).length,
+            tidied: pages
+                .where(
+                  (p) =>
+                      TidyExisting.isTidied(p) && !TidyExisting.isOutdated(p),
+                )
+                .length,
+            undoable: pages.any(TidyExisting.isTidied),
             waiting: pages.where(TidyExisting.isCandidate).length,
           ),
     ];
@@ -255,7 +266,7 @@ class _BookPicker extends ConsumerWidget {
               title: Text(r.book.title),
               subtitle: Text(l10n.tidyBookStatus(r.tidied, r.total)),
               onTap: r.waiting == 0 ? null : () => start([r.book.id]),
-              trailing: r.tidied == 0
+              trailing: !r.undoable
                   ? null
                   : IconButton(
                       key: ValueKey('untidy_book_${r.book.id}'),

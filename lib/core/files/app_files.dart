@@ -83,13 +83,27 @@ class AppFiles {
     }
   }
 
-  /// Sayfanın düzenlenmiş (kırpılıp düzleştirilmiş) fotoğrafının yolu. Adı
-  /// farklıdır ki ekranlar önbellekteki eski görüntüyü göstermesin.
-  static String tidiedOf(String relative) =>
-      '${_untidied(p.withoutExtension(relative))}_t${p.extension(relative)}';
+  /// Düzenleme yönteminin sürümü. Belirgin iyileşince artırılır: eskisiyle
+  /// düzenlenmiş sayfalar "Var olan sayfaları düzenle" ile yenilenebilir.
+  static const tidyVersion = 2;
 
-  static String _untidied(String name) =>
-      name.endsWith('_t') ? name.substring(0, name.length - 2) : name;
+  /// Sayfanın düzenlenmiş (kırpılıp düzleştirilmiş) fotoğrafı için yeni yol:
+  /// `<ad>_t<sürüm>-<an>.jpg` (ilk sürümde `<ad>_t.jpg`). Her düzenlemede
+  /// ad değişir ki ekranlar önbellekteki eski görüntüyü göstermesin.
+  static String newTidiedOf(String relative) =>
+      '${_untidied(p.withoutExtension(relative))}_t$tidyVersion-'
+      '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}'
+      '${p.extension(relative)}';
+
+  static final _tidied = RegExp(r'_t(?:(\d+)-[0-9a-z]+)?$');
+
+  static String _untidied(String name) => name.replaceFirst(_tidied, '');
+
+  /// Önceki bir sürümle düzenlenmiş sayfa fotoğrafı mı.
+  static bool isOutdatedTidy(String relative) {
+    final match = _tidied.firstMatch(p.withoutExtension(relative));
+    return match != null && int.parse(match.group(1) ?? '1') < tidyVersion;
+  }
 
   /// Sıkıştırılan ya da düzenlenen sayfanın tam boy fotoğrafının yolu: ilk
   /// adıyla, sayfa klasörünün yanındaki `originals` içinde. Sayfa görüntüsü
@@ -135,7 +149,7 @@ class AppFiles {
   /// Sayfa bu arada silindiyse null.
   Future<String?> saveTidied(String relative, String tidied) async {
     if (!await _keepOriginal(relative)) return null;
-    final target = tidiedOf(relative);
+    final target = newTidiedOf(relative);
     await File(tidied).rename(resolve(target));
     return target;
   }
@@ -164,7 +178,6 @@ class AppFiles {
   }
 
   Future<void> dropUntidied(String relative) async {
-    if (relative == tidiedOf(relative)) return;
     final old = File(resolve(relative));
     if (await old.exists()) await old.delete();
   }
@@ -255,12 +268,21 @@ class AppFiles {
   Future<void> deleteIfExists(String? relative) async {
     if (relative == null) return;
     final original = originalOf(relative);
-    for (final path in [
-      relative,
-      if (original != null) ...[original, tidiedOf(relative)],
-    ]) {
+    for (final path in [relative, ?original]) {
       final f = File(resolve(path));
       if (await f.exists()) await f.delete();
+    }
+    if (original == null) return;
+    final folder = File(resolve(relative)).parent;
+    if (!await folder.exists()) return;
+    final name = p.basename(original);
+    await for (final f in folder.list(followLinks: false)) {
+      final other = p.basename(f.path);
+      if (f is File &&
+          '${_untidied(p.withoutExtension(other))}${p.extension(other)}' ==
+              name) {
+        await f.delete();
+      }
     }
   }
 }

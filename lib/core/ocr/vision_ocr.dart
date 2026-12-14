@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 
+import 'page_dewarp.dart';
 import 'page_tidy.dart';
 
 /// Apple Vision ile tanınan bir satır. Konum 0-1 arası, sol üst köşeden.
@@ -177,6 +178,16 @@ class DocumentDetector {
 /// Sayfa düzenlemenin görüntü kısmı (PageTidier.swift).
 class PageTidier {
   static const _channel = MethodChannel('bookworm/vision_ocr');
+
+  /// Kıvrımın ölçüleceği gri görüntü.
+  static Future<GrayPage> gray(String path, TidyTrace trace) async => GrayPage(
+    (await _channel.invokeMethod<Uint8List>('grayPage', {
+      'path': path,
+      'trace': trace.toMap(),
+    }))!,
+    trace.width,
+    trace.height,
+  );
 
   /// [path] fotoğrafını [plan] ile düzenleyip [output] yoluna yazar.
   /// Yazının dışında resim varsa yazmaz, false döner.

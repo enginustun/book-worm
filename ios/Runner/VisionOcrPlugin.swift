@@ -138,6 +138,28 @@ final class VisionOcrPlugin: NSObject {
           }
           DispatchQueue.main.async { result(response) }
         }
+      case "grayPage":
+        guard let args = call.arguments as? [String: Any],
+          let path = args["path"] as? String,
+          let trace = args["trace"] as? [String: Any],
+          let source = trace["source"] as? [Double], source.count == 8,
+          let width = trace["width"] as? Int,
+          let height = trace["height"] as? Int
+        else {
+          result(FlutterError(code: "bad_args", message: "ölçüm bilgisi eksik", details: nil))
+          return
+        }
+        DispatchQueue.global(qos: .utility).async {
+          var response: Any
+          do {
+            response = FlutterStandardTypedData(
+              bytes: try PageTidier.gray(
+                path: path, source: PageTidier.points(source), width: width, height: height))
+          } catch {
+            response = FlutterError(code: "tidy_failed", message: "\(error)", details: path)
+          }
+          DispatchQueue.main.async { result(response) }
+        }
       case "analyzeStandFrame":
         guard let args = call.arguments as? [String: Any],
           let bytes = args["bytes"] as? FlutterStandardTypedData,

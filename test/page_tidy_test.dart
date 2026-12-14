@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:bookworm/core/db/database.dart';
 import 'package:bookworm/core/files/app_files.dart';
+import 'package:bookworm/core/ocr/page_dewarp.dart';
 import 'package:bookworm/core/ocr/page_image_compressor.dart';
 import 'package:bookworm/core/ocr/page_ocr_queue.dart';
 import 'package:bookworm/core/ocr/page_text.dart';
@@ -224,6 +226,104 @@ void main() {
     });
   });
 
+  group('kıvrık satırlar', () {
+    // Sağ kenara doğru sertleşen, aşağı indikçe azalan kıvrım.
+    double bend(double x, double y) {
+      final t = ((x - 100) / 800).clamp(0.0, 1.0);
+      return 42 * pow(t, 4) * (1 - y / _h);
+    }
+
+    /// Kıvrık sayfanın [trace] ile düzlenmiş gri kopyası: kutular kelimelere
+    /// bölünüp x yüksekliğinde koyu şeritler olarak çizilir.
+    GrayPage draw(TidyTrace trace, double Function(double, double) bend) {
+      final pixels = Uint8List(trace.width * trace.height);
+      for (var j = 0; j < trace.height; j++) {
+        for (var i = 0; i < trace.width; i++) {
+          final Point(:x, :y) = trace.toPhoto(Pt(i + 0.5, j + 0.5));
+          final ink = _page().any((r) {
+            final top = r.top + bend(x, r.top);
+            return x > r.left &&
+                x < r.right &&
+                x % 61 > 12 &&
+                x % 9 > 3 &&
+                y > top + 12 &&
+                y < top + 30;
+          });
+          // Sağa doğru gölge.
+          pixels[j * trace.width + i] = ((ink ? 60 : 220) * (1 - x / 3000))
+              .round();
+        }
+      }
+      return GrayPage(pixels, trace.width, trace.height);
+    }
+
+    /// Vision gibi: kıvrık satırın iki ucundan geçen düz dörtgen.
+    List<TidyLine> lines(double Function(double, double) bend) => [
+      for (final r in _page())
+        TidyLine([
+          Pt(r.left, r.top + bend(r.left, r.top)),
+          Pt(r.right, r.top + bend(r.right, r.top)),
+          Pt(r.right, r.bottom + bend(r.right, r.top)),
+          Pt(r.left, r.bottom + bend(r.left, r.top)),
+        ]),
+    ];
+
+    test('düz sayfaya dokunulmaz', () {
+      double none(double x, double y) => 0;
+      final trace = _plan(lines(none)).plan!.trace;
+      expect(trace.findWarpIn(draw(trace, none)).warp, isNull);
+    });
+
+    test('boş görüntüde kıvrım aranmaz', () {
+      final trace = _plan(lines(bend)).plan!.trace;
+      final blank = GrayPage(
+        Uint8List(trace.width * trace.height)
+          ..fillRange(0, trace.width * trace.height, 220),
+        trace.width,
+        trace.height,
+      );
+      expect(trace.findWarpIn(blank).warp, isNull);
+    });
+
+    test('kıvrık satırlar yatay olur, kutular yeni yerine taşınır', () {
+      final read = lines(bend);
+      final first = _plan(read).plan!;
+      final found = first.trace.findWarpIn(draw(first.trace, bend));
+      expect(found.warp, isNotNull);
+      expect(found.after, lessThan(found.before / 3));
+      final plan = planTidy(
+        read,
+        width: _w,
+        height: _h,
+        dewarp: (trace: first.trace, warp: found.warp!),
+      ).plan!;
+      expect(plan.kept, hasLength(read.length));
+      // Satır boyunca küçük kutular aynı yüksekliğe gelir.
+      for (final r in _page().skip(2).where((r) => r.right > 800)) {
+        final row = plan.mapBoxes([
+          for (var x = r.left; x < r.right - 40; x += 40)
+            TidyRect(
+              x,
+              r.top + bend(x + 20, r.top),
+              x + 40,
+              r.bottom + bend(x + 20, r.top),
+            ),
+        ], const []);
+        final ys = [for (final b in row) (b.top + b.bottom) / 2]..sort();
+        expect(ys.last - ys.first, lessThan(6), reason: 'satır ${r.top}');
+        expect(ys.first, greaterThan(plan.target.top));
+        expect(ys.last, lessThan(plan.target.bottom));
+      }
+      final map = plan.toMap();
+      final warp = map['warp']! as Map;
+      expect(
+        warp['offsets'],
+        hasLength((warp['columns'] as int) * (warp['rows'] as int) * 2),
+      );
+      expect(first.toMap().containsKey('warp'), isFalse);
+    });
+  });
+
   test('üst bilgi ve numara düzenlenmiş sayfada da ayrılır', () {
     // Üstte numaralı sayfa ve altta numaralı sayfa; ikisi de en dıştaki
     // satırda, tuvalin ilk ve son %10'unda olmalı.
@@ -300,12 +400,13 @@ void main() {
       return true;
     }
 
-    PageOcrQueue queue({RenderTidy? tidy}) => PageOcrQueue(
+    PageOcrQueue queue({RenderTidy? tidy, GrayTidy? gray}) => PageOcrQueue(
       db,
       files,
       PageImageCompressor(files, compress: (_, _) async => false),
       recognize: recognize,
       render: tidy ?? render,
+      gray: gray ?? (_, _) async => GrayPage(Uint8List(0), 0, 0),
     );
 
     Future<int> add(int lines) async {
@@ -360,7 +461,8 @@ void main() {
 
       // Eski yolla silinse de üç dosya birden gider.
       final page = (await db.getPage(full))!;
-      await files.deleteIfExists(page.imagePath!.replaceAll('_t.', '.'));
+      final original = p.basename(AppFiles.originalOf(page.imagePath!)!);
+      await files.deleteIfExists('books/$bookId/pages/$original');
       expect(File(files.resolve(page.imagePath!)).existsSync(), isFalse);
       expect(folder.listSync(), hasLength(1));
     });
@@ -460,6 +562,63 @@ void main() {
         );
         // İstenirse yeniden düzenlenir.
         expect(await queue().tidyExisting(id), TidyState.done);
+      });
+
+      test(
+        'her düzenlemede dosya adı değişir, önbellekte eskisi kalmaz',
+        () async {
+          final id = await old(30);
+          await queue().tidyExisting(id);
+          final first = (await db.getPage(id))!.imagePath!;
+          expect(await queue().untidy(id, state: null), isTrue);
+          await queue().tidyExisting(id);
+          final second = (await db.getPage(id))!.imagePath!;
+          expect(second, isNot(first));
+          expect(AppFiles.originalOf(second), AppFiles.originalOf(first));
+          expect(AppFiles.isOutdatedTidy(second), isFalse);
+        },
+      );
+
+      test('eski sürümle düzenlenmiş sayfa orijinalinden yenilenir', () async {
+        final id = await old(30);
+        final before = (await db.getPage(id))!;
+        await queue().tidyExisting(id);
+        // İlk sürümün adı.
+        final page = (await db.getPage(id))!;
+        final name = before.imagePath!.replaceFirst('.jpg', '_t.jpg');
+        File(files.resolve(page.imagePath!)).renameSync(files.resolve(name));
+        File(files.resolve(name)).writeAsStringSync('eski:30');
+        await db.updatePage(id, PagesCompanion(imagePath: Value(name)));
+        expect(TidyExisting.isCandidate((await db.getPage(id))!), isTrue);
+
+        // Olmazsa eski düzenli hâli kalır.
+        final left = await db.getPage(id);
+        expect(
+          await queue(tidy: (_, _, _) async => false).tidyExisting(id),
+          TidyState.skipped,
+        );
+        expect(await db.getPage(id), left);
+
+        expect(await queue().tidyExisting(id), TidyState.done);
+        final after = (await db.getPage(id))!;
+        expect(await photo(id), 'tidy:30');
+        expect(TidyExisting.isCandidate(after), isFalse);
+        // Satırlar eski düzenli hâlden değil, çekildiği fotoğraftan taşınır.
+        expect(after.ocrLines, page.ocrLines);
+        expect(after.untidiedLines, before.ocrLines);
+        expect(after.ocrText, before.ocrText);
+        expect(File(files.resolve(name)).existsSync(), isFalse);
+        expect(await queue().untidy(id), isTrue);
+        expect(await photo(id), '30');
+
+        // Orijinali silinmişse dokunulmaz.
+        await queue().tidyExisting(id);
+        final kept = (await db.getPage(id))!;
+        File(files.resolve(kept.imagePath!)).renameSync(files.resolve(name));
+        await db.updatePage(id, PagesCompanion(imagePath: Value(name)));
+        await files.deleteOriginals();
+        expect(await queue().tidyExisting(id), isNull);
+        expect(await photo(id), 'tidy:30');
       });
 
       test('tuval yokken sayfaya dokunulmaz, metin yeniden okunmaz', () async {

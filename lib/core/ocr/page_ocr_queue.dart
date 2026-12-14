@@ -8,6 +8,7 @@ import 'package:flutter/painting.dart' show Rect, Size;
 import '../db/database.dart';
 import '../files/app_files.dart';
 import '../languages/languages.dart';
+import 'page_dewarp.dart';
 import 'page_image_compressor.dart';
 import 'page_text.dart';
 import 'page_tidy.dart';
@@ -23,6 +24,7 @@ typedef RenderTidy = Future<bool> Function(
   String output,
   TidyPlan plan,
 );
+typedef GrayTidy = Future<GrayPage> Function(String path, TidyTrace trace);
 
 /// Bekleyen sayfaları sırayla Apple Vision ile okur. Tarama ekranı
 /// beklemez; uygulama kapanıp açılınca kalan sayfalar kaldığı yerden okunur.
@@ -34,8 +36,10 @@ class PageOcrQueue {
     this.onFilesChanged,
     RecognizePage? recognize,
     RenderTidy? render,
+    GrayTidy? gray,
   }) : _recognize = recognize ?? VisionOcr.recognizeFile,
-       _render = render ?? PageTidier.render;
+       _render = render ?? PageTidier.render,
+       _gray = gray ?? PageTidier.gray;
 
   /// Metin çıkarma kuralları (paragraf, üst bilgi, sayfa numarası) her
   /// değiştiğinde artırılır; okunmuş sayfalar saklı OCR satırlarından
@@ -47,6 +51,7 @@ class PageOcrQueue {
   final PageImageCompressor _compressor;
   final RecognizePage _recognize;
   final RenderTidy _render;
+  final GrayTidy _gray;
 
   /// Sayfa okunup fotoğrafı küçülünce ya da silinince çağrılır.
   final VoidCallback? onFilesChanged;
@@ -136,19 +141,26 @@ class PageOcrQueue {
   /// satırlar yeni yerlerine taşınır; vurgular, düzeltmeler, kartlar ve
   /// sayfa numarası olduğu gibi kalır. Kitabın tuvali henüz yoksa ve bu
   /// sayfadan da çıkmıyorsa [TidyState.waiting] döner, sayfa değişmez.
-  /// Düzenlenecek durumda değilse null.
+  /// Düzenlenecek durumda değilse null. Önceki sürümle düzenlenmiş sayfa
+  /// orijinalinden yeniden düzenlenir; olmazsa eski düzenli hâli kalır.
   Future<TidyState?> tidyExisting(int pageId) => _exclusive(() async {
     final page = await _db.getPage(pageId);
     if (page == null ||
         page.imagePath == null ||
-        page.ocrStatus != OcrStatus.done ||
-        page.tidy == TidyState.done) {
+        page.ocrStatus != OcrStatus.done) {
+      return null;
+    }
+    final source = await _files.bestPageImage(page.imagePath!);
+    // Eski sürümle düzenlenmiş sayfa, orijinali duruyorsa ondan yenilenir.
+    if (page.tidy == TidyState.done &&
+        (!AppFiles.isOutdatedTidy(page.imagePath!) ||
+            source == page.imagePath)) {
       return null;
     }
     final book = await _db.getBook(page.bookId);
     if (book == null) return null;
     final languages = [languageByCode(book.language).visionCode];
-    final path = _files.resolve(await _files.bestPageImage(page.imagePath!));
+    final path = _files.resolve(source);
     final read = await _recognize(path, languages: languages);
     final result = await _tidy(
       page,
@@ -208,6 +220,16 @@ class PageOcrQueue {
     bool existing = false,
   }) async {
     final size = read.imageSize;
+    final again = existing && page.tidy == TidyState.done;
+    final fresh = encodeOcrLines([
+      for (final l in read.lines) OcrLine(l.text, l.box),
+    ]);
+    // Çekildiği fotoğraftaki satırlar. İlk sürüm bunları saklamıyordu.
+    final stored = again
+        ? page.untidiedLines ?? fresh
+        : existing
+        ? page.ocrLines
+        : fresh;
     final known = book.canvasAspect != null && book.canvasLine != null;
     final lines = [
       for (final l in read.lines)
@@ -215,20 +237,26 @@ class PageOcrQueue {
           for (final c in l.quad) Pt(c.dx * size.width, c.dy * size.height),
         ], confidence: l.confidence),
     ];
-    final result = planTidy(
-      lines,
-      width: size.width,
-      height: size.height,
-      canvas: known
-          ? BookCanvas(aspect: book.canvasAspect!, lineHeight: book.canvasLine!)
-          : null,
-    );
+    TidyResult planned([({TidyTrace trace, PageWarp warp})? dewarp]) =>
+        planTidy(
+          lines,
+          width: size.width,
+          height: size.height,
+          canvas: known
+              ? BookCanvas(
+                  aspect: book.canvasAspect!,
+                  lineHeight: book.canvasLine!,
+                )
+              : null,
+          dewarp: dewarp,
+        );
+    final result = planned();
     Future<({TidyState state, VisionOcrResult? after})> leave(
       TidyState state,
     ) async {
       // Okunmuş sayfa "waiting" yazılırsa tuval belli olunca metni yeniden
       // okunurdu.
-      if (!existing || state == TidyState.skipped) {
+      if (!again && (!existing || state == TidyState.skipped)) {
         await _db.updatePageIfImage(
           page.id,
           page.imagePath!,
@@ -238,8 +266,8 @@ class PageOcrQueue {
       return (state: state, after: null);
     }
 
-    final plan = result.plan;
-    if (plan == null) {
+    final flat = result.plan;
+    if (flat == null) {
       return leave(
         result.outcome == TidyOutcome.waiting
             ? TidyState.waiting
@@ -248,54 +276,52 @@ class PageOcrQueue {
     }
     final output = '${_files.resolve(page.imagePath!)}.tidy';
     try {
-      if (await _render(path, output, plan)) {
-        final after = await _recognize(output, languages: languages);
-        // Yazı kaybolduysa kırpma yanlıştır; sayfa olduğu gibi kalır.
-        final before = _letters([for (final i in plan.kept) read.lines[i]]);
-        if (_letters(after.lines) >= before * 0.95 &&
-            await _compressor.replace(
-              page.imagePath!,
-              output,
-              commit: (path) => _db.updatePageIfImage(
-                page.id,
-                page.imagePath!,
-                PagesCompanion(
-                  imagePath: Value(path),
-                  tidy: const Value(TidyState.done),
-                  untidiedLines: Value(
-                    existing
-                        ? page.ocrLines
-                        : encodeOcrLines([
-                            for (final l in read.lines) OcrLine(l.text, l.box),
-                          ]),
-                  ),
-                  ocrLines: existing && page.ocrLines != null
-                      ? Value(
-                          encodeOcrLines(
-                            _moved(
-                              decodeOcrLines(page.ocrLines!),
-                              size,
-                              lines,
-                              plan,
-                            ),
-                          ),
-                        )
-                      : const Value.absent(),
-                ),
-              ),
-            )) {
-          if (!known) {
-            await _db.updateBook(
-              book.id,
-              BooksCompanion(
-                canvasAspect: Value(plan.canvas.aspect),
-                canvasLine: Value(plan.canvas.lineHeight),
-              ),
-            );
-            await _db.requeueWaitingTidy(book.id);
-          }
-          return (state: TidyState.done, after: after);
+      // Önce kıvrımı da giderilmiş hâli; olmazsa yalnız kırpılmışı.
+      for (final plan in [?await _dewarped(path, flat, planned), flat]) {
+        final VisionOcrResult after;
+        try {
+          if (!await _render(path, output, plan)) break;
+          after = await _recognize(output, languages: languages);
+        } catch (e) {
+          if (identical(plan, flat)) rethrow;
+          debugPrint('Sayfa ${page.id} düzleştirilemedi: $e');
+          continue;
         }
+        // Yazı kaybolduysa kırpma yanlıştır.
+        final before = _letters([for (final i in plan.kept) read.lines[i]]);
+        if (_letters(after.lines) < before * 0.95) continue;
+        final replaced = await _compressor.replace(
+          page.imagePath!,
+          output,
+          commit: (path) => _db.updatePageIfImage(
+            page.id,
+            page.imagePath!,
+            PagesCompanion(
+              imagePath: Value(path),
+              tidy: const Value(TidyState.done),
+              untidiedLines: Value(stored),
+              ocrLines: existing && stored != null
+                  ? Value(
+                      encodeOcrLines(
+                        _moved(decodeOcrLines(stored), size, lines, plan),
+                      ),
+                    )
+                  : const Value.absent(),
+            ),
+          ),
+        );
+        if (!replaced) break;
+        if (!known) {
+          await _db.updateBook(
+            book.id,
+            BooksCompanion(
+              canvasAspect: Value(plan.canvas.aspect),
+              canvasLine: Value(plan.canvas.lineHeight),
+            ),
+          );
+          await _db.requeueWaitingTidy(book.id);
+        }
+        return (state: TidyState.done, after: after);
       }
     } catch (e) {
       // Var olan sayfa sonra yeniden denenebilsin.
@@ -307,6 +333,27 @@ class PageOcrQueue {
     }
     return leave(TidyState.skipped);
   }
+
+  /// Satırlar kıvrıksa onları da düzleştiren plan. Kıvrım yoksa ya da
+  /// güvenle ölçülemediyse null.
+  Future<TidyPlan?> _dewarped(
+    String path,
+    TidyPlan flat,
+    TidyResult Function([({TidyTrace trace, PageWarp warp})?]) planned,
+  ) async {
+    try {
+      final trace = flat.trace;
+      final found = await compute(_measure, (trace, await _gray(path, trace)));
+      final warp = found.warp;
+      return warp == null ? null : planned((trace: trace, warp: warp)).plan;
+    } catch (e) {
+      debugPrint('Kıvrım ölçülemedi: $e');
+      return null;
+    }
+  }
+
+  static DewarpResult _measure((TidyTrace, GrayPage) job) =>
+      job.$1.findWarpIn(job.$2);
 
   /// Saklı satırların düzenlenmiş fotoğraftaki yerleri. Kesilen yerde kalan
   /// satır (karşı sayfadan taşan yazı) 0-1 dışına düşer; metin ondan

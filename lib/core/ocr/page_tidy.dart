@@ -1,4 +1,7 @@
 import 'dart:math';
+import 'dart:typed_data';
+
+import 'page_dewarp.dart';
 
 /// Sayfa düzenleme hesabı: OCR satırlarından yazı bloğunu bulur, dümdüz bir
 /// dikdörtgene çevirir ve kitabın sabit tuvaline yerleştirir. Görüntüye
@@ -51,6 +54,13 @@ class TidyRect {
   final double left, top, right, bottom;
   double get width => right - left;
   double get height => bottom - top;
+
+  List<Pt> get corners => [
+    Pt(left, top),
+    Pt(right, top),
+    Pt(right, bottom),
+    Pt(left, bottom),
+  ];
 }
 
 /// Görüntünün nasıl çizileceği. Konumlar tuvalde piksel, sol üstten.
@@ -58,21 +68,35 @@ class TidyPlan {
   const TidyPlan({
     required this.canvas,
     required this.source,
+    required this.base,
     required this.target,
     required this.feather,
+    required this.line,
     required this.paper,
     required this.checks,
     required this.kept,
+    required this.trace,
+    required this._space,
+    required this._place,
   });
 
   final BookCanvas canvas;
 
-  /// [target] dikdörtgenine gelecek dörtgenin fotoğraftaki köşeleri (piksel).
+  /// [base] dikdörtgenine gelecek dörtgenin fotoğraftaki köşeleri (piksel).
   final List<Pt> source;
+
+  /// Düzleştirme yoksa [target] ile aynı. Varsa kıvrımı duran sayfanın
+  /// kendi dikdörtgeni; tuvaldeki yeri [toMap] içindeki `warp` ile bulunur.
+  final TidyRect base;
+
+  /// Sayfanın tuvalde göründüğü yer; dışı kâğıt rengi.
   final TidyRect target;
 
   /// Kesilen kenarın kâğıt rengine karışacağı genişlik; yazıya değmez.
   final double feather;
+
+  /// Tuvalde satır yüksekliği.
+  final double line;
 
   /// Kâğıt renginin örnekleneceği satır araları.
   final List<TidyRect> paper;
@@ -84,20 +108,56 @@ class TidyPlan {
   /// Sayfada kalan satırların, verilen listedeki sıraları.
   final List<int> kept;
 
+  /// Kıvrımın ölçüleceği ara görüntü.
+  final TidyTrace trace;
+
+  final _Space _space;
+  final ({double scale, double dx, double dy}) _place;
+
   /// Fotoğrafta okunmuş satır kutularının tuvaldeki yerleri (piksel).
   /// Kutular eksene paralel olduğundan eğik satırda olduklarından yüksektir;
   /// eğim, aynı fotoğraftan okunan [read] satırlarının en yakınından alınır.
   List<TidyRect> mapBoxes(List<TidyRect> boxes, List<TidyLine> read) {
-    final toCanvas = _Homography.fromQuads(source, [
-      Pt(target.left, target.top),
-      Pt(target.right, target.top),
-      Pt(target.right, target.bottom),
-      Pt(target.left, target.bottom),
-    ]);
     return [
       for (final b in boxes)
-        _bounds(_slanted(b, _slopeNear(b, read)).map(toCanvas.apply)),
+        () {
+          final r = _space.lineBox(_slanted(b, _slopeNear(b, read)));
+          final (:scale, :dx, :dy) = _place;
+          return TidyRect(
+            dx + r.left * scale,
+            dy + r.top * scale,
+            dx + r.right * scale,
+            dy + r.bottom * scale,
+          );
+        }(),
     ];
+  }
+
+  /// Tuval noktası → ara görüntüdeki kaynağına uzaklık (dx, dy), [step]
+  /// aralıklı ızgarada; aralar doğrusal.
+  Map<String, Object>? _warpMap() {
+    if (_space._warp == null) return null;
+    const step = 16;
+    final columns = (canvas.width / step).ceil() + 1;
+    final rows = (canvas.height / step).ceil() + 1;
+    final offsets = Float32List(columns * rows * 2);
+    for (var j = 0; j < rows; j++) {
+      for (var i = 0; i < columns; i++) {
+        final x = (i * step).toDouble();
+        final y = (j * step).toDouble();
+        final from = _space.toTrace(
+          Pt((x - _place.dx) / _place.scale, (y - _place.dy) / _place.scale),
+        );
+        offsets[(j * columns + i) * 2] = from.x - x;
+        offsets[(j * columns + i) * 2 + 1] = from.y - y;
+      }
+    }
+    return {
+      'step': step,
+      'columns': columns,
+      'rows': rows,
+      'offsets': offsets.toList(),
+    };
   }
 
   static double _slopeNear(TidyRect box, List<TidyLine> read) {
@@ -139,11 +199,119 @@ class TidyPlan {
       'source': [
         for (final p in source) ...[p.x, p.y],
       ],
+      'base': rect(base),
       'target': rect(target),
+      'warp': ?_warpMap(),
       'feather': feather,
+      'line': line,
       'paper': [for (final r in paper) rect(r)],
       'checks': [for (final r in checks) rect(r)],
     };
+  }
+}
+
+/// Kıvrımın ölçüleceği ara görüntü: fotoğrafın [source] dörtgeni
+/// [width] × [height] piksele düzlenir. Yazı alanı ve satır aralığı bu
+/// görüntünün pikselleriyledir.
+class TidyTrace {
+  TidyTrace._(
+    this.source,
+    this.width,
+    this.height,
+    this.text,
+    this.pitch,
+    this._origin,
+    this._scale,
+  );
+
+  final List<Pt> source;
+  final int width;
+  final int height;
+  final TidyRect text;
+  final double pitch;
+
+  /// Düz uzayın başlangıç noktası ve ölçeği.
+  final Pt _origin;
+  final double _scale;
+
+  TidyRect get area => TidyRect(0, 0, width.toDouble(), height.toDouble());
+
+  /// Ara görüntüdeki noktanın fotoğraftaki yeri.
+  Pt toPhoto(Pt p) => _toPhoto.apply(p);
+  late final _toPhoto = _Homography.fromQuads(area.corners, source);
+
+  DewarpResult findWarpIn(GrayPage page) => findWarp(
+    page,
+    left: text.left,
+    top: text.top,
+    right: text.right,
+    bottom: text.bottom,
+    pitch: pitch,
+  );
+
+  /// Swift'e giden biçim (PageTidier.gray).
+  Map<String, Object> toMap() => {
+    'source': [
+      for (final p in source) ...[p.x, p.y],
+    ],
+    'width': width,
+    'height': height,
+  };
+}
+
+/// Fotoğraf ile satırları yatay olan düz (henüz yerleşmemiş) uzay arası.
+class _Space {
+  _Space(this._toFlat)
+    : _fromFlat = _toFlat.inverse(),
+      _trace = null,
+      _warp = null;
+
+  /// Ara görüntüdeki kıvrımı da giderir.
+  _Space.warped(TidyTrace trace, PageWarp warp)
+    : _toFlat = _Homography.fromQuads(trace.source, trace.area.corners),
+      _fromFlat = trace._toPhoto,
+      _trace = trace,
+      _warp = warp;
+
+  final _Homography _toFlat;
+  final _Homography _fromFlat;
+  final TidyTrace? _trace;
+  final PageWarp? _warp;
+
+  Pt toFlat(Pt photo) {
+    final p = _toFlat.apply(photo);
+    final warp = _warp;
+    if (warp == null) return p;
+    return Pt(p.x, warp.flatten(p.x, p.y)) - _trace!._origin;
+  }
+
+  /// Düz noktanın ara görüntüdeki yeri.
+  Pt toTrace(Pt flat) {
+    final p = flat + _trace!._origin;
+    return Pt(p.x, p.y + _warp!.at(p.x, p.y));
+  }
+
+  Pt toPhoto(Pt flat) => _fromFlat.apply(_warp == null ? flat : toTrace(flat));
+
+  /// Satır dörtgeninin düz uzaydaki kutusu. Kıvrık satırı saran dörtgen
+  /// satırdan yüksektir; yükseklik satır aralığını geçmez, orta çizgisi
+  /// boyunca bakılır.
+  TidyRect lineBox(List<Pt> quad) {
+    if (_warp == null) return _bounds(quad.map(toFlat));
+    final line = TidyLine(quad);
+    final middle = [
+      for (var i = 0; i <= 8; i++)
+        toFlat(line.left + (line.right - line.left) * (i / 8)),
+    ];
+    final y = _median([for (final p in middle) p.y]);
+    final half =
+        min(
+          (toFlat(_mid(quad[3], quad[2])).y - toFlat(_mid(quad[0], quad[1])).y)
+              .abs(),
+          _trace!.pitch * 1.15,
+        ) /
+        2;
+    return TidyRect(toFlat(quad[0]).x, y - half, toFlat(quad[1]).x, y + half);
   }
 }
 
@@ -172,12 +340,15 @@ const _fullPageLines = 20;
 const _minLines = 4;
 
 /// [lines] satırlı, [width] × [height] piksel fotoğrafın düzenleme planı.
-/// [canvas] null ise dolu sayfadan yeni tuval çıkarılır.
+/// [canvas] null ise dolu sayfadan yeni tuval çıkarılır. Kıvrık satırlar
+/// için iki kez çağrılır: ilk planın [TidyPlan.trace] görüntüsünde ölçülen
+/// kıvrım ikincisine [dewarp] ile verilir.
 TidyResult planTidy(
   List<TidyLine> lines, {
   required double width,
   required double height,
   BookCanvas? canvas,
+  ({TidyTrace trace, PageWarp warp})? dewarp,
 }) {
   const skip = TidyResult(TidyOutcome.skip);
   final indexes = [
@@ -197,17 +368,21 @@ TidyResult planTidy(
   if (block == null) return skip;
   final toFlat = block.flatten(width, height);
   if (toFlat == null) return skip;
+  final space = dewarp == null
+      ? _Space(toFlat)
+      : _Space.warped(dewarp.trace, dewarp.warp);
+  final column = block.width * (dewarp?.trace._scale ?? 1);
 
   // Düzlenmiş (henüz ölçeksiz) uzayda hangi satırlar sütuna ait.
   final full = block.longLines >= _fullPageLines;
-  final boxes = [for (final l in readable) _bounds(l.quad.map(toFlat.apply))];
+  final boxes = [for (final l in readable) space.lineBox(l.quad)];
   final kept = keepColumnLines(
     boxes,
-    columnWidth: block.width,
+    columnWidth: column,
     // Kısa satırlı sayfada (içindekiler) sütun olduğundan dar bulunur;
     // sağdaki sayfa numaraları kitabın sütun eni kadar uzakta olabilir.
     pageWidth: full || canvas == null
-        ? block.width
+        ? column
         : _median([for (final b in boxes) b.height]) *
               (1 - 2 * BookCanvas.margin) /
               canvas.lineHeight,
@@ -218,7 +393,7 @@ TidyResult planTidy(
   // Bulanık fotoğrafta küçük harfli üst bilgi ve sayfa numarası okunmaz;
   // kırpılmasınlar diye yerleri yazıdan sayılır. Yazı zaten aşağıda
   // başlıyorsa üstündeki boşluk korunur (bkz. [_isSunk]).
-  if (textTop < line * 5 && !startsWithHeader(kept, block.width)) {
+  if (textTop < line * 5 && !startsWithHeader(kept, column)) {
     textTop = max(0, textTop - line * 2);
   }
   final text = TidyRect(
@@ -239,10 +414,20 @@ TidyResult planTidy(
     );
   }
 
+  // İki kenara dayanan yeterince satır varsa sütun eni güvenilirdir; kısa
+  // sayfanın (bölüm sonu) yazısı da öbür sayfalarla aynı boyda olur. Satır
+  // aralığıyla çelişiyorsa (dar sütun) harf boyuna uyulur.
+  final justified = boxes
+      .where((b) => b.left.abs() < column * 0.025)
+      .where((b) => (b.right - column).abs() < column * 0.025)
+      .length;
+  final pitch = _pitchOf(kept, line);
+  final spacing =
+      pitch / text.width * (1 - 2 * BookCanvas.margin) / canvas.lineHeight;
   final place = placeOnCanvas(
     text: text,
     lineHeight: line,
-    fullColumn: full,
+    fullColumn: full || justified >= 5 && spacing > 0.7 && spacing < 1.4,
     topGap: text.top,
     canvas: canvas,
   );
@@ -250,37 +435,42 @@ TidyResult planTidy(
       Pt(place.dx + x * place.scale, place.dy + y * place.scale);
   // Çerçeve yazıdan bir satır kadar geniş; tuvalin dışına taşmaz.
   final pad = line * 0.9;
+  // Yanlarda daha dar: cilt gölgesi yazıya çok yakındır.
+  final side = line * 0.6;
   // Bölüm başında başlığın üstündeki tek haneli numarayı Vision çoğu zaman
   // okumaz; kesilmesin diye yukarıda birkaç satır daha bırakılır.
   final above = _isSunk(text.top * place.scale, canvas)
       ? min(line * 5, text.top)
       : pad;
-  final a = toCanvas(text.left - pad, text.top - above);
-  final b = toCanvas(text.right + pad, text.bottom + pad);
+  final a = toCanvas(text.left - side, text.top - above);
+  final b = toCanvas(text.right + side, text.bottom + pad);
   final target = TidyRect(
     max(0, a.x),
     max(0, a.y),
     min(canvas.width.toDouble(), b.x),
     min(canvas.height.toDouble(), b.y),
   );
-  final fromFlat = toFlat.inverse();
-  Pt toSource(double x, double y) => fromFlat.apply(
-    Pt((x - place.dx) / place.scale, (y - place.dy) / place.scale),
-  );
+  Pt toFlatPoint(double x, double y) =>
+      Pt((x - place.dx) / place.scale, (y - place.dy) / place.scale);
+  Pt toSource(double x, double y) => space.toPhoto(toFlatPoint(x, y));
   final aboveY = toSource((target.left + target.right) / 2, target.top).y;
   final belowY = toSource((target.left + target.right) / 2, target.bottom).y;
   return TidyResult(
     TidyOutcome.ready,
     TidyPlan(
+      trace:
+          dewarp?.trace ??
+          _traceOf(text, kept, line: line, space: space, place: place),
+      space: space,
+      place: place,
       canvas: canvas,
-      source: [
-        toSource(target.left, target.top),
-        toSource(target.right, target.top),
-        toSource(target.right, target.bottom),
-        toSource(target.left, target.bottom),
-      ],
+      source:
+          dewarp?.trace.source ??
+          [for (final c in target.corners) toSource(c.x, c.y)],
+      base: dewarp?.trace.area ?? target,
       target: target,
-      feather: pad * place.scale * 0.7,
+      feather: side * place.scale * 0.75,
+      line: line * place.scale,
       paper: [
         for (final r in paperStrips(kept))
           TidyRect(
@@ -301,6 +491,51 @@ TidyResult planTidy(
           TidyRect(width * 0.25, belowY, width * 0.75, height * 0.95),
       ],
     ),
+  );
+}
+
+/// İki satır arası; [line] satır yüksekliği.
+double _pitchOf(List<TidyRect> kept, double line) {
+  final centers = [for (final r in kept) (r.top + r.bottom) / 2]..sort();
+  final gaps = [
+    for (var i = 1; i < centers.length; i++)
+      // Üst bilgiyle numara aynı satırdadır.
+      if (centers[i] - centers[i - 1] > line * 0.4) centers[i] - centers[i - 1],
+  ];
+  return gaps.isEmpty ? line : _median(gaps).clamp(line * 0.6, line * 2);
+}
+
+/// Kıvrımın ölçüleceği görüntü: yazı bloğu, tuvaldeki boyunda. Kıvrılan
+/// satırlar kutulardan taşabileceğinden dikeyde bol pay bırakılır.
+TidyTrace _traceOf(
+  TidyRect text,
+  List<TidyRect> kept, {
+  required double line,
+  required _Space space,
+  required ({double scale, double dx, double dy}) place,
+}) {
+  final pitch = _pitchOf(kept, line);
+  final side = line * 1.5;
+  final area = TidyRect(
+    text.left - side,
+    text.top - line * 6,
+    text.right + side,
+    text.bottom + line * 4,
+  );
+  final s = place.scale;
+  return TidyTrace._(
+    [for (final c in area.corners) space.toPhoto(c)],
+    (area.width * s).round(),
+    (area.height * s).round(),
+    TidyRect(
+      (text.left - area.left) * s,
+      (text.top - area.top) * s,
+      (text.right - area.left) * s,
+      (text.bottom - area.top) * s,
+    ),
+    pitch * s,
+    Pt(-area.left * s, -area.top * s),
+    s,
   );
 }
 

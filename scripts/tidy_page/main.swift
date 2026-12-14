@@ -2,7 +2,8 @@ import Foundation
 import ImageIO
 import Vision
 
-// read <foto>: satırlar JSON; render <foto> <çıktı>: plan stdin'den.
+// read <foto>: satırlar JSON; render <foto> <çıktı>: plan
+// stdin'den; gray: ölçüm görüntüsü.
 let args = CommandLine.arguments
 if args[1] == "read" {
   let source = CGImageSourceCreateWithURL(URL(fileURLWithPath: args[2]) as CFURL, nil)!
@@ -27,6 +28,12 @@ if args[1] == "read" {
   }
   let json: [String: Any] = ["width": w, "height": h, "lines": lines]
   FileHandle.standardOutput.write(try JSONSerialization.data(withJSONObject: json))
+} else if args[1] == "gray" {
+  // gray <foto> <genişlik> <yükseklik> <8 köşe değeri>
+  FileHandle.standardOutput.write(
+    try PageTidier.gray(
+      path: args[2], source: PageTidier.points(args[5...].map { Double($0)! }),
+      width: Int(args[3])!, height: Int(args[4])!))
 } else {
   let data = FileHandle.standardInput.readDataToEndOfFile()
   let map = try JSONSerialization.jsonObject(with: data) as! [String: Any]
