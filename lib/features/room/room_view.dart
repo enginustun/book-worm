@@ -10,14 +10,18 @@ import '../../core/db/database.dart';
 import '../../core/settings/app_settings.dart';
 import '../../l10n/app_localizations.dart';
 import '../bookshelf/bookshelf_view.dart';
+import '../bookshelf/shelf_depth.dart';
 import '../bookshelf/shelf_layout.dart';
 import '../bookshelf/shelf_theme.dart';
+import 'outside_painter.dart';
 import 'room_catalog.dart';
 import 'room_market.dart';
 import 'room_painter.dart';
 import 'room_scene.dart';
 import 'room_spots.dart';
 import 'sun.dart';
+import 'weather.dart';
+import 'weather_service.dart';
 
 /// Odanın saati: gerçek saat ya da kullanıcının denediği saat.
 class RoomClock {
@@ -69,12 +73,15 @@ final roomShelfOpenProvider = NotifierProvider<RoomShelfOpen, bool>(
 /// kendisidir (gömülü, küçültülmüş): yakınlaşınca aynı sürükleme, sıralama,
 /// yatırma ve yığma kuralları odadaki rafta çalışır.
 class RoomView extends ConsumerStatefulWidget {
-  const RoomView({super.key, required this.books, this.now});
+  const RoomView({super.key, required this.books, this.now, this.weather});
 
   final List<Book> books;
 
   /// Testte sabit saat.
   final DateTime Function()? now;
+
+  /// Verilirse hava bu olur (test, deneme); yoksa konumdan ya da rastgele.
+  final WeatherKind? weather;
 
   @override
   ConsumerState<RoomView> createState() => _RoomViewState();
@@ -83,6 +90,14 @@ class RoomView extends ConsumerStatefulWidget {
 class _RoomViewState extends ConsumerState<RoomView>
     with TickerProviderStateMixin {
   final _clock = ValueNotifier(const RoomClock());
+
+  /// Pencere dışındaki hareketin saati (saniye); gemiler, kuşlar, yağmur.
+  final _outsideClock = ValueNotifier<double>(0);
+  Ticker? _outsideTicker;
+
+  /// Konumdan gelen hava ve konum; yoksa rastgele hava, varsayılan konum.
+  RoomWeather _live = const RoomWeather();
+  Timer? _weatherTimer;
   final _zoom = TransformationController();
   late final AnimationController _zoomAnim = AnimationController(
     vsync: this,
@@ -112,6 +127,18 @@ class _RoomViewState extends ConsumerState<RoomView>
       if (mounted && _clock.value.minutes == null) setState(() {});
     });
     _clock.addListener(_clockChanged);
+    if (roomOutsideAnimated && widget.weather == null) {
+      _refreshWeather();
+      _weatherTimer = Timer.periodic(
+        const Duration(minutes: 30),
+        (_) => _refreshWeather(),
+      );
+    }
+    if (roomOutsideAnimated) {
+      _outsideTicker = createTicker(
+        (e) => _outsideClock.value = e.inMicroseconds / 1e6,
+      )..start();
+    }
     _zoomAnim.addListener(() {
       final t = _zoomTween;
       if (t != null) _zoom.value = t.value;
@@ -123,6 +150,11 @@ class _RoomViewState extends ConsumerState<RoomView>
         ref.read(roomShelfOpenProvider.notifier).set(z);
       }
     });
+  }
+
+  Future<void> _refreshWeather() async {
+    final w = await fetchRoomWeather();
+    if (mounted) setState(() => _live = w);
   }
 
   void _clockChanged() {
@@ -147,6 +179,9 @@ class _RoomViewState extends ConsumerState<RoomView>
   @override
   void dispose() {
     _tick?.cancel();
+    _weatherTimer?.cancel();
+    _outsideTicker?.dispose();
+    _outsideClock.dispose();
     _player?.dispose();
     _zoomAnim.dispose();
     _zoom.dispose();
@@ -160,6 +195,41 @@ class _RoomViewState extends ConsumerState<RoomView>
       end: target,
     ).animate(CurvedAnimation(parent: _zoomAnim, curve: Curves.easeInOutCubic));
     return _zoomAnim.forward(from: 0).orCancel.catchError((_) {});
+  }
+
+  /// Kalınlık kabuğunu belirginleştiren abartı: kamera uzak olduğu için
+  /// gerçek perspektif ancak birkaç piksel verir.
+  static const _depthBoost = 3.0;
+
+  /// Rafta dik duran kitabın kalınlık kabuğu: kitap derinliği ekranda ne kadar
+  /// kayar (kitaplığın içi için ortalanmış kameradan; üstten sayfalar, yandan
+  /// kapak). [x], [w], [h]: raf pikseli.
+  ShelfDepth? _depthFor(
+    Proj proj,
+    int shelf,
+    double x,
+    double w,
+    double h, {
+    double? depthPx,
+  }) {
+    final g = _geom;
+    if (g == null || shelf >= g.rows.length) return null;
+    final cp = proj.recenteredX(Room.caseCenter, Room.bookZ);
+    final k = _shelfMeters * proj.scale(Room.bookZ);
+    // Raf pikseli ekranda soldan sağa; dünya x'i ters (sahne çevrik).
+    final xl = g.x1 - Room.caseBoard - x * _shelfMeters,
+        xr = xl - w * _shelfMeters;
+    final yb = g.rows[shelf].bottom, yt = yb + h * _shelfMeters;
+    // Bir kitabın derinliği boyunun yaklaşık yüzde 60'ı; raf derinliğini aşmaz.
+    final depth = ((depthPx ?? 0.6 * h) * _shelfMeters).clamp(
+      0.05,
+      Room.bookZ - 0.04,
+    );
+    const zf = 0.0;
+    Offset d(double px, double py) =>
+        (cp.p(px, py, Room.bookZ - depth) - cp.p(px, py, Room.bookZ + zf)) *
+        (_depthBoost / k);
+    return ShelfDepth(d(xl, yt), d(xr, yt), d(xl, yb), d(xr, yb));
   }
 
   /// Son çizilen kitaplığın ölçüsü (rafın boş yerine dokununca yakınlaşmak için).
@@ -185,9 +255,8 @@ class _RoomViewState extends ConsumerState<RoomView>
 
   Matrix4 _home(Proj proj, Size vp) {
     // Başta kitaplık ile pencere birlikte görünsün.
-    final left = proj.p(Room.caseCenter - 0.5, 1, 0).dx;
-    final right = proj.p(Room.right, 1, Room.windowZ.$2).dx;
-    final center = (left + right) / 2;
+    // Kitaplık ekranın sağ yarısında, pencere solda görünsün.
+    final center = proj.p(Room.caseCenter + 0.75, 1, 0).dx;
     final tx = (vp.width / 2 - center).clamp(vp.width - proj.width, 0.0);
     final ty = (vp.height - proj.height) / 2;
     return Matrix4.identity()..translateByDouble(tx, math.min(0, ty), 0, 1);
@@ -274,9 +343,14 @@ class _RoomViewState extends ConsumerState<RoomView>
     final clock = _clock.value;
     final time = clock.at(_now());
     final light = RoomLight.at(
-      sunAt(time),
+      sunAt(
+        time,
+        latitude: _live.latitude ?? defaultLatitude,
+        longitude: _live.longitude,
+      ),
       lamps: clock.lamps,
       brightness: room.brightness,
+      weather: widget.weather ?? _live.kind ?? WeatherKind.random(_now()),
     );
     final wood = finishStyle(room.finish);
     final bottom = MediaQuery.paddingOf(context).bottom;
@@ -303,6 +377,8 @@ class _RoomViewState extends ConsumerState<RoomView>
                 i.key.shelfId: _decorSpec(i.key, wood),
           },
           onSaved: _decorSaved,
+          depthOf: (shelf, x, w, h, {depthPx}) =>
+              _depthFor(proj, shelf, x, w, h, depthPx: depthPx),
           onEmptyTap: () {
             final g = _geom;
             if (g != null) _zoomToCase(g);
@@ -405,13 +481,23 @@ class _RoomViewState extends ConsumerState<RoomView>
     final placing = _placing;
     // Raf pikselinin ekrandaki ölçeği: kitapların durduğu düzlemde.
     final k = _shelfMeters * proj.scale(Room.bookZ);
-    final top = proj.p(geom.x0, plan.topMeters(geom), Room.bookZ);
+    // Sahne yatay çevrik: kitaplığın ekrandaki sol kenarı x1'dir.
+    final top = proj.p(geom.x1, plan.topMeters(geom), Room.bookZ);
     return SizedBox(
       width: proj.width,
       height: proj.height,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: RoomOutsidePainter(
+                proj: proj,
+                light: look.light,
+                clock: _outsideClock,
+              ),
+            ),
+          ),
           Positioned.fill(
             child: CustomPaint(painter: RoomBackPainter(proj, look)),
           ),
@@ -511,6 +597,7 @@ class _ShelfPlan {
     Map<int, ShelfDecorSpec> decor = const {},
     void Function(ShelfLayout, Map<int, double>)? onSaved,
     VoidCallback? onEmptyTap,
+    ShelfDepthOf? depthOf,
   }) {
     // Kitapların durduğu en modelin iç eninin tamamıdır.
     final base = CaseGeom(1, model: model);
@@ -534,6 +621,7 @@ class _ShelfPlan {
         decor: decor,
         onSaved: onSaved,
         onEmptyTap: onEmptyTap,
+        depthOf: depthOf,
       );
       double height(Book b) =>
           decor[b.id]?.height ?? shelfBookHeight(b, spec.bookMax);

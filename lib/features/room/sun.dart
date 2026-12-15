@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'weather.dart';
+
 /// Güneşin gökteki yeri: yükseklik (ufkun üstü, derece) ve yön (kuzeyden
 /// saat yönünde, derece).
 typedef SunPosition = ({double elevation, double azimuth});
@@ -73,6 +75,7 @@ double smoothstep(double a, double b, double x) {
 /// Yüzeyler kendi renklerini [shade] ile bu ışıkta boyar.
 class RoomLight {
   RoomLight._({
+    required this.weather,
     required this.sun,
     required this.skyTop,
     required this.skyBottom,
@@ -91,6 +94,7 @@ class RoomLight {
     SunPosition sun, {
     bool? lamps,
     double brightness = 0.5,
+    WeatherKind weather = WeatherKind.clear,
   }) {
     final el = sun.elevation;
     // Gece 0, tam gündüz 1 (sivil alacakaranlıktan güneş 10° çıkana dek).
@@ -100,18 +104,33 @@ class RoomLight {
     Color mix(Color night, Color noon, Color dusk) =>
         Color.lerp(Color.lerp(night, noon, day), dusk, golden * 0.85)!;
     final auto = 1 - smoothstep(-3, 7, el);
+    final cloud = weather.cloud;
+    final gray = Color.lerp(
+      const Color(0xFF3A404C),
+      const Color(0xFF9AA3B0),
+      day,
+    )!;
     return RoomLight._(
+      weather: weather,
       sun: sun,
-      skyTop: mix(
-        const Color(0xFF0A1028),
-        const Color(0xFF3F86D6),
-        const Color(0xFF4A5A9A),
-      ),
-      skyBottom: mix(
-        const Color(0xFF1B2A55),
-        const Color(0xFFBFE1F6),
-        const Color(0xFFFFA36C),
-      ),
+      skyTop: Color.lerp(
+        mix(
+          const Color(0xFF0A1028),
+          const Color(0xFF3F86D6),
+          const Color(0xFF4A5A9A),
+        ),
+        gray,
+        cloud * 0.6,
+      )!,
+      skyBottom: Color.lerp(
+        mix(
+          const Color(0xFF1B2A55),
+          const Color(0xFFBFE1F6),
+          const Color(0xFFFFA36C),
+        ),
+        gray,
+        cloud * 0.45,
+      )!,
       ambient: mix(
         Color.lerp(
           const Color(0xFF1E2240),
@@ -121,7 +140,7 @@ class RoomLight {
         const Color(0xFFFFFFFF),
         const Color(0xFFE9B78E),
       ),
-      sunStrength: smoothstep(0, 8, el),
+      sunStrength: smoothstep(0, 8, el) * (1 - cloud * 0.92),
       sunColor: Color.lerp(
         const Color(0xFFFF9A4D),
         const Color(0xFFFFF4DC),
@@ -133,6 +152,7 @@ class RoomLight {
     );
   }
 
+  final WeatherKind weather;
   final SunPosition sun;
   final Color skyTop;
   final Color skyBottom;

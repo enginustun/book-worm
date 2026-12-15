@@ -3671,6 +3671,120 @@ abstract class AppLocalizations {
   /// **'Pencere'**
   String get roomSecWindow;
 
+  /// No description provided for @decorChandCrystal.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kristal avize'**
+  String get decorChandCrystal;
+
+  /// No description provided for @decorChandGlobes.
+  ///
+  /// In tr, this message translates to:
+  /// **'Küre avize'**
+  String get decorChandGlobes;
+
+  /// No description provided for @decorChandSputnik.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sputnik avize'**
+  String get decorChandSputnik;
+
+  /// No description provided for @decorChandLantern.
+  ///
+  /// In tr, this message translates to:
+  /// **'Fener avize'**
+  String get decorChandLantern;
+
+  /// No description provided for @decorChandRing.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ahşap halka avize'**
+  String get decorChandRing;
+
+  /// No description provided for @decorChandRattan.
+  ///
+  /// In tr, this message translates to:
+  /// **'Hasır avize'**
+  String get decorChandRattan;
+
+  /// No description provided for @decorChandLinear.
+  ///
+  /// In tr, this message translates to:
+  /// **'Çubuk avize'**
+  String get decorChandLinear;
+
+  /// No description provided for @decorChandCluster.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sarkıt avize'**
+  String get decorChandCluster;
+
+  /// No description provided for @decorChandDrum.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kumaş abajurlu avize'**
+  String get decorChandDrum;
+
+  /// No description provided for @decorChandCage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kafes avize'**
+  String get decorChandCage;
+
+  /// No description provided for @floorOak.
+  ///
+  /// In tr, this message translates to:
+  /// **'Açık meşe parke'**
+  String get floorOak;
+
+  /// No description provided for @floorWalnut.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ceviz parke'**
+  String get floorWalnut;
+
+  /// No description provided for @floorHerringbone.
+  ///
+  /// In tr, this message translates to:
+  /// **'Balık sırtı parke'**
+  String get floorHerringbone;
+
+  /// No description provided for @floorGreyTile.
+  ///
+  /// In tr, this message translates to:
+  /// **'Gri fayans'**
+  String get floorGreyTile;
+
+  /// No description provided for @floorMarble.
+  ///
+  /// In tr, this message translates to:
+  /// **'Beyaz mermer'**
+  String get floorMarble;
+
+  /// No description provided for @floorChecker.
+  ///
+  /// In tr, this message translates to:
+  /// **'Dama fayans'**
+  String get floorChecker;
+
+  /// No description provided for @floorTerracotta.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kiremit fayans'**
+  String get floorTerracotta;
+
+  /// No description provided for @roomWhereCeiling.
+  ///
+  /// In tr, this message translates to:
+  /// **'Tavana'**
+  String get roomWhereCeiling;
+
+  /// No description provided for @roomSecFloors.
+  ///
+  /// In tr, this message translates to:
+  /// **'Zemin'**
+  String get roomSecFloors;
+
   /// No description provided for @roomSecWall.
   ///
   /// In tr, this message translates to:

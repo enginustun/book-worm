@@ -37,6 +37,8 @@
 	<string>LingoWorm, telaffuz alıştırmasında okuduğunu metinle karşılaştırmak için konuşma tanımayı kullanır.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>LingoWorm, kitap sayfalarını taramak için kamerayı kullanır.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>LingoWorm, odanın penceresinde bulunduğun yerin güncel havasını göstermek için yaklaşık konumunu kullanır.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

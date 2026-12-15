@@ -11,9 +11,10 @@ abstract final class Room {
   static const near = 3.3;
   static const ceiling = 2.7;
 
-  /// Sağ duvardaki pencere (z ve y aralığı).
-  static const windowZ = (0.32, 1.38);
-  static const windowY = (0.85, 2.3);
+  /// Yere kadar uzanan pencere (z ve y aralığı); güneybatıya bakar. Sahne
+  /// ekrana yatay çevrilmiş çizilir ([Proj.p]): dünyanın sağ duvarı ekranda solda.
+  static const windowZ = (0.45, 2.3);
+  static const windowY = (0.0, 2.42);
 
   /// Kitaplık: arka duvara dayalı, pencerenin solunda; ortası sabit, eni
   /// modele göre değişir. Yüksekliği raf sayısından çıkar ([CaseGeom]).
@@ -37,7 +38,7 @@ class Proj {
   Proj(this.height)
     : f = height * 0.7,
       oy = height * 0.37,
-      ox = height * 0.4,
+      ox = height * 0.52,
       camX = -0.1,
       camY = 1.32,
       camZ = 4.3;
@@ -79,7 +80,7 @@ class Proj {
   Proj recenteredX(double x, double zRef) => Proj._raw(
     height,
     f,
-    ox + f * (x - camX) / (camZ - zRef),
+    ox - f * (x - camX) / (camZ - zRef),
     oy,
     x,
     camY,
@@ -97,12 +98,12 @@ class Proj {
   final double camZ;
 
   /// Sahnenin eni (ekrandan geniş; yana kaydırılır).
-  double get width => height * 0.8;
+  double get width => height * 0.95;
   Size get size => Size(width, height);
 
   Offset p(double x, double y, double z) {
     final d = camZ - z;
-    return Offset(ox + f * (x - camX) / d, oy - f * (y - camY) / d);
+    return Offset(ox - f * (x - camX) / d, oy - f * (y - camY) / d);
   }
 
   /// O derinlikte bir metrenin ekrandaki boyu.

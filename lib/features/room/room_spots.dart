@@ -20,6 +20,9 @@ class Spot {
   final bool onDesk;
 }
 
+/// Avizenin tavandaki yeri.
+const chandelierX = -0.25, chandelierZ = 1.0;
+
 /// Odadaki bütün yerler. [booksWidth]: her gözde kitapların kapladığı en
 /// (soldan); sağında kalan boşluk süs yeridir.
 List<Spot> roomSpots(CaseGeom geom, double booksWidth) {
@@ -35,7 +38,7 @@ List<Spot> roomSpots(CaseGeom geom, double booksWidth) {
     const Spot('seatLeft', DecorKind.seat, -0.95, 0, 1.68),
     const Spot('seatRight', DecorKind.seat, 0.3, 0, 2.1),
     const Spot('rug', DecorKind.rug, -0.2, 0, 1.55),
-    const Spot('curtain', DecorKind.window, Room.right, 1.5, 0.85),
+    const Spot('curtain', DecorKind.window, Room.right, 1.5, 1.4),
     const Spot('wallDesk', DecorKind.wall, -1.15, 1.72, 0.012),
     const Spot('wallCorner', DecorKind.wall, -0.4, 2.0, 0.012),
     if (geom.top < 1.55)
@@ -50,22 +53,11 @@ List<Spot> roomSpots(CaseGeom geom, double booksWidth) {
     Spot(shelfSpot, DecorKind.small, (x0 + x1) / 2, geom.top / 2, 0.2),
     Spot('desk0', DecorKind.small, dx0 + 0.2, Room.deskTop, 0.28, onDesk: true),
     Spot('desk1', DecorKind.small, dx1 - 0.25, Room.deskTop, 0.3, onDesk: true),
-    Spot(
-      'sill0',
-      DecorKind.small,
-      Room.right - 0.07,
-      Room.windowY.$1,
-      wz0 + 0.2,
-    ),
-    Spot(
-      'sill1',
-      DecorKind.small,
-      Room.right - 0.07,
-      Room.windowY.$1,
-      wz1 - 0.2,
-    ),
+    Spot('sill0', DecorKind.small, Room.right - 0.12, 0, wz0 + 0.2),
+    Spot('sill1', DecorKind.small, Room.right - 0.12, 0, wz1 - 0.2),
     const Spot('caseLights', DecorKind.shelfLights, 0, 0, 0),
     const Spot('fairy', DecorKind.fairyLights, 0, 0, 0),
+    const Spot('ceiling', DecorKind.chandelier, chandelierX, 0, chandelierZ),
   ];
 }
 
@@ -86,6 +78,7 @@ String? legacySpot(DecorItem i) => switch (i) {
   DecorItem.tableClock => 'sill1',
   DecorItem.shelfLights => 'caseLights',
   DecorItem.fairyLights => 'fairy',
+  _ => 'ceiling',
 };
 
 /// Odanın o anki hâli: hangi eşya hangi yerde, görünüyor mu.

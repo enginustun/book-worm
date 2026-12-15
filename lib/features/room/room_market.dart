@@ -29,6 +29,26 @@ String decorName(AppLocalizations l10n, DecorItem i) => switch (i) {
   DecorItem.tableClock => l10n.decorTableClock,
   DecorItem.shelfLights => l10n.decorShelfLights,
   DecorItem.fairyLights => l10n.decorFairyLights,
+  DecorItem.chandCrystal => l10n.decorChandCrystal,
+  DecorItem.chandGlobes => l10n.decorChandGlobes,
+  DecorItem.chandSputnik => l10n.decorChandSputnik,
+  DecorItem.chandLantern => l10n.decorChandLantern,
+  DecorItem.chandRing => l10n.decorChandRing,
+  DecorItem.chandRattan => l10n.decorChandRattan,
+  DecorItem.chandLinear => l10n.decorChandLinear,
+  DecorItem.chandCluster => l10n.decorChandCluster,
+  DecorItem.chandDrum => l10n.decorChandDrum,
+  DecorItem.chandCage => l10n.decorChandCage,
+};
+
+String floorName(AppLocalizations l10n, FloorStyle f) => switch (f) {
+  FloorStyle.oak => l10n.floorOak,
+  FloorStyle.walnut => l10n.floorWalnut,
+  FloorStyle.herringbone => l10n.floorHerringbone,
+  FloorStyle.greyTile => l10n.floorGreyTile,
+  FloorStyle.marble => l10n.floorMarble,
+  FloorStyle.checker => l10n.floorChecker,
+  FloorStyle.terracotta => l10n.floorTerracotta,
 };
 
 String decorWhere(AppLocalizations l10n, DecorKind k) => switch (k) {
@@ -41,6 +61,7 @@ String decorWhere(AppLocalizations l10n, DecorKind k) => switch (k) {
   DecorKind.small => l10n.roomWhereSmall,
   DecorKind.shelfLights => l10n.roomWhereShelfLights,
   DecorKind.fairyLights => l10n.roomWhereFairy,
+  DecorKind.chandelier => l10n.roomWhereCeiling,
 };
 
 /// Marketi açar. Satın alınan ya da yeri değiştirilecek eşyayı döndürür:
@@ -196,6 +217,9 @@ class RoomMarket extends ConsumerWidget {
                           for (final i in DecorItem.values)
                             if (i.section == sec) _DecorTile(ctx, i),
                         ]),
+                    _Section(l10n.roomSecFloors, [
+                      for (final f in FloorStyle.values) _FloorTile(ctx, f),
+                    ]),
                   ],
                 ),
               ],
@@ -421,6 +445,36 @@ class _FinishTile extends StatelessWidget {
                 if (next != null) c.save(next);
               },
             ),
+    );
+  }
+}
+
+class _FloorTile extends StatelessWidget {
+  const _FloorTile(this.c, this.style);
+
+  final _MarketCtx c;
+  final FloorStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final owned = c.room.floors.contains(style);
+    final active = c.room.floor == style;
+    return _Tile(
+      preview: CustomPaint(painter: FloorThumbPainter(style)),
+      title: floorName(c.l10n, style),
+      subtitle: '',
+      mark: active,
+      action: owned
+          ? _useButton(
+              c,
+              ValueKey('floor_use_${style.name}'),
+              active,
+              () => c.save(c.room.useFloor(style)),
+            )
+          : _buyButton(c, ValueKey('floor_buy_${style.name}'), style.price, () {
+              final next = c.room.buyFloor(style, c.earned);
+              if (next != null) c.save(next);
+            }),
     );
   }
 }

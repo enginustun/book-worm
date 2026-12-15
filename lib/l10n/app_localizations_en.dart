@@ -2073,6 +2073,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get roomSecWindow => 'Window';
 
   @override
+  String get decorChandCrystal => 'Crystal chandelier';
+
+  @override
+  String get decorChandGlobes => 'Globe pendants';
+
+  @override
+  String get decorChandSputnik => 'Sputnik chandelier';
+
+  @override
+  String get decorChandLantern => 'Lantern pendant';
+
+  @override
+  String get decorChandRing => 'Wooden ring light';
+
+  @override
+  String get decorChandRattan => 'Rattan dome light';
+
+  @override
+  String get decorChandLinear => 'Linear bar light';
+
+  @override
+  String get decorChandCluster => 'Pendant cluster';
+
+  @override
+  String get decorChandDrum => 'Fabric drum shade';
+
+  @override
+  String get decorChandCage => 'Cage pendant';
+
+  @override
+  String get floorOak => 'Light oak parquet';
+
+  @override
+  String get floorWalnut => 'Walnut parquet';
+
+  @override
+  String get floorHerringbone => 'Herringbone parquet';
+
+  @override
+  String get floorGreyTile => 'Grey tile';
+
+  @override
+  String get floorMarble => 'White marble';
+
+  @override
+  String get floorChecker => 'Checkerboard tile';
+
+  @override
+  String get floorTerracotta => 'Terracotta tile';
+
+  @override
+  String get roomWhereCeiling => 'On the ceiling';
+
+  @override
+  String get roomSecFloors => 'Flooring';
+
+  @override
   String get roomSecWall => 'Wall';
 
   @override

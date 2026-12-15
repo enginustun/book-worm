@@ -6,9 +6,12 @@ import 'package:bookworm/core/providers.dart';
 import 'package:bookworm/core/settings/app_settings.dart';
 import 'package:bookworm/features/bookshelf/shelf_book_preview.dart';
 import 'package:bookworm/features/room/room_catalog.dart';
+import 'package:bookworm/features/room/room_painter.dart' show sunOffWindow;
 import 'package:bookworm/features/room/room_scene.dart';
 import 'package:bookworm/features/room/room_spots.dart';
 import 'package:bookworm/features/room/sun.dart';
+import 'package:bookworm/features/room/weather.dart';
+import 'package:bookworm/features/room/weather_service.dart';
 import 'package:drift/drift.dart' show DatabaseConnection, Value;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -219,6 +222,67 @@ void main() {
       final bright = RoomLight.at(night, brightness: 1).shade(wall);
       expect(bright.r, greaterThan(dim.r * 1.8));
     });
+  });
+
+  test('zemin kaplaması satın alınır, kullanılır, kayıt gidiş dönüş yapar', () {
+    const s = RoomState();
+    expect(s.floor, FloorStyle.oak);
+    expect(s.buyFloor(FloorStyle.marble, 10), isNull);
+    final bought = s.buyFloor(FloorStyle.marble, 500)!;
+    expect(bought.floor, FloorStyle.marble);
+    expect(bought.spent, FloorStyle.marble.price);
+    expect(bought.useFloor(FloorStyle.oak).floor, FloorStyle.oak);
+    // Alınmayan kaplama kullanılamaz.
+    expect(s.useFloor(FloorStyle.checker).floor, FloorStyle.oak);
+    final back = RoomState.decode(bought.encode());
+    expect(back.floor, FloorStyle.marble);
+    expect(back.floors, {FloorStyle.oak, FloorStyle.marble});
+  });
+
+  test('avizeler tavandaki tek yere konur, biri öbürünü depoya kaldırır', () {
+    final chandeliers = [
+      for (final i in DecorItem.values)
+        if (i.kind == DecorKind.chandelier) i,
+    ];
+    expect(chandeliers.length, inInclusiveRange(8, 10));
+    var s = RoomState(owned: chandeliers.toSet());
+    s = s.place(chandeliers[0], 'ceiling').place(chandeliers[1], 'ceiling');
+    expect(s.placed.keys, [chandeliers[1]]);
+    final layout = RoomLayout(s, CaseGeom(4), 0.4);
+    expect(layout.has(chandeliers[1]), isTrue);
+    expect(layout.choicesFor(chandeliers[0]).map((e) => e.id), ['ceiling']);
+  });
+
+  test(
+    'pencere yere kadar uzanır, güneş yalnız akşam pencerenin önünden geçer',
+    () {
+      expect(Room.windowY.$1, lessThan(0.1));
+      expect(Room.windowY.$2, greaterThan(2.3));
+      // Güneybatıya bakan pencere: öğlen güney (180°) pencerenin önünde, sabah
+      // doğu (100°) arkasında kalır.
+      expect(sunOffWindow(240).abs(), lessThan(20));
+      expect(sunOffWindow(100).abs(), greaterThan(90));
+    },
+  );
+
+  test('hava: Open-Meteo kodları ve konum yokken rastgele', () async {
+    expect(WeatherKind.fromWmo(0), WeatherKind.clear);
+    expect(WeatherKind.fromWmo(63), WeatherKind.rain);
+    expect(WeatherKind.fromWmo(73), WeatherKind.snow);
+    expect(WeatherKind.fromWmo(45), WeatherKind.fog);
+    expect(
+      parseOpenMeteo('{"current":{"weather_code":2}}'),
+      WeatherKind.partly,
+    );
+    expect(parseOpenMeteo('bozuk'), isNull);
+    final none = await fetchRoomWeather(locate: () async => null);
+    expect(none.kind, isNull);
+    expect(none.latitude, isNull);
+    // Aynı gün ve saat dilimi içinde rastgele hava sabit kalır.
+    expect(
+      WeatherKind.random(DateTime(2026, 12, 15, 8)),
+      WeatherKind.random(DateTime(2026, 12, 15, 10)),
+    );
   });
 
   testWidgets('oda görünümü: market, yer seçme, raf ekranına geçiş', (

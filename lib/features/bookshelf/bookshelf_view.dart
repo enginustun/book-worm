@@ -10,6 +10,7 @@ import '../../l10n/app_localizations.dart';
 import '../../widgets/book_spine.dart' show spineWidthRatio;
 import '../book3d/book3d.dart';
 import 'shelf_book_preview.dart';
+import 'shelf_depth.dart';
 import 'shelf_drag.dart';
 import 'shelf_layout.dart';
 import 'shelf_physics.dart';
@@ -126,7 +127,12 @@ class EmbeddedShelf {
     this.decor = const {},
     this.onSaved,
     this.onEmptyTap,
+    this.depthOf,
   });
+
+  /// Dik duran kitabın kalınlık kabuğu (hafif perspektif; odada).
+  /// Argümanlar: raf, kitabın raftaki sol kenarı, eni ve boyu (raf pikseli).
+  final ShelfDepthOf? depthOf;
 
   /// Rafın kitapsız bir yerine dokununca (odada kitaplığa yakınlaşır).
   final VoidCallback? onEmptyTap;
@@ -860,6 +866,8 @@ class _BookshelfViewState extends ConsumerState<BookshelfView> {
                   spineWidth: _spineWidth,
                   decorOf: _decorOf,
                   onEmptyTap: embedded?.onEmptyTap,
+                  depthOf: embedded?.depthOf,
+                  centerX: embedded == null ? null : capacity / 2,
                   hiddenId: _openId,
                   onOpen: _open,
                   hover: hover,
@@ -965,6 +973,8 @@ class _Shelf extends StatelessWidget {
     required this.spineWidth,
     this.decorOf,
     this.onEmptyTap,
+    this.depthOf,
+    this.centerX,
     required this.hiddenId,
     required this.onOpen,
     required this.hover,
@@ -973,6 +983,12 @@ class _Shelf extends StatelessWidget {
 
   final ShelfDecorSpec? Function(Book)? decorOf;
   final VoidCallback? onEmptyTap;
+  final ShelfDepthOf? depthOf;
+
+  /// Kamera hizası (raf pikseli): kalınlık yüzleri olan kitaplar ortadan
+  /// dışa doğru değil, dıştan ortaya doğru çizilir (yan yüz komşunun önüne
+  /// binmesin).
+  final double? centerX;
 
   /// Odadaki gömülü raf: ahşap ve gölgeler çizilmez.
   final bool bare;
@@ -993,6 +1009,16 @@ class _Shelf extends StatelessWidget {
   final int? hiddenId;
   final void Function(Book, Rect, double) onOpen;
   final _Hover? hover;
+
+  /// Yerlerin çizim sırası: kalınlık yüzü varsa kameradan en uzak olan önce.
+  List<int> _paintOrder() {
+    final order = [for (var i = 0; i < slots.length; i++) i];
+    final c = centerX;
+    if (c == null || depthOf == null) return order;
+    double dist(int i) =>
+        (geometry.poses[i].x + geometry.items[i].width / 2 - c).abs();
+    return order..sort((a, b) => dist(b).compareTo(dist(a)));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1059,7 +1085,7 @@ class _Shelf extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  for (var i = 0; i < slots.length; i++)
+                  for (final i in _paintOrder())
                     Positioned(
                       key: ValueKey('slot_${slots[i].first.id}'),
                       left: _sidePadding + geometry.poses[i].x,
@@ -1076,6 +1102,17 @@ class _Shelf extends StatelessWidget {
                               angle: geometry.poses[i].angle,
                               hidden: slots[i].first.id == hiddenId,
                               onOpen: onOpen,
+                              // Çok yatık kitapta kabuk kapanır.
+                              depth:
+                                  decorOf?.call(slots[i].first) == null &&
+                                      geometry.poses[i].angle.abs() < 0.6
+                                  ? depthOf?.call(
+                                      shelfIndex,
+                                      geometry.poses[i].x,
+                                      spineWidth(slots[i].first),
+                                      bookHeight(slots[i].first),
+                                    )
+                                  : null,
                             )
                           : _Pile(
                               shelfIndex: shelfIndex,
@@ -1087,6 +1124,8 @@ class _Shelf extends StatelessWidget {
                               spineWidth: spineWidth,
                               hiddenId: hiddenId,
                               onOpen: onOpen,
+                              depthOf: depthOf,
+                              x: geometry.poses[i].x,
                               gap:
                                   hover?.stackOn == slots[i].first.id &&
                                       !hover!.blocked
@@ -1183,9 +1222,17 @@ class _Pile extends StatelessWidget {
     required this.spineWidth,
     required this.hiddenId,
     required this.onOpen,
+    this.depthOf,
+    this.x = 0,
     this.gap,
     this.draggedId,
   });
+
+  /// Odada: üstteki kitabın üst kapağı görünsün diye kalınlık hesabı.
+  final ShelfDepthOf? depthOf;
+
+  /// Yığının raftaki soldan yeri (raf pikseli).
+  final double x;
 
   /// Araya girecek kitap için açılan boşluk: (altı, kalınlığı).
   final (double, double)? gap;
@@ -1208,6 +1255,8 @@ class _Pile extends StatelessWidget {
     // Önizleme için yığından çıkan kitap görünmez; üstündekiler onun
     // boşluğuna düşer, kitap geri gelince yine kalkar.
     var bottom = 0.0;
+    Book? topBook;
+    var topLeft = 0.0, topLength = 0.0;
     final children = <Widget>[];
     for (final b in books) {
       final hidden = b.id == hiddenId || b.id == draggedId;
@@ -1240,7 +1289,38 @@ class _Pile extends StatelessWidget {
           ),
         ),
       );
-      if (!hidden) bottom += thick;
+      if (!hidden) {
+        bottom += thick;
+        topBook = b;
+        topLeft = pad + room * (((b.id * 13) % 5) / 4);
+        topLength = length;
+      }
+    }
+    // En üstteki yatık kitabın üst kapağı hafifçe görünür.
+    final top = topBook;
+    if (top != null && depthOf != null && gap == null) {
+      final d = depthOf!(
+        shelfIndex,
+        x + topLeft,
+        topLength,
+        bottom,
+        depthPx: topLength * 0.3,
+      );
+      if (d != null && d.seesTop) {
+        final up = -d.tl.dy;
+        children.insert(
+          0,
+          Positioned(
+            left: topLeft,
+            bottom: bottom,
+            width: topLength,
+            height: up,
+            child: IgnorePointer(
+              child: LyingTop(book: top, depth: d),
+            ),
+          ),
+        );
+      }
     }
     return SizedBox(
       width: pad + width + _gap,
@@ -1427,9 +1507,13 @@ class _ShelfBook extends StatelessWidget {
     this.hidden = false,
     required this.onOpen,
     this.decor,
+    this.depth,
   });
 
   final Book book;
+
+  /// Hafif perspektif kabuğu (yalnız odadaki rafta, dik kitapta).
+  final ShelfDepth? depth;
 
   /// Süs: sırt yerine bu çizilir, dokununca açılmaz.
   final ShelfDecorSpec? decor;
@@ -1568,7 +1652,19 @@ class _ShelfBook extends StatelessWidget {
           child: area(
             decor != null
                 ? spine()
-                : _SearchDim(book: book, lying: lying, child: spine()),
+                : _SearchDim(
+                    book: book,
+                    lying: lying,
+                    child: depth == null || lying
+                        ? spine()
+                        : ShelfDepthSkin(
+                            book: book,
+                            depth: depth!,
+                            width: width,
+                            height: height,
+                            child: spine(),
+                          ),
+                  ),
           ),
         ),
       ),

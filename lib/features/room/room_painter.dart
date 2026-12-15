@@ -58,6 +58,7 @@ class RoomLook {
   DecorKind.floor =>
     i == DecorItem.floorLamp ? (-0.36, 0, 0.25) : (1.07, 0, 0.36),
   DecorKind.seat => (-0.95, 0, 1.675),
+  DecorKind.chandelier => (chandelierX, 0, chandelierZ),
   DecorKind.wall => (-1.15, 1.72, 0.012),
   _ => (0, 0, 0),
 };
@@ -117,6 +118,7 @@ class RoomFrontPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final d = _Draw(canvas, proj, look);
     final layout = look.layout;
+    d.boardFronts();
     d.bookends();
     if (look.has(DecorItem.shelfLights)) d.shelfLights();
     final front = [
@@ -128,7 +130,7 @@ class RoomFrontPainter extends CustomPainter {
       d.item(i, s);
     }
     d.sunBeam();
-    d.pendant();
+    d.ceilingLight();
     d.glows();
   }
 
@@ -211,6 +213,17 @@ class DecorThumbPainter extends CustomPainter {
         d.shelfLights();
       case DecorItem.fairyLights:
         d.fairyLights();
+      case DecorItem.chandCrystal ||
+          DecorItem.chandGlobes ||
+          DecorItem.chandSputnik ||
+          DecorItem.chandLantern ||
+          DecorItem.chandRing ||
+          DecorItem.chandRattan ||
+          DecorItem.chandLinear ||
+          DecorItem.chandCluster ||
+          DecorItem.chandDrum ||
+          DecorItem.chandCage:
+        d.chandelier(item);
       default:
         d.item(item, look.layout.spotOf(item)!);
     }
@@ -220,6 +233,33 @@ class DecorThumbPainter extends CustomPainter {
   @override
   bool shouldRepaint(DecorThumbPainter old) =>
       old.item != item || old.wood != wood;
+}
+
+/// Marketteki zemin önizlemesi: kaplamanın bir parçası, üstten hafif eğik.
+class FloorThumbPainter extends CustomPainter {
+  FloorThumbPainter(this.style);
+
+  final FloorStyle style;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final proj = Proj.focus(size: size, cx: 0, cy: 0, cz: 1, span: 1.5);
+    final look = RoomLook(
+      light: RoomLight.at((elevation: 45, azimuth: 225), lamps: false),
+      layout: RoomLayout(const RoomState(), CaseGeom(3), 0),
+      wood: shelfStyle(ShelfTheme.oak),
+      time: DateTime(2026, 1, 1, 12),
+    );
+    canvas.clipRect(Offset.zero & size);
+    _Draw(
+      canvas,
+      proj,
+      look,
+    ).floorSurface(style, x0: -1.2, x1: 1.2, z0: -0.5, z1: 2.5);
+  }
+
+  @override
+  bool shouldRepaint(FloorThumbPainter old) => old.style != style;
 }
 
 /// Marketteki kitaplık önizlemesi: boş kitaplık, birkaç kitapla.
@@ -364,7 +404,7 @@ class _ShelfDecorPainter extends CustomPainter {
     DecorItem.monstera => (1.08, 0.6, 0.35, 1.3),
     DecorItem.ficus => (1.08, 0.75, 0.35, 1.6),
     DecorItem.rugWarm || DecorItem.rugBlue => (-0.2, 0.0, 1.5, 2.2),
-    DecorItem.curtains || DecorItem.blinds => (Room.right, 1.55, 0.85, 1.9),
+    DecorItem.curtains || DecorItem.blinds => (Room.right, 1.3, 1.4, 2.9),
     DecorItem.poster => (-1.15, 1.7, 0.0, 0.9),
     DecorItem.wallClock => (-1.15, 1.72, 0.0, 0.5),
     DecorItem.trailingPlant => (0.43, top - 0.05, 0.17, 0.6),
@@ -375,12 +415,19 @@ class _ShelfDecorPainter extends CustomPainter {
     DecorItem.tableClock => (0.43, top + 0.1, 0.17, 0.35),
     DecorItem.shelfLights => (0.43, 1.1, 0.2, 2.3),
     DecorItem.fairyLights => (-0.9, 2.45, 0.0, 1.9),
+    _ => (chandelierX, 2.2, chandelierZ, 0.95),
   };
 }
 
 /// Güneşin pencereye göre yatay açısı (radyan; 0: tam karşıdan). Oda
 /// biraz masal: pencere sabahtan akşama güneş alsın diye açı daraltılır.
-double windowAngle(double azimuth) => (azimuth - 180) * 0.55 * math.pi / 180;
+double windowAngle(double azimuth) =>
+    sunOffWindow(azimuth) * 0.6 * math.pi / 180;
+
+/// Güneşin pencerenin dik doğrultusundan (güneybatı, 225°) yatay sapması
+/// (derece, -180..180). Pencere güneybatıya bakar: güneş akşama doğru
+/// önünden geçer, sabah arkada kalır.
+double sunOffWindow(double azimuth) => ((azimuth - 225 + 540) % 360) - 180;
 
 typedef _V = (double, double, double);
 
@@ -586,36 +633,8 @@ class _Draw {
       );
     }
     window();
-    // Zemin: açık meşe tahtalar, kaçış noktasına doğru.
-    final floor = p.quad([(L, 0, 0), (R, 0, 0), (R, 0, N), (L, 0, N)]);
-    c.drawPath(floor, _fill(const Color(0xFFB48A5E), lamp: 0.12));
-    c.save();
-    c.clipPath(floor);
-    final plank = 0.17;
-    var i = 0;
-    for (var x = L; x < R; x += plank, i++) {
-      final v = math.Random(i * 31 + 5).nextDouble();
-      final base = Color.lerp(
-        const Color(0xFFBC9468),
-        const Color(0xFFA07852),
-        v,
-      )!;
-      poly(
-        [(x, 0, 0), (x + plank, 0, 0), (x + plank, 0, N), (x, 0, N)],
-        base,
-        lamp: 0.12,
-      );
-      final line = Paint()
-        ..color = l.shade(const Color(0xFF6E4E30)).withValues(alpha: 0.5)
-        ..strokeWidth = 0.6;
-      c.drawLine(p.p(x, 0, 0), p.p(x, 0, N), line);
-      // Tahta ekleri.
-      final r = math.Random(i * 7 + 1);
-      for (var z = r.nextDouble() * 0.9; z < N; z += 0.7 + r.nextDouble()) {
-        c.drawLine(p.p(x, 0, z), p.p(x + plank, 0, z), line);
-      }
-    }
-    c.restore();
+    floorSurface(look.layout.state.floor);
+    crown();
     // Süpürgelikler.
     flat(L, 0, R, 0.09, 0.002, const Color(0xFFEDE5D9), lamp: 0.12);
     poly(
@@ -640,8 +659,178 @@ class _Draw {
     );
   }
 
-  /// Sağ duvar, ortasında pencere: dışarıda gökyüzü, güneş ya da ay,
-  /// yıldızlar ve şehir.
+  /// Zemin kaplaması: seçilen stile göre parke ya da fayans.
+  void floorSurface(
+    FloorStyle style, {
+    double x0 = Room.left,
+    double x1 = Room.right,
+    double z0 = 0,
+    double z1 = Room.near,
+  }) {
+    final area = p.quad([(x0, 0, z0), (x1, 0, z0), (x1, 0, z1), (x0, 0, z1)]);
+    c.drawPath(area, _fill(style.base, lamp: 0.12));
+    c.save();
+    c.clipPath(area);
+    final grout = l.shade(style.line).withValues(alpha: 0.55);
+    final line = Paint()
+      ..color = grout
+      ..strokeWidth = 0.6;
+    switch (style) {
+      case FloorStyle.oak || FloorStyle.walnut:
+        const plank = 0.17;
+        var i = 0;
+        for (var x = x0; x < x1; x += plank, i++) {
+          final v = math.Random(i * 31 + 5).nextDouble();
+          poly(
+            [(x, 0, z0), (x + plank, 0, z0), (x + plank, 0, z1), (x, 0, z1)],
+            Color.lerp(style.base, style.alt, v)!,
+            lamp: 0.12,
+          );
+          c.drawLine(p.p(x, 0, z0), p.p(x, 0, z1), line);
+          final r = math.Random(i * 7 + 1);
+          for (
+            var z = z0 + r.nextDouble() * 0.9;
+            z < z1;
+            z += 0.7 + r.nextDouble()
+          ) {
+            c.drawLine(p.p(x, 0, z), p.p(x + plank, 0, z), line);
+          }
+        }
+      case FloorStyle.herringbone:
+        const w = 0.16, t = 0.1;
+        var k = 0;
+        for (var x = x0; x < x1; x += w, k++) {
+          var j = 0;
+          for (var z = z0 - w; z < z1; z += t, j++) {
+            final v = math.Random(k * 97 + j * 13).nextDouble();
+            final up = k.isEven;
+            final a = up ? z : z + w, b = up ? z + w : z;
+            final path = [
+              (x, 0.0, a),
+              (x + w, 0.0, b),
+              (x + w, 0.0, b + t),
+              (x, 0.0, a + t),
+            ];
+            poly(path, Color.lerp(style.base, style.alt, v)!, lamp: 0.12);
+            c.drawPath(
+              p.quad(path),
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..color = grout
+                ..strokeWidth = 0.4,
+            );
+          }
+        }
+      case FloorStyle.greyTile ||
+          FloorStyle.marble ||
+          FloorStyle.checker ||
+          FloorStyle.terracotta:
+        final size = switch (style) {
+          FloorStyle.marble => 0.6,
+          FloorStyle.terracotta => 0.3,
+          _ => 0.4,
+        };
+        var i = 0;
+        for (var x = x0; x < x1; x += size, i++) {
+          var j = 0;
+          for (var z = z0; z < z1; z += size, j++) {
+            final v = math.Random(i * 53 + j * 17).nextDouble();
+            final col = style == FloorStyle.checker
+                ? ((i + j).isEven ? style.base : style.alt)
+                : Color.lerp(style.base, style.alt, v * 0.8)!;
+            final q = [
+              (x, 0.0, z),
+              (x + size, 0.0, z),
+              (x + size, 0.0, z + size),
+              (x, 0.0, z + size),
+            ];
+            poly(q, col, lamp: 0.12);
+            c.drawPath(
+              p.quad(q),
+              Paint()
+                ..style = PaintingStyle.stroke
+                ..color = grout
+                ..strokeWidth = 0.9,
+            );
+            if (style == FloorStyle.marble && v > 0.4) {
+              // Damar: tek ince çizgi.
+              c.drawLine(
+                p.p(x + size * 0.1, 0, z + size * (0.2 + v * 0.5)),
+                p.p(x + size * 0.9, 0, z + size * (0.7 - v * 0.4)),
+                Paint()
+                  ..color = l
+                      .shade(const Color(0xFF9AA3AE))
+                      .withValues(alpha: 0.35)
+                  ..strokeWidth = 0.5,
+              );
+            }
+          }
+        }
+    }
+    c.restore();
+  }
+
+  /// Tavanla duvarların birleştiği yerde kartonpiyer: üstte açık silme,
+  /// ortada oyuk, altta gölge çizgisi.
+  void crown() {
+    const L = Room.left, R = Room.right, N = Room.near, C = Room.ceiling;
+    const h = 0.13;
+    const col = Color(0xFFF2ECE2);
+    // Arka duvar.
+    flat(L, C - h, R, C, 0.004, col, lamp: 0.12);
+    flat(
+      L,
+      C - h * 0.45,
+      R,
+      C - h * 0.3,
+      0.005,
+      const Color(0xFFD9D0C2),
+      lamp: 0.12,
+    );
+    flat(
+      L,
+      C - h - 0.012,
+      R,
+      C - h,
+      0.004,
+      const Color(0xFF8E7F6E),
+      lamp: 0.0,
+      alpha: 0.35,
+    );
+    // Yan duvarlar.
+    for (final (x, tone) in [(L + 0.003, 0.0), (R - 0.003, 0.0)]) {
+      poly(
+        [(x, C - h, 0), (x, C, 0), (x, C, N), (x, C - h, N)],
+        Color.lerp(col, const Color(0xFFCFC4B2), 0.25 + tone)!,
+        lamp: 0.12,
+      );
+      poly(
+        [
+          (x, C - h * 0.45, 0),
+          (x, C - h * 0.3, 0),
+          (x, C - h * 0.3, N),
+          (x, C - h * 0.45, N),
+        ],
+        const Color(0xFFC4B9A8),
+        lamp: 0.12,
+      );
+      poly(
+        [
+          (x, C - h - 0.012, 0),
+          (x, C - h, 0),
+          (x, C - h, N),
+          (x, C - h - 0.012, N),
+        ],
+        const Color(0xFF8E7F6E),
+        lamp: 0.0,
+        alpha: 0.35,
+      );
+    }
+  }
+
+  /// Sol duvardaki (dünyada sağ; sahne çevrik çizilir) yerden tavana pencere:
+  /// güneybatıya bakar, dışarıda bulutlu boğaz manzarası, güneş yalnız
+  /// batarken görünür.
   void window({bool thumb = false}) {
     const R = Room.right, N = Room.near, C = Room.ceiling;
     final (z0, z1) = Room.windowZ;
@@ -659,182 +848,84 @@ class _Draw {
       Path.combine(PathOperation.difference, wallPath, glass),
       _fill(const Color(0xFFD6C7B3), lamp: 0.12),
     );
+    if (thumb) {
+      // Market önizlemesi: düz gökyüzü; gerçek manzara ayrı katmanda
+      // ([RoomOutsidePainter]), burada cam yeri boş (saydam) bırakılır.
+      final gb = glass.getBounds();
+      c.drawPath(
+        glass,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [l.skyTop, l.skyBottom],
+          ).createShader(gb),
+      );
+    }
+    // Çerçeve: kenarlar, iki dikme, üstte kasa, altta alt kasa.
+    const fw = 0.05;
+    const x = R - 0.003;
+    const frame = Color(0xFFF1EDE6);
+    final bars = <(double, double, double, double)>[
+      (z0, z0 + fw, y0, y1),
+      (z1 - fw, z1, y0, y1),
+      for (var k = 1; k < _paneCols; k++)
+        (
+          z0 + (z1 - z0) * k / _paneCols - fw / 2,
+          z0 + (z1 - z0) * k / _paneCols + fw / 2,
+          y0,
+          y1,
+        ),
+      (z0, z1, y1 - fw, y1),
+      (z0, z1, y0, y0 + 0.1),
+      (z0, z1, _transomY() - fw / 3, _transomY() + fw / 3),
+    ];
+    for (final (za, zb, ya, yb) in bars) {
+      poly(
+        [(x, ya, za), (x, yb, za), (x, yb, zb), (x, ya, zb)],
+        frame,
+        lamp: 0.12,
+      );
+    }
+    // Cama hafif yansıma: ışığın geldiği yöne doğru çapraz parıltı.
     final b = glass.getBounds();
     c.save();
     c.clipPath(glass);
-    c.drawRect(
-      b,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [l.skyTop, l.skyBottom],
-        ).createShader(b),
+    c.drawPath(
+      Path()
+        ..moveTo(b.left + b.width * 0.1, b.bottom)
+        ..lineTo(b.left + b.width * 0.35, b.bottom)
+        ..lineTo(b.left + b.width * 0.75, b.top)
+        ..lineTo(b.left + b.width * 0.5, b.top)
+        ..close(),
+      Paint()..color = Colors.white.withValues(alpha: 0.05),
     );
-    // Pencere düzleminde bir nokta: u penceren eni (0 arka), v boyu.
-    Offset at(double u, double v) =>
-        p.p(R, y0 + (y1 - y0) * v, z0 + (z1 - z0) * u);
-    final sc = p.scale((z0 + z1) / 2);
-    if (l.stars > 0) {
-      final rnd = math.Random(3);
-      final star = Paint()
-        ..color = Colors.white.withValues(alpha: 0.85 * l.stars);
-      for (var i = 0; i < 40; i++) {
-        c.drawCircle(
-          at(rnd.nextDouble(), 0.3 + rnd.nextDouble() * 0.7),
-          0.5 + rnd.nextDouble() * 0.9,
-          star,
-        );
-      }
-    }
-    // Pencere güneye bakar: güneş doğudan girip batıdan çıkar.
-    void body(double az, double el, {required bool moon}) {
-      final u = 0.5 + (az - 180) / 150;
-      final v = 0.22 + el / 55;
-      if (u < -0.1 || u > 1.1 || v > 1.15 || el < (moon ? 3 : -2)) return;
-      final o = at(u, v);
-      final r = (moon ? 0.05 : 0.065) * sc;
-      final glowColor = moon ? const Color(0xFFDCE6FF) : l.sunColor;
-      c.drawCircle(
-        o,
-        r * 5,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              glowColor.withValues(alpha: moon ? 0.25 : 0.6),
-              Colors.transparent,
-            ],
-          ).createShader(Rect.fromCircle(center: o, radius: r * 5)),
-      );
-      c.drawCircle(
-        o,
-        r,
-        Paint()
-          ..color = moon
-              ? const Color(0xFFF4F1E4)
-              : Color.lerp(l.sunColor, Colors.white, 0.6)!,
-      );
-      if (moon) {
-        // Hilal: üstüne gökyüzü renginde ikinci daire.
-        c.drawCircle(
-          o + Offset(r * 0.45, -r * 0.2),
-          r * 0.9,
-          Paint()..color = Color.lerp(l.skyTop, l.skyBottom, v.clamp(0, 1))!,
-        );
-      }
-    }
-
-    final sun = l.sun;
-    body(sun.azimuth, sun.elevation, moon: false);
-    body((sun.azimuth + 180) % 360, -sun.elevation * 0.8, moon: true);
-    // Uzaktaki şehir: binalar, gece pencereleri yanar.
-    final night = 1 - smoothstep(-6, 4, sun.elevation);
-    final city = Color.lerp(
-      Color.lerp(const Color(0xFF8CA0B8), l.skyBottom, 0.35)!,
-      const Color(0xFF10172C),
-      night,
-    )!;
-    final rnd = math.Random(11);
-    var u = -0.02;
-    while (u < 1) {
-      final w = 0.07 + rnd.nextDouble() * 0.12;
-      final h = 0.06 + rnd.nextDouble() * 0.22;
-      final path = Path()
-        ..addPolygon([at(u, 0), at(u, h), at(u + w, h), at(u + w, 0)], true);
-      c.drawPath(path, Paint()..color = city);
-      if (night > 0.05) {
-        final lit = Paint()
-          ..color = const Color(0xFFFFD27A).withValues(alpha: 0.9 * night);
-        for (var wy = 0.02; wy < h - 0.02; wy += 0.03) {
-          for (var wx = u + 0.012; wx < u + w - 0.012; wx += 0.022) {
-            if (rnd.nextDouble() < 0.32) {
-              c.drawPath(
-                Path()..addPolygon([
-                  at(wx, wy),
-                  at(wx, wy + 0.012),
-                  at(wx + 0.009, wy + 0.012),
-                  at(wx + 0.009, wy),
-                ], true),
-                lit,
-              );
-            }
-          }
-        }
-      }
-      u += w + rnd.nextDouble() * 0.02;
-    }
     c.restore();
-    // Çerçeve, orta kayıt ve denizlik.
-    const fw = 0.045;
-    final frame = const Color(0xFFF1EDE6);
-    final zm = (z0 + z1) / 2;
-    final ym = y0 + (y1 - y0) * 0.62;
-    for (final q in <List<_V>>[
-      [
-        (R - 0.003, y0, z0),
-        (R - 0.003, y1, z0),
-        (R - 0.003, y1, z0 + fw),
-        (R - 0.003, y0, z0 + fw),
-      ],
-      [
-        (R - 0.003, y0, z1 - fw),
-        (R - 0.003, y1, z1 - fw),
-        (R - 0.003, y1, z1),
-        (R - 0.003, y0, z1),
-      ],
-      [
-        (R - 0.003, y1 - fw, z0),
-        (R - 0.003, y1, z0),
-        (R - 0.003, y1, z1),
-        (R - 0.003, y1 - fw, z1),
-      ],
-      [
-        (R - 0.003, y0, z0),
-        (R - 0.003, y0 + fw, z0),
-        (R - 0.003, y0 + fw, z1),
-        (R - 0.003, y0, z1),
-      ],
-      [
-        (R - 0.003, y0, zm - fw / 2),
-        (R - 0.003, y1, zm - fw / 2),
-        (R - 0.003, y1, zm + fw / 2),
-        (R - 0.003, y0, zm + fw / 2),
-      ],
-      [
-        (R - 0.003, ym - fw / 3, z0),
-        (R - 0.003, ym + fw / 3, z0),
-        (R - 0.003, ym + fw / 3, z1),
-        (R - 0.003, ym - fw / 3, z1),
-      ],
-    ]) {
-      poly(q, frame, lamp: 0.12);
-    }
+    // Eşik.
     level(
-      R - 0.14,
+      R - 0.1,
       R,
-      y0,
-      z0 - 0.06,
-      z1 + 0.06,
-      const Color(0xFFF4F0EA),
-      lamp: 0.12,
-    );
-    poly(
-      [
-        (R - 0.14, y0, z1 + 0.06),
-        (R - 0.14, y0 - 0.035, z1 + 0.06),
-        (R - 0.14, y0 - 0.035, z0 - 0.06),
-        (R - 0.14, y0, z0 - 0.06),
-      ],
-      const Color(0xFFDCD5CA),
+      0.012,
+      z0 - 0.04,
+      z1 + 0.04,
+      const Color(0xFFD9D2C6),
       lamp: 0.12,
     );
   }
 
-  /// Pencerenin dört camının güneş ışığı: zemine düşen yerleri.
+  static const _paneCols = 3;
+
+  double _transomY() {
+    final (y0, y1) = Room.windowY;
+    return y0 + (y1 - y0) * 0.8;
+  }
+
+  /// Pencerenin camlarının güneş ışığı: zemine düşen yerleri.
   List<List<_V>> _sunPanes() {
     final el = l.sun.elevation;
-    final a = windowAngle(l.sun.azimuth);
-    if (el < 1 || math.cos(a) < 0.08 || l.sunStrength <= 0) return const [];
+    final da = sunOffWindow(l.sun.azimuth);
+    if (el < 1 || da.abs() > 78 || l.sunStrength <= 0) return const [];
+    final a = da * 0.6 * math.pi / 180;
     final e = el * math.pi / 180;
     final horiz = math.cos(e) / math.sin(e);
     const R = Room.right;
@@ -842,15 +933,18 @@ class _Draw {
         (R - y * horiz * math.cos(a), 0, z - y * horiz * math.sin(a));
     final (z0, z1) = Room.windowZ;
     final (y0, y1) = Room.windowY;
-    const fw = 0.045;
-    final zm = (z0 + z1) / 2;
-    final ym = y0 + (y1 - y0) * 0.62;
-    final panes = [
-      (z0 + fw, zm - fw / 2, y0 + fw, ym - fw / 3),
-      (zm + fw / 2, z1 - fw, y0 + fw, ym - fw / 3),
-      (z0 + fw, zm - fw / 2, ym + fw / 3, y1 - fw),
-      (zm + fw / 2, z1 - fw, ym + fw / 3, y1 - fw),
-    ];
+    const fw = 0.05;
+    final ym = _transomY();
+    final panes = <(double, double, double, double)>[];
+    for (var k = 0; k < _paneCols; k++) {
+      final za = z0 + (z1 - z0) * k / _paneCols + (k == 0 ? fw : fw / 2);
+      final zb =
+          z0 +
+          (z1 - z0) * (k + 1) / _paneCols -
+          (k == _paneCols - 1 ? fw : fw / 2);
+      panes.add((za, zb, y0 + 0.1, ym - fw / 3));
+      panes.add((za, zb, ym + fw / 3, y1 - fw));
+    }
     return [
       for (final (za, zb, ya, yb) in panes)
         [hit(ya, za), hit(yb, za), hit(yb, zb), hit(ya, zb)],
@@ -898,8 +992,8 @@ class _Draw {
       Path()..addPolygon(hull, true),
       Paint()
         ..shader = LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
           colors: [
             l.sunColor.withValues(alpha: 0.09 * l.sunStrength),
             l.sunColor.withValues(alpha: 0.03 * l.sunStrength),
@@ -1063,7 +1157,7 @@ class _Draw {
       }
     }
     // Kitaplığın arkasındaki duvarda yumuşak gölge: kenarları belli olmasın.
-    final shadow = p.rect(x1 - 0.02, legs + 0.05, x1 + 0.07, top - 0.1, 0.001);
+    final shadow = p.rect(x0 - 0.07, legs + 0.05, x0 + 0.02, top - 0.1, 0.001);
     c.drawRRect(
       RRect.fromRectAndRadius(shadow, Radius.circular(shadow.width / 2)),
       Paint()
@@ -1959,8 +2053,409 @@ class _Draw {
     );
   }
 
+  /// Tavan ışığı: avize seçildiyse o, yoksa sade sarkıt lamba.
+  void ceilingLight() {
+    for (final (i, _) in look.layout.placedOf(DecorKind.chandelier)) {
+      return chandelier(i);
+    }
+    pendant();
+  }
+
+  /// Tavandaki yuvarlak kapak (gerçek avizelerdeki gibi): perspektifli elips
+  /// ve kenar kalınlığı.
+  void _canopy(double r, Color col, {double thick = 0.035}) {
+    const C = Room.ceiling;
+    List<_V> ring(double y, double rr) => [
+      for (var i = 0; i < 28; i++)
+        (
+          chandelierX + rr * math.cos(i * math.pi / 14),
+          y,
+          chandelierZ + rr * math.sin(i * math.pi / 14),
+        ),
+    ];
+    poly(ring(C - thick, r), Color.lerp(col, Colors.black, 0.25)!, lamp: 0.2);
+    // Yan yüz: alt halkayı ön yarıda tavana bağlar.
+    poly(ring(C - thick, r), col, lamp: 0.25);
+    c.drawPath(
+      p.quad(ring(C - thick, r)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..color = l.shade(Color.lerp(col, Colors.black, 0.45)!)
+        ..strokeWidth = 0.8,
+    );
+    final top = Offset(
+      p.p(chandelierX, C - thick, chandelierZ).dx,
+      p.p(chandelierX, C - thick, chandelierZ).dy,
+    );
+    c.drawCircle(
+      top,
+      r * p.scale(chandelierZ) * 0.22,
+      Paint()..color = l.shade(Color.lerp(col, Colors.white, 0.35)!),
+    );
+  }
+
+  void _cord(Offset a, Offset b, Color col, double w) => c.drawLine(
+    a,
+    b,
+    Paint()
+      ..color = l.shade(col, lamp: 0.2)
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round,
+  );
+
+  /// Yanan ampul rengi.
+  Color _bulb(Color off) => Color.lerp(off, const Color(0xFFFFF0C2), l.lamps)!;
+
+  void _orb(Offset o, double r, Color glass) {
+    c.drawCircle(
+      o,
+      r,
+      Paint()
+        ..shader = RadialGradient(
+          center: const Alignment(-0.3, -0.35),
+          colors: [
+            Color.lerp(l.shade(glass, lamp: 0.2), _bulb(glass), l.lamps)!,
+            Color.lerp(
+              l.shade(Color.lerp(glass, Colors.black, 0.35)!, lamp: 0.2),
+              _bulb(glass),
+              l.lamps * 0.7,
+            )!,
+          ],
+        ).createShader(Rect.fromCircle(center: o, radius: r)),
+    );
+  }
+
+  void chandelier(DecorItem item) {
+    const C = Room.ceiling;
+    const x = chandelierX, z = chandelierZ;
+    final s = p.scale(z);
+    Offset at(double dx, double y, [double dz = 0]) => p.p(x + dx, y, z + dz);
+    const brass = Color(0xFFB8934F);
+    const black = Color(0xFF26231F);
+    switch (item) {
+      case DecorItem.chandCrystal:
+        _canopy(0.07, brass);
+        final yc = C - 0.62;
+        _cord(at(0, C - 0.03), at(0, yc), brass, 1.6);
+        // İki halka: üstte küçük, altta büyük; mum ampuller ve kristal damlalar.
+        for (final (ry, rr) in [(yc + 0.12, 0.17), (yc - 0.04, 0.32)]) {
+          final ring = [
+            for (var i = 0; i < 24; i++)
+              at(
+                rr * math.cos(i * math.pi / 12),
+                ry,
+                rr * math.sin(i * math.pi / 12),
+              ),
+          ];
+          c.drawPath(
+            Path()..addPolygon(ring, true),
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..color = l.shade(brass, lamp: 0.25)
+              ..strokeWidth = 1.6,
+          );
+          for (var i = 0; i < 8; i++) {
+            final a = i * math.pi / 4 + 0.2;
+            final o = at(rr * math.cos(a), ry, rr * math.sin(a));
+            _cord(o, o - Offset(0, 0.07 * s), const Color(0xFFEFE6D2), 2.2);
+            c.drawCircle(
+              o - Offset(0, 0.09 * s),
+              0.017 * s,
+              Paint()..color = _bulb(const Color(0xFFD8CBA8)),
+            );
+            final drop = at(rr * math.cos(a), ry - 0.02, rr * math.sin(a));
+            final d = Path()
+              ..moveTo(drop.dx, drop.dy)
+              ..lineTo(drop.dx + 0.013 * s, drop.dy + 0.045 * s)
+              ..lineTo(drop.dx, drop.dy + 0.09 * s)
+              ..lineTo(drop.dx - 0.013 * s, drop.dy + 0.045 * s)
+              ..close();
+            c.drawPath(
+              d,
+              Paint()
+                ..color = Color.lerp(
+                  l.shade(const Color(0xFFBFD9EA), lamp: 0.2),
+                  Colors.white,
+                  l.lamps * 0.6,
+                )!.withValues(alpha: 0.9),
+            );
+          }
+        }
+        _orb(at(0, yc - 0.1), 0.045 * s, const Color(0xFFD8CBA8));
+      case DecorItem.chandGlobes:
+        _canopy(0.09, const Color(0xFFE4E0D8));
+        for (final (dx, dz, drop, r) in [
+          (-0.18, 0.0, 0.5, 0.075),
+          (0.0, 0.05, 0.75, 0.09),
+          (0.2, -0.04, 0.55, 0.07),
+        ]) {
+          final top = at(dx * 0.5, C - 0.03);
+          final o = at(dx, C - drop, dz);
+          _cord(top, o, black, 1.0);
+          _orb(o, r * s, const Color(0xFFF1EEE6));
+        }
+      case DecorItem.chandSputnik:
+        _canopy(0.07, brass);
+        final yc = C - 0.5;
+        final o = at(0, yc);
+        _cord(at(0, C - 0.03), o, brass, 1.6);
+        final r = 0.04 * s;
+        for (var i = 0; i < 14; i++) {
+          final a = i * math.pi * 2 / 14;
+          final tip =
+              o + Offset(math.cos(a) * 0.3 * s, math.sin(a) * 0.3 * s * 0.8);
+          _cord(o, tip, brass, 1.0);
+          c.drawCircle(
+            tip,
+            0.022 * s,
+            Paint()..color = _bulb(const Color(0xFFE6DAB8)),
+          );
+        }
+        c.drawCircle(o, r, Paint()..color = l.shade(brass, lamp: 0.25));
+      case DecorItem.chandLantern:
+        _canopy(0.075, black);
+        final top = at(0, C - 0.4), bot = at(0, C - 0.78);
+        _cord(at(0, C - 0.03), top, black, 1.6);
+        final wTop = 0.1 * s, wBot = 0.16 * s;
+        final body = Path()
+          ..moveTo(top.dx - wTop, top.dy)
+          ..lineTo(top.dx + wTop, top.dy)
+          ..lineTo(bot.dx + wBot, bot.dy)
+          ..lineTo(bot.dx - wBot, bot.dy)
+          ..close();
+        c.drawPath(
+          body,
+          Paint()
+            ..color = Color.lerp(
+              l.shade(const Color(0xFF8A9AA2), lamp: 0.2),
+              const Color(0xFFFFE9B0),
+              l.lamps * 0.85,
+            )!.withValues(alpha: 0.9),
+        );
+        final fr = Paint()
+          ..color = l.shade(black, lamp: 0.2)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6;
+        c.drawPath(body, fr);
+        c.drawLine(top, bot, fr..strokeWidth = 1.0);
+        c.drawLine(
+          Offset(
+            (top.dx + bot.dx) / 2 - (wTop + wBot) / 4,
+            (top.dy + bot.dy) / 2,
+          ),
+          Offset(
+            (top.dx + bot.dx) / 2 + (wTop + wBot) / 4,
+            (top.dy + bot.dy) / 2,
+          ),
+          fr,
+        );
+        final cap = Path()
+          ..moveTo(top.dx - wTop * 1.3, top.dy)
+          ..lineTo(top.dx, top.dy - 0.07 * s)
+          ..lineTo(top.dx + wTop * 1.3, top.dy)
+          ..close();
+        c.drawPath(cap, Paint()..color = l.shade(black, lamp: 0.2));
+      case DecorItem.chandRing:
+        _canopy(0.07, const Color(0xFFE4E0D8));
+        final yc = C - 0.55;
+        final pts = [
+          for (var i = 0; i < 28; i++)
+            at(
+              0.34 * math.cos(i * math.pi / 14),
+              yc,
+              0.34 * math.sin(i * math.pi / 14),
+            ),
+        ];
+        for (final k in [0, 9, 18]) {
+          _cord(at(0, C - 0.03), pts[k], black, 0.8);
+        }
+        c.drawPath(
+          Path()..addPolygon(pts, true),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = l.shade(const Color(0xFF9A7650), lamp: 0.2)
+            ..strokeWidth = 0.05 * s,
+        );
+        // Halkanın içi yanınca parlar.
+        c.drawPath(
+          Path()..addPolygon(pts, true),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = RoomLight.lampColor.withValues(alpha: 0.9 * l.lamps)
+            ..strokeWidth = 0.014 * s,
+        );
+      case DecorItem.chandRattan:
+        _canopy(0.07, black);
+        final top = at(0, C - 0.4);
+        _cord(at(0, C - 0.03), top, black, 1.2);
+        final rect = Rect.fromCenter(
+          center: top + Offset(0, 0.14 * s),
+          width: 0.62 * s,
+          height: 0.28 * s,
+        );
+        final dome = Path()..addArc(rect, math.pi, math.pi);
+        c.drawPath(
+          dome,
+          Paint()..color = l.shade(const Color(0xFFC49A62), lamp: 0.2),
+        );
+        final weave = Paint()
+          ..color = l.shade(const Color(0xFF8A6838)).withValues(alpha: 0.6)
+          ..strokeWidth = 0.7;
+        c.save();
+        c.clipPath(dome);
+        for (var i = 1; i < 6; i++) {
+          c.drawLine(
+            Offset(rect.left, rect.center.dy - rect.height * i / 12),
+            Offset(rect.right, rect.center.dy - rect.height * i / 12),
+            weave,
+          );
+          c.drawLine(
+            Offset(rect.left + rect.width * i / 6, rect.top),
+            Offset(rect.left + rect.width * i / 6, rect.center.dy),
+            weave,
+          );
+        }
+        c.restore();
+        c.drawOval(
+          Rect.fromCenter(
+            center: rect.centerLeft + Offset(rect.width / 2, 0),
+            width: rect.width,
+            height: 0.07 * s,
+          ),
+          Paint()..color = _bulb(const Color(0xFF6A5230)),
+        );
+      case DecorItem.chandLinear:
+        _canopy(0.06, black);
+        final yc = C - 0.5;
+        final a = at(-0.4, yc), b = at(0.4, yc);
+        _cord(at(-0.3, C - 0.03), at(-0.3, yc), black, 0.9);
+        _cord(at(0.3, C - 0.03), at(0.3, yc), black, 0.9);
+        c.drawLine(
+          a,
+          b,
+          Paint()
+            ..color = l.shade(black, lamp: 0.2)
+            ..strokeWidth = 0.035 * s
+            ..strokeCap = StrokeCap.round,
+        );
+        c.drawLine(
+          a + Offset(0, 0.02 * s),
+          b + Offset(0, 0.02 * s),
+          Paint()
+            ..color = Color.lerp(
+              const Color(0xFF55504A),
+              const Color(0xFFFFF0C2),
+              l.lamps,
+            )!
+            ..strokeWidth = 0.014 * s,
+        );
+      case DecorItem.chandCluster:
+        _canopy(0.11, brass);
+        for (final (dx, drop) in [
+          (-0.2, 0.45),
+          (-0.1, 0.7),
+          (0.0, 0.52),
+          (0.12, 0.8),
+          (0.22, 0.4),
+        ]) {
+          final top = at(dx * 0.4, C - 0.03);
+          final o = at(dx, C - drop);
+          _cord(top, o, black, 0.8);
+          final shade = Path()
+            ..moveTo(o.dx - 0.02 * s, o.dy)
+            ..lineTo(o.dx + 0.02 * s, o.dy)
+            ..lineTo(o.dx + 0.06 * s, o.dy + 0.09 * s)
+            ..lineTo(o.dx - 0.06 * s, o.dy + 0.09 * s)
+            ..close();
+          c.drawPath(shade, Paint()..color = l.shade(brass, lamp: 0.25));
+          c.drawOval(
+            Rect.fromCenter(
+              center: o + Offset(0, 0.09 * s),
+              width: 0.12 * s,
+              height: 0.03 * s,
+            ),
+            Paint()..color = _bulb(const Color(0xFF5A4630)),
+          );
+        }
+      case DecorItem.chandDrum:
+        _canopy(0.08, const Color(0xFFE4E0D8));
+        final top = at(0, C - 0.4);
+        _cord(at(0, C - 0.03), top, black, 1.0);
+        final w = 0.3 * s, h = 0.26 * s;
+        final body = Rect.fromLTWH(top.dx - w, top.dy, w * 2, h);
+        c.drawRect(
+          body,
+          Paint()
+            ..shader = LinearGradient(
+              colors: [
+                Color.lerp(
+                  l.shade(const Color(0xFFD9CFBE), lamp: 0.2),
+                  const Color(0xFFFFE6A8),
+                  l.lamps * 0.7,
+                )!,
+                Color.lerp(
+                  l.shade(const Color(0xFFEFE6D6), lamp: 0.2),
+                  const Color(0xFFFFF2CC),
+                  l.lamps * 0.9,
+                )!,
+                Color.lerp(
+                  l.shade(const Color(0xFFC9BEAA), lamp: 0.2),
+                  const Color(0xFFFFE6A8),
+                  l.lamps * 0.6,
+                )!,
+              ],
+            ).createShader(body),
+        );
+        c.drawOval(
+          Rect.fromCenter(center: top, width: w * 2, height: 0.07 * s),
+          Paint()..color = l.shade(const Color(0xFFB5AA95), lamp: 0.2),
+        );
+        c.drawOval(
+          Rect.fromCenter(
+            center: top + Offset(0, h),
+            width: w * 2,
+            height: 0.07 * s,
+          ),
+          Paint()
+            ..color = Color.lerp(
+              l.shade(const Color(0xFFD0C6B2), lamp: 0.2),
+              const Color(0xFFFFF0C2),
+              l.lamps,
+            )!,
+        );
+      case DecorItem.chandCage:
+        _canopy(0.065, black);
+        final top = at(0, C - 0.35), yc = at(0, C - 0.55);
+        _cord(at(0, C - 0.03), top, black, 1.0);
+        final r = 0.12 * s;
+        final o = Offset(top.dx, (top.dy + yc.dy) / 2 + r * 0.6);
+        c.drawCircle(
+          o,
+          0.03 * s,
+          Paint()..color = _bulb(const Color(0xFFD9B45A)),
+        );
+        final wire = Paint()
+          ..color = l.shade(black, lamp: 0.2)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 0.9;
+        c.drawCircle(o, r, wire);
+        for (final f in [0.4, 0.75]) {
+          c.drawOval(
+            Rect.fromCenter(center: o, width: r * 2 * f, height: r * 2),
+            wire,
+          );
+        }
+        c.drawOval(
+          Rect.fromCenter(center: o, width: r * 2, height: r * 0.7),
+          wire,
+        );
+        _cord(top, o - Offset(0, r), black, 1.0);
+      default:
+    }
+  }
+
   void pendant() {
-    const x = -0.25, z = 1.45, y = 2.22;
+    const x = chandelierX, z = chandelierZ, y = 2.22;
     final o = p.p(x, y, z);
     final s = p.scale(z);
     c.drawLine(
@@ -2022,8 +2517,8 @@ class _Draw {
     }
 
     // Tavan lambası: altındaki zemin ve arka duvar.
-    wash(p.p(-0.25, 0, 1.45), 1.5 * p.scale(1.45), 0.45);
-    wash(p.p(-0.25, 1.6, 0), 1.6 * p.scale(0), 0.32);
+    wash(p.p(chandelierX, 0, 1.45), 1.5 * p.scale(1.45), 0.45);
+    wash(p.p(chandelierX, 1.6, 0), 1.6 * p.scale(0), 0.32);
     final floor = look.layout.spotOf(DecorItem.floorLamp);
     if (floor != null) {
       final wz = math.min(floor.z, 0.0);
@@ -2046,6 +2541,30 @@ class _Draw {
     }
     if (look.has(DecorItem.fairyLights)) {
       wash(p.p(-0.3, 2.45, 0), 1.6 * p.scale(0), 0.15);
+    }
+  }
+
+  /// Gözleri ayıran tahtaların ön yüzü, kitapların üstünde yeniden çizilir:
+  /// yüksek kitabın üstü (üst yüzü) bir üstteki tahtanın arkasında kalsın,
+  /// onun üstüne binmesin.
+  void boardFronts() {
+    if (!caseView) return _inCase.boardFronts();
+    final geom = look.geom;
+    final model = geom.model;
+    if (!model.boxed) return;
+    const f = Room.caseDepth, bd = Room.caseBoard;
+    final plank = look.wood.plank;
+    final lamp = look.caseLamp;
+    for (final row in geom.rows.skip(1)) {
+      flat(
+        geom.x0 + bd,
+        row.top,
+        geom.x1 - bd,
+        row.top + bd,
+        f,
+        plank[0],
+        lamp: lamp * 0.6,
+      );
     }
   }
 
@@ -2101,8 +2620,8 @@ class _Draw {
       );
     }
 
-    final pend = p.p(-0.25, 2.18, 1.45);
-    glow(pend, 1.1 * p.scale(1.45), 0.28);
+    final pend = p.p(chandelierX, 2.1, chandelierZ);
+    glow(pend, 1.1 * p.scale(chandelierZ), 0.28);
     final floor = look.layout.spotOf(DecorItem.floorLamp);
     if (floor != null) {
       glow(p.p(floor.x, 1.62, floor.z), 0.8 * p.scale(floor.z), 0.45);

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show Color;
 
 import '../../core/badges/badges.dart';
 
@@ -24,6 +25,9 @@ enum DecorKind {
   small,
   shelfLights,
   fairyLights,
+
+  /// Tavandan sarkan avize.
+  chandelier,
 }
 
 /// Market bölümü: kitaplıkla ilgili olanlar ayrı sekmededir.
@@ -91,6 +95,26 @@ enum CaseFinish {
   final int price;
 }
 
+/// Zemin kaplaması (parke ya da fayans).
+enum FloorStyle {
+  oak(0, Color(0xFFB48A5E), Color(0xFFA07852), Color(0xFF6E4E30)),
+  walnut(50, Color(0xFF6B4A32), Color(0xFF58392A), Color(0xFF2E1D12)),
+  herringbone(80, Color(0xFFC09B6E), Color(0xFFA67F55), Color(0xFF6E4E30)),
+  greyTile(60, Color(0xFFA9ADB2), Color(0xFF93989E), Color(0xFF5E6268)),
+  marble(110, Color(0xFFEDEBE6), Color(0xFFD5D3CE), Color(0xFFB4B1AA)),
+  checker(70, Color(0xFFF1ECE2), Color(0xFF3A3A3E), Color(0xFF55555A)),
+  terracotta(60, Color(0xFFC07A55), Color(0xFFA9603F), Color(0xFF6A3A28));
+
+  const FloorStyle(this.price, this.base, this.alt, this.line);
+
+  final int price;
+
+  /// Ana renk, ikinci renk (tahta/karo farkı) ve derz rengi.
+  final Color base;
+  final Color alt;
+  final Color line;
+}
+
 /// Marketteki eşya.
 enum DecorItem {
   desk(DecorKind.desk, 120),
@@ -111,7 +135,17 @@ enum DecorItem {
   shell(DecorKind.small, 40),
   tableClock(DecorKind.small, 60),
   shelfLights(DecorKind.shelfLights, 120),
-  fairyLights(DecorKind.fairyLights, 110);
+  fairyLights(DecorKind.fairyLights, 110),
+  chandCrystal(DecorKind.chandelier, 200),
+  chandGlobes(DecorKind.chandelier, 110),
+  chandSputnik(DecorKind.chandelier, 150),
+  chandLantern(DecorKind.chandelier, 120),
+  chandRing(DecorKind.chandelier, 130),
+  chandRattan(DecorKind.chandelier, 90),
+  chandLinear(DecorKind.chandelier, 140),
+  chandCluster(DecorKind.chandelier, 160),
+  chandDrum(DecorKind.chandelier, 80),
+  chandCage(DecorKind.chandelier, 100);
 
   const DecorItem(this.kind, this.price);
 
@@ -143,7 +177,19 @@ enum DecorItem {
 
   DecorSection get section => switch (this) {
     desk || armchair || rugWarm || rugBlue => DecorSection.furniture,
-    deskLamp || floorLamp || fairyLights => DecorSection.lighting,
+    deskLamp ||
+    floorLamp ||
+    fairyLights ||
+    chandCrystal ||
+    chandGlobes ||
+    chandSputnik ||
+    chandLantern ||
+    chandRing ||
+    chandRattan ||
+    chandLinear ||
+    chandCluster ||
+    chandDrum ||
+    chandCage => DecorSection.lighting,
     monstera || ficus => DecorSection.plants,
     curtains || blinds => DecorSection.window,
     poster || wallClock => DecorSection.wall,
@@ -184,7 +230,13 @@ class RoomState {
     this.model = CaseModel.thin,
     this.finish = CaseFinish.oak,
     this.shelfPos = const {},
+    this.floors = const {FloorStyle.oak},
+    this.floor = FloorStyle.oak,
   });
+
+  /// Alınan zemin kaplamaları (açık meşe hep var) ve kullanılan.
+  final Set<FloorStyle> floors;
+  final FloorStyle floor;
 
   /// Raftaki süslerin kayıtlı yeri: raf, sıra ve soldan uzaklık (raf pikseli).
   final Map<DecorItem, ShelfPos> shelfPos;
@@ -223,7 +275,11 @@ class RoomState {
     CaseModel? model,
     CaseFinish? finish,
     Map<DecorItem, ShelfPos>? shelfPos,
+    Set<FloorStyle>? floors,
+    FloorStyle? floor,
   }) => RoomState(
+    floors: floors ?? this.floors,
+    floor: floor ?? this.floor,
     shelfPos: shelfPos ?? this.shelfPos,
     owned: owned ?? this.owned,
     placed: placed ?? this.placed,
@@ -250,6 +306,14 @@ class RoomState {
 
   RoomState useFinish(CaseFinish f) =>
       finishes.contains(f) ? _copy(finish: f) : this;
+
+  RoomState? buyFloor(FloorStyle f, int earned) {
+    if (floors.contains(f) || balance(earned) < f.price) return null;
+    return _copy(floors: {...floors, f}, floor: f, spent: spent + f.price);
+  }
+
+  RoomState useFloor(FloorStyle f) =>
+      floors.contains(f) ? _copy(floor: f) : this;
 
   /// Satın alır (henüz yerleştirmez); jeton yetmezse ya da zaten varsa null.
   RoomState? buy(DecorItem i, int earned) {
@@ -290,6 +354,8 @@ class RoomState {
     'finishes': [for (final f in finishes) f.name],
     'case': model.name,
     'finish': finish.name,
+    'floors': [for (final f in floors) f.name],
+    'floor': floor.name,
     'shelfPos': {
       for (final e in shelfPos.entries)
         e.key.name: [e.value.shelf, e.value.order, e.value.x],
@@ -339,9 +405,17 @@ class RoomState {
         for (final n in (m['finishes'] as List? ?? const []))
           ?named(CaseFinish.values, n),
       };
+      final floors = {
+        FloorStyle.oak,
+        for (final n in (m['floors'] as List? ?? const []))
+          ?named(FloorStyle.values, n),
+      };
+      final floor = named(FloorStyle.values, m['floor']);
       final model = named(CaseModel.values, m['case']);
       final finish = named(CaseFinish.values, m['finish']);
       return RoomState(
+        floors: floors,
+        floor: floor != null && floors.contains(floor) ? floor : FloorStyle.oak,
         cases: cases,
         finishes: finishes,
         model: model != null && cases.contains(model) ? model : CaseModel.thin,

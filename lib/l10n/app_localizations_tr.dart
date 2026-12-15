@@ -2031,6 +2031,63 @@ class AppLocalizationsTr extends AppLocalizations {
   String get roomSecWindow => 'Pencere';
 
   @override
+  String get decorChandCrystal => 'Kristal avize';
+
+  @override
+  String get decorChandGlobes => 'Küre avize';
+
+  @override
+  String get decorChandSputnik => 'Sputnik avize';
+
+  @override
+  String get decorChandLantern => 'Fener avize';
+
+  @override
+  String get decorChandRing => 'Ahşap halka avize';
+
+  @override
+  String get decorChandRattan => 'Hasır avize';
+
+  @override
+  String get decorChandLinear => 'Çubuk avize';
+
+  @override
+  String get decorChandCluster => 'Sarkıt avize';
+
+  @override
+  String get decorChandDrum => 'Kumaş abajurlu avize';
+
+  @override
+  String get decorChandCage => 'Kafes avize';
+
+  @override
+  String get floorOak => 'Açık meşe parke';
+
+  @override
+  String get floorWalnut => 'Ceviz parke';
+
+  @override
+  String get floorHerringbone => 'Balık sırtı parke';
+
+  @override
+  String get floorGreyTile => 'Gri fayans';
+
+  @override
+  String get floorMarble => 'Beyaz mermer';
+
+  @override
+  String get floorChecker => 'Dama fayans';
+
+  @override
+  String get floorTerracotta => 'Kiremit fayans';
+
+  @override
+  String get roomWhereCeiling => 'Tavana';
+
+  @override
+  String get roomSecFloors => 'Zemin';
+
+  @override
   String get roomSecWall => 'Duvar';
 
   @override
